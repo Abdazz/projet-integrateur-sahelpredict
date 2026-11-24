@@ -1,0 +1,62 @@
+# SahelPredict : prévision du prix des céréales au Burkina Faso
+
+Projet intégrateur du Master 1 Intelligence Artificielle, Université Aube Nouvelle (U-AUBEN), Ouagadougou,
+année 2025-2026. Enseignant : Dr NKUNA WA NKUNA Charles.
+
+## Objectif
+
+Aider l'analyste sécurité alimentaire (ONG, PAM, SONAGESS) à décider, chaque début de mois M, quels marchés
+inscrire dans la programmation du mois M+1 (vente à prix social, renforcement des transferts monétaires).
+Le système prévoit le prix de détail du mil, du sorgho blanc et du maïs blanc sur 40 marchés, à 3 mois du
+dernier mois publié (et à 4 mois en cas de retard de publication), avec un intervalle de prédiction à 80 %,
+et signale les hausses prévues de plus de 20 %.
+
+Documents de cadrage : `docs/` (fiche de cadrage J1, plan de projet J2).
+
+## Équipe
+
+| Membre | Rôle principal | Suppléance |
+|---|---|---|
+| Abdoul Aziz ZOROM | Chef de projet, responsable intégration (dépôt, tableau de bord) | Hassane MAHAMAT |
+| Salifou KINDO | Responsable données, référent qualité et éthique | Abdoul Aziz ZOROM |
+| Hassane MAHAMAT | Responsable modélisation | Salifou KINDO |
+
+## Données
+
+PAM, « Burkina Faso - Food Prices », sur HDX, licence CC BY-IGO. Voir `data/raw/README.md`.
+
+## Structure
+
+```
+data/raw/          données brutes, jamais modifiées (non versionnées, voir le script de téléchargement)
+data/processed/    données préparées, régénérées par les scripts de src/
+notebooks/         un notebook = un auteur (01_exploration, 02_reference, ...)
+src/               code réutilisable (.py)
+reports/           rapports des jalons, résultats de contrôle, prévisions prospectives
+docs/              fiche de cadrage, plan de projet, comptes rendus, journal de bord
+```
+
+## Installation et reproduction
+
+```
+python -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+python src/telecharger_donnees.py
+python src/controles_retour_j1.py data/raw/wfp_food_prices_bfa.csv reports
+python src/previsions_prospectives.py data/raw/wfp_food_prices_bfa.csv reports/previsions_prospectives/essai.csv
+```
+
+## Règles de travail
+
+1. Jamais de commit direct sur `main` : une branche par tâche (`donnees/...`, `modele/...`, `docs/...`, `app/...`).
+2. Toute fusion passe par une pull request relue et approuvée par un autre membre.
+3. `git pull` avant de commencer ; messages de commit courts, en français, à l'impératif.
+4. Un notebook = un auteur ; effacer les sorties avant de commiter ; le code partagé va dans `src/`.
+5. Pas de données brutes, de fichiers lourds, de secrets ni de données personnelles dans Git.
+6. Chaque tâche correspond à une issue du tableau Kanban (À faire, En cours, En relecture, Terminé).
+
+## Contrôle prospectif
+
+Le fichier `reports/previsions_prospectives/previsions_h3_2026-11_a_2027-01.csv` a été enregistré le
+24/11/2026, avant la publication des prix de novembre 2026 à janvier 2027. L'historique Git en fait foi.

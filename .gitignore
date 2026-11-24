@@ -1,0 +1,22 @@
+# Environnements et caches Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Données : les brutes se téléchargent (src/telecharger_donnees.py), les préparées se régénèrent
+data/raw/*.csv
+data/processed/*
+!data/processed/.gitkeep
+
+# Secrets et configuration locale
+.env
+*.key
+.streamlit/secrets.toml
+
+# Fichiers système et temporaires de bureautique
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
