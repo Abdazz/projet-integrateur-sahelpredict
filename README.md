@@ -54,7 +54,9 @@ python src/previsions_prospectives.py data/raw/wfp_food_prices_bfa.csv reports/p
 3. `git pull` avant de commencer ; messages de commit courts, en français, à l'impératif.
 4. Un notebook = un auteur ; effacer les sorties avant de commiter ; le code partagé va dans `src/`.
 5. Pas de données brutes, de fichiers lourds, de secrets ni de données personnelles dans Git.
-6. Chaque tâche correspond à une issue du tableau Kanban (À faire, En cours, En relecture, Terminé).
+6. Chaque tâche correspond à une issue du tableau Kanban (À faire, En cours, En relecture, Terminé) :
+   https://github.com/users/Abdazz/projects/3
+7. Chacun consigne ses activités dans `docs/journal_de_bord.md`.
 
 ## Contrôle prospectif
 
