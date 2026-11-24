@@ -21,6 +21,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 24/11/2026 | A. A. ZOROM | Contrôles du retour J1 sur les données complètes : calendrier de publication, valeurs figées, naïves de 1 à 4 mois, alertes | src/controles_retour_j1.py, reports/controles_retour_j1.json |
 | 24/11/2026 | A. A. ZOROM | Prévisions prospectives naïves enregistrées pour novembre 2026 à janvier 2027 | reports/previsions_prospectives/ |
 | 24/11/2026 | A. A. ZOROM | Plan de projet J2 rédigé ; dépôt initialisé ; backlog B1 à B8 en issues ; tableau Kanban créé | Pull request n° 1, issues 2 à 9, projet n° 3 |
+| 24/11/2026 | A. A. ZOROM | Exception à la règle de relecture : pull requests n° 1 et n° 10 fusionnées sans relecture le soir de l'échéance du J2, les autres membres n'ayant pas encore accès au dépôt ; relecture a posteriori demandée (tâche B1) | Pull requests n° 1 et n° 10 |
 
 ## Rétrospectives (samedi, 10 minutes)
 
