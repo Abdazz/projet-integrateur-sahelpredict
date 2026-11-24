@@ -1,0 +1,5229 @@
+{
+ "selection_J1": {
+  "n": 43,
+  "marches": [
+   "Banfora",
+   "Batié",
+   "Bogandé",
+   "Boromo",
+   "Boulsa",
+   "Bousse",
+   "Dano",
+   "Dedougou",
+   "Diebougou",
+   "Dori",
+   "Douna",
+   "Fada N'Gourma",
+   "Fara",
+   "Faramana",
+   "Founza",
+   "Gaoua",
+   "Gounghin",
+   "Hamélé",
+   "Kaya",
+   "Kombissiri",
+   "Kongoussi",
+   "Koudougou",
+   "Leo",
+   "Manga",
+   "N'Dorola",
+   "Namouno (CBM)",
+   "Nieneta",
+   "Nouna",
+   "Ouagadougo (Sankaryare)",
+   "Ouahigouya",
+   "Po",
+   "Pouytenga",
+   "Réo",
+   "Sapouy",
+   "Solenzo",
+   "Tenkodogo",
+   "Tita",
+   "Titao",
+   "Toma",
+   "Tougan",
+   "Yako",
+   "Zabré",
+   "Ziniaré"
+  ]
+ },
+ "distribution_longueur_suites": {
+  "2": 1160,
+  "3": 223,
+  "4": 68,
+  "5": 34,
+  "6": 16,
+  "7": 14,
+  "8": 2,
+  "9": 4,
+  "12": 1,
+  "15": 1
+ },
+ "suites_figees": [
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2019-05",
+   "fin": "2020-07",
+   "mois": 15,
+   "prix": 167.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2018-12",
+   "fin": "2019-11",
+   "mois": 12,
+   "prix": 159.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-09",
+   "fin": "2021-05",
+   "mois": 9,
+   "prix": 179.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-01",
+   "fin": "2016-09",
+   "mois": 9,
+   "prix": 195.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-12",
+   "fin": "2019-08",
+   "mois": 9,
+   "prix": 168.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-09",
+   "fin": "2024-05",
+   "mois": 9,
+   "prix": 241.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-09",
+   "fin": "2021-04",
+   "mois": 8,
+   "prix": 150.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-11",
+   "fin": "2016-06",
+   "mois": 8,
+   "prix": 157.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Maize (white)",
+   "debut": "2019-09",
+   "fin": "2020-03",
+   "mois": 7,
+   "prix": 105.0
+  },
+  {
+   "marche": "Bogandé",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2023-05",
+   "fin": "2023-11",
+   "mois": 7,
+   "prix": 286.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-03",
+   "fin": "2026-09",
+   "mois": 7,
+   "prix": 264.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Maize (white)",
+   "debut": "2026-03",
+   "fin": "2026-09",
+   "mois": 7,
+   "prix": 290.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-01",
+   "fin": "2016-07",
+   "mois": 7,
+   "prix": 161.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2016-03",
+   "fin": "2016-09",
+   "mois": 7,
+   "prix": 169.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2018-11",
+   "fin": "2019-05",
+   "mois": 7,
+   "prix": 169.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-03",
+   "fin": "2018-09",
+   "mois": 7,
+   "prix": 172.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2016-04",
+   "fin": "2016-10",
+   "mois": 7,
+   "prix": 183.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2023-10",
+   "fin": "2024-04",
+   "mois": 7,
+   "prix": 300.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2020-09",
+   "fin": "2021-03",
+   "mois": 7,
+   "prix": 222.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-08",
+   "fin": "2020-02",
+   "mois": 7,
+   "prix": 108.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-08",
+   "fin": "2017-02",
+   "mois": 7,
+   "prix": 157.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2018-04",
+   "fin": "2018-10",
+   "mois": 7,
+   "prix": 194.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2018-10",
+   "fin": "2019-03",
+   "mois": 6,
+   "prix": 179.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Maize (white)",
+   "debut": "2016-05",
+   "fin": "2016-10",
+   "mois": 6,
+   "prix": 195.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2025-12",
+   "fin": "2026-05",
+   "mois": 6,
+   "prix": 211.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2015-06",
+   "fin": "2015-11",
+   "mois": 6,
+   "prix": 200.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-05",
+   "fin": "2016-10",
+   "mois": 6,
+   "prix": 171.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2018-05",
+   "fin": "2018-10",
+   "mois": 6,
+   "prix": 278.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2015-11",
+   "fin": "2016-04",
+   "mois": 6,
+   "prix": 194.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-02",
+   "fin": "2018-07",
+   "mois": 6,
+   "prix": 209.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2016-09",
+   "fin": "2017-02",
+   "mois": 6,
+   "prix": 172.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2017-12",
+   "fin": "2018-05",
+   "mois": 6,
+   "prix": 181.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2020-01",
+   "fin": "2020-06",
+   "mois": 6,
+   "prix": 159.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2025-02",
+   "fin": "2025-07",
+   "mois": 6,
+   "prix": 283.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-02",
+   "fin": "2020-07",
+   "mois": 6,
+   "prix": 123.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-09",
+   "fin": "2021-02",
+   "mois": 6,
+   "prix": 123.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2017-02",
+   "fin": "2017-07",
+   "mois": 6,
+   "prix": 160.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2023-07",
+   "fin": "2023-12",
+   "mois": 6,
+   "prix": 238.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Maize (white)",
+   "debut": "2023-11",
+   "fin": "2024-03",
+   "mois": 5,
+   "prix": 191.0
+  },
+  {
+   "marche": "Bogandé",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2023-05",
+   "fin": "2023-09",
+   "mois": 5,
+   "prix": 310.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Maize (white)",
+   "debut": "2021-09",
+   "fin": "2022-01",
+   "mois": 5,
+   "prix": 273.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2017-06",
+   "fin": "2017-10",
+   "mois": 5,
+   "prix": 250.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-07",
+   "fin": "2015-11",
+   "mois": 5,
+   "prix": 150.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-02",
+   "fin": "2018-06",
+   "mois": 5,
+   "prix": 225.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-05",
+   "fin": "2015-09",
+   "mois": 5,
+   "prix": 161.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2018-02",
+   "fin": "2018-06",
+   "mois": 5,
+   "prix": 203.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2023-12",
+   "fin": "2024-04",
+   "mois": 5,
+   "prix": 177.0
+  },
+  {
+   "marche": "Founza",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2016-05",
+   "fin": "2016-09",
+   "mois": 5,
+   "prix": 142.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Millet",
+   "debut": "2015-12",
+   "fin": "2016-04",
+   "mois": 5,
+   "prix": 207.0
+  },
+  {
+   "marche": "Kaya",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-04",
+   "fin": "2018-08",
+   "mois": 5,
+   "prix": 210.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2023-04",
+   "fin": "2023-08",
+   "mois": 5,
+   "prix": 300.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-02",
+   "fin": "2019-06",
+   "mois": 5,
+   "prix": 158.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2020-02",
+   "fin": "2020-06",
+   "mois": 5,
+   "prix": 158.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2023-05",
+   "fin": "2023-09",
+   "mois": 5,
+   "prix": 263.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2025-02",
+   "fin": "2025-06",
+   "mois": 5,
+   "prix": 306.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-06",
+   "fin": "2015-10",
+   "mois": 5,
+   "prix": 185.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2015-09",
+   "fin": "2016-01",
+   "mois": 5,
+   "prix": 216.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-12",
+   "fin": "2019-04",
+   "mois": 5,
+   "prix": 161.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2017-11",
+   "fin": "2018-03",
+   "mois": 5,
+   "prix": 141.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2015-01",
+   "fin": "2015-05",
+   "mois": 5,
+   "prix": 176.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2020-01",
+   "fin": "2020-05",
+   "mois": 5,
+   "prix": 175.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2017-12",
+   "fin": "2018-04",
+   "mois": 5,
+   "prix": 250.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-07",
+   "fin": "2019-11",
+   "mois": 5,
+   "prix": 157.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2019-02",
+   "fin": "2019-06",
+   "mois": 5,
+   "prix": 139.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2021-02",
+   "fin": "2021-06",
+   "mois": 5,
+   "prix": 206.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2018-05",
+   "fin": "2018-09",
+   "mois": 5,
+   "prix": 238.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-09",
+   "fin": "2017-01",
+   "mois": 5,
+   "prix": 151.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-12",
+   "fin": "2019-04",
+   "mois": 5,
+   "prix": 135.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-03",
+   "fin": "2026-07",
+   "mois": 5,
+   "prix": 194.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2023-10",
+   "fin": "2024-02",
+   "mois": 5,
+   "prix": 232.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2023-11",
+   "fin": "2024-03",
+   "mois": 5,
+   "prix": 246.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2024-02",
+   "fin": "2024-06",
+   "mois": 5,
+   "prix": 238.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2020-02",
+   "fin": "2020-05",
+   "mois": 4,
+   "prix": 197.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2023-11",
+   "fin": "2024-02",
+   "mois": 4,
+   "prix": 322.0
+  },
+  {
+   "marche": "Bogandé",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2024-03",
+   "fin": "2024-06",
+   "mois": 4,
+   "prix": 287.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2016-04",
+   "fin": "2016-07",
+   "mois": 4,
+   "prix": 171.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-08",
+   "fin": "2020-11",
+   "mois": 4,
+   "prix": 128.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2018-12",
+   "fin": "2019-03",
+   "mois": 4,
+   "prix": 135.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2020-08",
+   "fin": "2020-11",
+   "mois": 4,
+   "prix": 163.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2020-11",
+   "fin": "2021-02",
+   "mois": 4,
+   "prix": 179.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2026-04",
+   "fin": "2026-07",
+   "mois": 4,
+   "prix": 177.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-08",
+   "fin": "2023-11",
+   "mois": 4,
+   "prix": 287.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2016-05",
+   "fin": "2016-08",
+   "mois": 4,
+   "prix": 250.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2020-11",
+   "fin": "2021-02",
+   "mois": 4,
+   "prix": 250.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Maize (white)",
+   "debut": "2016-12",
+   "fin": "2017-03",
+   "mois": 4,
+   "prix": 189.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Maize (white)",
+   "debut": "2018-04",
+   "fin": "2018-07",
+   "mois": 4,
+   "prix": 150.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2015-06",
+   "fin": "2015-09",
+   "mois": 4,
+   "prix": 191.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2016-01",
+   "fin": "2016-04",
+   "mois": 4,
+   "prix": 159.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2019-07",
+   "fin": "2019-10",
+   "mois": 4,
+   "prix": 159.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-02",
+   "fin": "2019-05",
+   "mois": 4,
+   "prix": 160.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2017-05",
+   "fin": "2017-08",
+   "mois": 4,
+   "prix": 169.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2018-01",
+   "fin": "2018-04",
+   "mois": 4,
+   "prix": 186.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2015-01",
+   "fin": "2015-04",
+   "mois": 4,
+   "prix": 141.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-11",
+   "fin": "2016-02",
+   "mois": 4,
+   "prix": 80.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-04",
+   "fin": "2017-07",
+   "mois": 4,
+   "prix": 127.0
+  },
+  {
+   "marche": "Founza",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-06",
+   "fin": "2016-09",
+   "mois": 4,
+   "prix": 129.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Millet",
+   "debut": "2018-03",
+   "fin": "2018-06",
+   "mois": 4,
+   "prix": 283.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Millet",
+   "debut": "2019-11",
+   "fin": "2020-02",
+   "mois": 4,
+   "prix": 212.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-06",
+   "fin": "2016-09",
+   "mois": 4,
+   "prix": 188.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-12",
+   "fin": "2019-03",
+   "mois": 4,
+   "prix": 150.0
+  },
+  {
+   "marche": "Kaya",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2020-02",
+   "fin": "2020-05",
+   "mois": 4,
+   "prix": 158.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2015-07",
+   "fin": "2015-10",
+   "mois": 4,
+   "prix": 202.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-06",
+   "fin": "2023-09",
+   "mois": 4,
+   "prix": 263.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2020-08",
+   "fin": "2020-11",
+   "mois": 4,
+   "prix": 184.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-03",
+   "fin": "2018-06",
+   "mois": 4,
+   "prix": 202.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2017-04",
+   "fin": "2017-07",
+   "mois": 4,
+   "prix": 162.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2025-02",
+   "fin": "2025-05",
+   "mois": 4,
+   "prix": 285.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2018-04",
+   "fin": "2018-07",
+   "mois": 4,
+   "prix": 236.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2025-02",
+   "fin": "2025-05",
+   "mois": 4,
+   "prix": 370.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-04",
+   "fin": "2017-07",
+   "mois": 4,
+   "prix": 132.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-04",
+   "fin": "2018-07",
+   "mois": 4,
+   "prix": 199.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2018-01",
+   "fin": "2018-04",
+   "mois": 4,
+   "prix": 250.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-01",
+   "fin": "2026-04",
+   "mois": 4,
+   "prix": 78.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-05",
+   "fin": "2026-08",
+   "mois": 4,
+   "prix": 63.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2019-12",
+   "fin": "2020-03",
+   "mois": 4,
+   "prix": 113.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2019-02",
+   "fin": "2019-05",
+   "mois": 4,
+   "prix": 222.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2019-08",
+   "fin": "2019-11",
+   "mois": 4,
+   "prix": 194.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2020-02",
+   "fin": "2020-05",
+   "mois": 4,
+   "prix": 196.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-02",
+   "fin": "2019-05",
+   "mois": 4,
+   "prix": 183.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2015-11",
+   "fin": "2016-02",
+   "mois": 4,
+   "prix": 139.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2016-11",
+   "fin": "2017-02",
+   "mois": 4,
+   "prix": 139.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2017-04",
+   "fin": "2017-07",
+   "mois": 4,
+   "prix": 154.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2015-07",
+   "fin": "2015-10",
+   "mois": 4,
+   "prix": 188.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2017-03",
+   "fin": "2017-06",
+   "mois": 4,
+   "prix": 181.0
+  },
+  {
+   "marche": "Po",
+   "region": "CENTRE-SUD",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-01",
+   "fin": "2017-04",
+   "mois": 4,
+   "prix": 153.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-04",
+   "fin": "2017-07",
+   "mois": 4,
+   "prix": 179.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2017-03",
+   "fin": "2017-06",
+   "mois": 4,
+   "prix": 172.0
+  },
+  {
+   "marche": "Solenzo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2026-04",
+   "fin": "2026-07",
+   "mois": 4,
+   "prix": 112.0
+  },
+  {
+   "marche": "Titao",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2016-11",
+   "fin": "2017-02",
+   "mois": 4,
+   "prix": 158.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2016-04",
+   "fin": "2016-07",
+   "mois": 4,
+   "prix": 183.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2023-10",
+   "fin": "2024-01",
+   "mois": 4,
+   "prix": 322.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2025-04",
+   "fin": "2025-07",
+   "mois": 4,
+   "prix": 305.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2026-03",
+   "fin": "2026-06",
+   "mois": 4,
+   "prix": 199.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2016-05",
+   "fin": "2016-08",
+   "mois": 4,
+   "prix": 177.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2016-12",
+   "fin": "2017-03",
+   "mois": 4,
+   "prix": 159.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2017-05",
+   "fin": "2017-08",
+   "mois": 4,
+   "prix": 177.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2017-12",
+   "fin": "2018-03",
+   "mois": 4,
+   "prix": 177.0
+  },
+  {
+   "marche": "Zabré",
+   "region": "CENTRE-EST",
+   "cereale": "Maize (white)",
+   "debut": "2016-06",
+   "fin": "2016-09",
+   "mois": 4,
+   "prix": 182.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2017-05",
+   "fin": "2017-08",
+   "mois": 4,
+   "prix": 227.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2018-02",
+   "fin": "2018-05",
+   "mois": 4,
+   "prix": 177.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2018-04",
+   "fin": "2018-06",
+   "mois": 3,
+   "prix": 275.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-02",
+   "fin": "2018-04",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 157.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Maize (white)",
+   "debut": "2017-08",
+   "fin": "2017-10",
+   "mois": 3,
+   "prix": 135.0
+  },
+  {
+   "marche": "Banfora",
+   "region": "CASCADES",
+   "cereale": "Maize (white)",
+   "debut": "2019-04",
+   "fin": "2019-06",
+   "mois": 3,
+   "prix": 141.0
+  },
+  {
+   "marche": "Batié",
+   "region": "SUD-OUEST",
+   "cereale": "Millet",
+   "debut": "2024-01",
+   "fin": "2024-03",
+   "mois": 3,
+   "prix": 341.0
+  },
+  {
+   "marche": "Bogandé",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2021-12",
+   "fin": "2022-02",
+   "mois": 3,
+   "prix": 266.0
+  },
+  {
+   "marche": "Bogandé",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2026-07",
+   "fin": "2026-09",
+   "mois": 3,
+   "prix": 215.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2025-04",
+   "fin": "2025-06",
+   "mois": 3,
+   "prix": 358.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-05",
+   "fin": "2015-07",
+   "mois": 3,
+   "prix": 140.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 146.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-01",
+   "fin": "2019-03",
+   "mois": 3,
+   "prix": 120.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2021-05",
+   "fin": "2021-07",
+   "mois": 3,
+   "prix": 179.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-02",
+   "fin": "2023-04",
+   "mois": 3,
+   "prix": 241.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-12",
+   "fin": "2024-02",
+   "mois": 3,
+   "prix": 222.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2017-04",
+   "fin": "2017-06",
+   "mois": 3,
+   "prix": 157.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2021-10",
+   "fin": "2021-12",
+   "mois": 3,
+   "prix": 215.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2023-06",
+   "fin": "2023-08",
+   "mois": 3,
+   "prix": 232.0
+  },
+  {
+   "marche": "Boromo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2023-12",
+   "fin": "2024-02",
+   "mois": 3,
+   "prix": 214.0
+  },
+  {
+   "marche": "Boulsa",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 143.0
+  },
+  {
+   "marche": "Boulsa",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2022-04",
+   "fin": "2022-06",
+   "mois": 3,
+   "prix": 297.0
+  },
+  {
+   "marche": "Boulsa",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2024-07",
+   "fin": "2024-09",
+   "mois": 3,
+   "prix": 300.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2019-04",
+   "fin": "2019-06",
+   "mois": 3,
+   "prix": 161.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 161.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-11",
+   "fin": "2020-01",
+   "mois": 3,
+   "prix": 143.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 143.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2021-08",
+   "fin": "2021-10",
+   "mois": 3,
+   "prix": 196.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-03",
+   "fin": "2023-05",
+   "mois": 3,
+   "prix": 244.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2016-05",
+   "fin": "2016-07",
+   "mois": 3,
+   "prix": 167.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2016-12",
+   "fin": "2017-02",
+   "mois": 3,
+   "prix": 161.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 179.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2017-11",
+   "fin": "2018-01",
+   "mois": 3,
+   "prix": 167.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 161.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 152.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2022-06",
+   "fin": "2022-08",
+   "mois": 3,
+   "prix": 294.0
+  },
+  {
+   "marche": "Bousse",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2023-03",
+   "fin": "2023-05",
+   "mois": 3,
+   "prix": 260.0
+  },
+  {
+   "marche": "Dano",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-05",
+   "fin": "2016-07",
+   "mois": 3,
+   "prix": 152.0
+  },
+  {
+   "marche": "Dedougou",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 131.58
+  },
+  {
+   "marche": "Dedougou",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 138.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Millet",
+   "debut": "2021-09",
+   "fin": "2021-11",
+   "mois": 3,
+   "prix": 294.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Millet",
+   "debut": "2023-08",
+   "fin": "2023-10",
+   "mois": 3,
+   "prix": 334.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-09",
+   "fin": "2019-11",
+   "mois": 3,
+   "prix": 132.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 158.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 171.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2023-07",
+   "fin": "2023-09",
+   "mois": 3,
+   "prix": 227.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2024-01",
+   "fin": "2024-03",
+   "mois": 3,
+   "prix": 227.0
+  },
+  {
+   "marche": "Diebougou",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2025-03",
+   "fin": "2025-05",
+   "mois": 3,
+   "prix": 284.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2019-09",
+   "fin": "2019-11",
+   "mois": 3,
+   "prix": 222.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2021-08",
+   "fin": "2021-10",
+   "mois": 3,
+   "prix": 278.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2023-05",
+   "fin": "2023-07",
+   "mois": 3,
+   "prix": 389.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Millet",
+   "debut": "2026-06",
+   "fin": "2026-08",
+   "mois": 3,
+   "prix": 323.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 195.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 195.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-04",
+   "fin": "2018-06",
+   "mois": 3,
+   "prix": 278.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-11",
+   "fin": "2021-01",
+   "mois": 3,
+   "prix": 188.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2021-08",
+   "fin": "2021-10",
+   "mois": 3,
+   "prix": 246.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Sorghum (white)",
+   "debut": "2025-11",
+   "fin": "2026-01",
+   "mois": 3,
+   "prix": 264.0
+  },
+  {
+   "marche": "Dori",
+   "region": "SAHEL",
+   "cereale": "Maize (white)",
+   "debut": "2018-06",
+   "fin": "2018-08",
+   "mois": 3,
+   "prix": 250.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2016-05",
+   "fin": "2016-07",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Millet",
+   "debut": "2018-01",
+   "fin": "2018-03",
+   "mois": 3,
+   "prix": 250.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 150.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-08",
+   "fin": "2023-10",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Douna",
+   "region": "CASCADES",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-04",
+   "fin": "2026-06",
+   "mois": 3,
+   "prix": 207.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2018-02",
+   "fin": "2018-04",
+   "mois": 3,
+   "prix": 223.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2021-04",
+   "fin": "2021-06",
+   "mois": 3,
+   "prix": 222.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2015-06",
+   "fin": "2015-08",
+   "mois": 3,
+   "prix": 169.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2020-01",
+   "fin": "2020-03",
+   "mois": 3,
+   "prix": 153.0
+  },
+  {
+   "marche": "Fada N'Gourma",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2021-04",
+   "fin": "2021-06",
+   "mois": 3,
+   "prix": 203.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2017-03",
+   "fin": "2017-05",
+   "mois": 3,
+   "prix": 156.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2018-03",
+   "fin": "2018-05",
+   "mois": 3,
+   "prix": 141.0
+  },
+  {
+   "marche": "Fara",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 156.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2019-09",
+   "fin": "2019-11",
+   "mois": 3,
+   "prix": 109.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-12",
+   "fin": "2017-02",
+   "mois": 3,
+   "prix": 102.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2015-11",
+   "fin": "2016-01",
+   "mois": 3,
+   "prix": 76.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2016-04",
+   "fin": "2016-06",
+   "mois": 3,
+   "prix": 101.0
+  },
+  {
+   "marche": "Faramana",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 97.0
+  },
+  {
+   "marche": "Founza",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-01",
+   "fin": "2018-03",
+   "mois": 3,
+   "prix": 140.0
+  },
+  {
+   "marche": "Gaoua",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-04",
+   "fin": "2016-06",
+   "mois": 3,
+   "prix": 157.0
+  },
+  {
+   "marche": "Gaoua",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-07",
+   "fin": "2016-09",
+   "mois": 3,
+   "prix": 159.0
+  },
+  {
+   "marche": "Gaoua",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2019-04",
+   "fin": "2019-06",
+   "mois": 3,
+   "prix": 146.0
+  },
+  {
+   "marche": "Gaoua",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2026-03",
+   "fin": "2026-05",
+   "mois": 3,
+   "prix": 219.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Millet",
+   "debut": "2017-09",
+   "fin": "2017-11",
+   "mois": 3,
+   "prix": 300.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-04",
+   "fin": "2017-06",
+   "mois": 3,
+   "prix": 203.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-01",
+   "fin": "2019-03",
+   "mois": 3,
+   "prix": 212.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 188.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Maize (white)",
+   "debut": "2016-11",
+   "fin": "2017-01",
+   "mois": 3,
+   "prix": 167.0
+  },
+  {
+   "marche": "Gounghin",
+   "region": "CENTRE",
+   "cereale": "Maize (white)",
+   "debut": "2017-04",
+   "fin": "2017-06",
+   "mois": 3,
+   "prix": 185.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Millet",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 268.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Millet",
+   "debut": "2022-04",
+   "fin": "2022-06",
+   "mois": 3,
+   "prix": 336.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-05",
+   "fin": "2018-07",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-05",
+   "fin": "2020-07",
+   "mois": 3,
+   "prix": 133.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-04",
+   "fin": "2016-06",
+   "mois": 3,
+   "prix": 150.0
+  },
+  {
+   "marche": "Hamélé",
+   "region": "SUD-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 172.0
+  },
+  {
+   "marche": "Kaya",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-11",
+   "fin": "2017-01",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Kaya",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2019-09",
+   "fin": "2019-11",
+   "mois": 3,
+   "prix": 156.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 225.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2019-04",
+   "fin": "2019-06",
+   "mois": 3,
+   "prix": 150.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2026-03",
+   "fin": "2026-05",
+   "mois": 3,
+   "prix": 316.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Millet",
+   "debut": "2026-06",
+   "fin": "2026-08",
+   "mois": 3,
+   "prix": 300.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-06",
+   "fin": "2015-08",
+   "mois": 3,
+   "prix": 167.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-12",
+   "fin": "2016-02",
+   "mois": 3,
+   "prix": 154.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-05",
+   "fin": "2016-07",
+   "mois": 3,
+   "prix": 184.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-12",
+   "fin": "2021-02",
+   "mois": 3,
+   "prix": 158.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-10",
+   "fin": "2023-12",
+   "mois": 3,
+   "prix": 276.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2025-05",
+   "fin": "2025-07",
+   "mois": 3,
+   "prix": 316.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2015-12",
+   "fin": "2016-02",
+   "mois": 3,
+   "prix": 154.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2023-10",
+   "fin": "2023-12",
+   "mois": 3,
+   "prix": 278.0
+  },
+  {
+   "marche": "Kongoussi",
+   "region": "CENTRE-NORD",
+   "cereale": "Maize (white)",
+   "debut": "2024-02",
+   "fin": "2024-04",
+   "mois": 3,
+   "prix": 263.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 183.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 250.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2026-04",
+   "fin": "2026-06",
+   "mois": 3,
+   "prix": 271.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-11",
+   "fin": "2016-01",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 185.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-12",
+   "fin": "2020-02",
+   "mois": 3,
+   "prix": 135.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2026-06",
+   "fin": "2026-08",
+   "mois": 3,
+   "prix": 222.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 144.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 162.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-12",
+   "fin": "2017-02",
+   "mois": 3,
+   "prix": 153.0
+  },
+  {
+   "marche": "Koudougou",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2019-06",
+   "fin": "2019-08",
+   "mois": 3,
+   "prix": 143.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2015-05",
+   "fin": "2015-07",
+   "mois": 3,
+   "prix": 190.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 234.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2017-08",
+   "fin": "2017-10",
+   "mois": 3,
+   "prix": 243.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 171.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-10",
+   "fin": "2016-12",
+   "mois": 3,
+   "prix": 145.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-08",
+   "fin": "2017-10",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-11",
+   "fin": "2018-01",
+   "mois": 3,
+   "prix": 175.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-02",
+   "fin": "2023-04",
+   "mois": 3,
+   "prix": 254.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2015-11",
+   "fin": "2016-01",
+   "mois": 3,
+   "prix": 157.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2016-10",
+   "fin": "2016-12",
+   "mois": 3,
+   "prix": 136.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2017-08",
+   "fin": "2017-10",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2019-02",
+   "fin": "2019-04",
+   "mois": 3,
+   "prix": 123.0
+  },
+  {
+   "marche": "Leo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 113.0
+  },
+  {
+   "marche": "Manga",
+   "region": "CENTRE-SUD",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-06",
+   "fin": "2016-08",
+   "mois": 3,
+   "prix": 188.0
+  },
+  {
+   "marche": "Manga",
+   "region": "CENTRE-SUD",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-02",
+   "fin": "2023-04",
+   "mois": 3,
+   "prix": 304.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2015-12",
+   "fin": "2016-02",
+   "mois": 3,
+   "prix": 194.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2021-07",
+   "fin": "2021-09",
+   "mois": 3,
+   "prix": 204.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-02",
+   "fin": "2018-04",
+   "mois": 3,
+   "prix": 175.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-02",
+   "fin": "2020-04",
+   "mois": 3,
+   "prix": 100.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2018-02",
+   "fin": "2018-04",
+   "mois": 3,
+   "prix": 139.0
+  },
+  {
+   "marche": "N'Dorola",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2020-02",
+   "fin": "2020-04",
+   "mois": 3,
+   "prix": 81.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2018-02",
+   "fin": "2018-04",
+   "mois": 3,
+   "prix": 246.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Millet",
+   "debut": "2026-08",
+   "fin": "2026-10",
+   "mois": 3,
+   "prix": 64.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-05",
+   "fin": "2016-07",
+   "mois": 3,
+   "prix": 127.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-03",
+   "fin": "2017-05",
+   "mois": 3,
+   "prix": 145.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-12",
+   "fin": "2024-02",
+   "mois": 3,
+   "prix": 122.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2017-03",
+   "fin": "2017-05",
+   "mois": 3,
+   "prix": 148.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2024-07",
+   "fin": "2024-09",
+   "mois": 3,
+   "prix": 126.0
+  },
+  {
+   "marche": "Namouno (CBM)",
+   "region": "EST",
+   "cereale": "Maize (white)",
+   "debut": "2026-05",
+   "fin": "2026-07",
+   "mois": 3,
+   "prix": 63.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2015-06",
+   "fin": "2015-08",
+   "mois": 3,
+   "prix": 202.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2017-08",
+   "fin": "2017-10",
+   "mois": 3,
+   "prix": 278.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Millet",
+   "debut": "2021-06",
+   "fin": "2021-08",
+   "mois": 3,
+   "prix": 250.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-11",
+   "fin": "2018-01",
+   "mois": 3,
+   "prix": 184.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-09",
+   "fin": "2018-11",
+   "mois": 3,
+   "prix": 213.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 158.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2018-11",
+   "fin": "2019-01",
+   "mois": 3,
+   "prix": 138.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2021-07",
+   "fin": "2021-09",
+   "mois": 3,
+   "prix": 222.0
+  },
+  {
+   "marche": "Nieneta",
+   "region": "HAUTS-BASSINS",
+   "cereale": "Maize (white)",
+   "debut": "2026-02",
+   "fin": "2026-04",
+   "mois": 3,
+   "prix": 168.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2021-01",
+   "fin": "2021-03",
+   "mois": 3,
+   "prix": 158.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2022-05",
+   "fin": "2022-07",
+   "mois": 3,
+   "prix": 318.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-06",
+   "fin": "2016-08",
+   "mois": 3,
+   "prix": 127.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-02",
+   "fin": "2019-04",
+   "mois": 3,
+   "prix": 115.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2022-04",
+   "fin": "2022-06",
+   "mois": 3,
+   "prix": 264.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2019-08",
+   "fin": "2019-10",
+   "mois": 3,
+   "prix": 111.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2023-05",
+   "fin": "2023-07",
+   "mois": 3,
+   "prix": 249.0
+  },
+  {
+   "marche": "Nouna",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2024-02",
+   "fin": "2024-04",
+   "mois": 3,
+   "prix": 220.0
+  },
+  {
+   "marche": "Ouagadougo (Sankaryare)",
+   "region": "CENTRE",
+   "cereale": "Millet",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 201.0
+  },
+  {
+   "marche": "Ouagadougo (Sankaryare)",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 186.0
+  },
+  {
+   "marche": "Ouagadougo (Sankaryare)",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-01",
+   "fin": "2020-03",
+   "mois": 3,
+   "prix": 197.0
+  },
+  {
+   "marche": "Ouagadougo (Sankaryare)",
+   "region": "CENTRE",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-04",
+   "fin": "2023-06",
+   "mois": 3,
+   "prix": 324.0
+  },
+  {
+   "marche": "Ouagadougo (Sankaryare)",
+   "region": "CENTRE",
+   "cereale": "Maize (white)",
+   "debut": "2017-04",
+   "fin": "2017-06",
+   "mois": 3,
+   "prix": 159.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 204.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2017-02",
+   "fin": "2017-04",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2019-03",
+   "fin": "2019-05",
+   "mois": 3,
+   "prix": 200.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 184.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Millet",
+   "debut": "2021-07",
+   "fin": "2021-09",
+   "mois": 3,
+   "prix": 207.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-03",
+   "fin": "2019-05",
+   "mois": 3,
+   "prix": 178.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 156.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2017-11",
+   "fin": "2018-01",
+   "mois": 3,
+   "prix": 185.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2019-11",
+   "fin": "2020-01",
+   "mois": 3,
+   "prix": 170.0
+  },
+  {
+   "marche": "Ouahigouya",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2020-03",
+   "fin": "2020-05",
+   "mois": 3,
+   "prix": 169.0
+  },
+  {
+   "marche": "Po",
+   "region": "CENTRE-SUD",
+   "cereale": "Millet",
+   "debut": "2018-04",
+   "fin": "2018-06",
+   "mois": 3,
+   "prix": 265.0
+  },
+  {
+   "marche": "Po",
+   "region": "CENTRE-SUD",
+   "cereale": "Sorghum (white)",
+   "debut": "2016-02",
+   "fin": "2016-04",
+   "mois": 3,
+   "prix": 147.0
+  },
+  {
+   "marche": "Po",
+   "region": "CENTRE-SUD",
+   "cereale": "Sorghum (white)",
+   "debut": "2020-12",
+   "fin": "2021-02",
+   "mois": 3,
+   "prix": 185.0
+  },
+  {
+   "marche": "Pouytenga",
+   "region": "CENTRE-EST",
+   "cereale": "Millet",
+   "debut": "2019-03",
+   "fin": "2019-05",
+   "mois": 3,
+   "prix": 183.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2015-01",
+   "fin": "2015-03",
+   "mois": 3,
+   "prix": 175.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Millet",
+   "debut": "2019-02",
+   "fin": "2019-04",
+   "mois": 3,
+   "prix": 176.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-04",
+   "fin": "2018-06",
+   "mois": 3,
+   "prix": 205.0
+  },
+  {
+   "marche": "Réo",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-12",
+   "fin": "2020-02",
+   "mois": 3,
+   "prix": 135.0
+  },
+  {
+   "marche": "Sapouy",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-01",
+   "fin": "2019-03",
+   "mois": 3,
+   "prix": 118.0
+  },
+  {
+   "marche": "Sapouy",
+   "region": "CENTRE-OUEST",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-12",
+   "fin": "2020-02",
+   "mois": 3,
+   "prix": 103.0
+  },
+  {
+   "marche": "Sapouy",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 150.0
+  },
+  {
+   "marche": "Solenzo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-06",
+   "fin": "2023-08",
+   "mois": 3,
+   "prix": 159.0
+  },
+  {
+   "marche": "Solenzo",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2025-10",
+   "fin": "2025-12",
+   "mois": 3,
+   "prix": 114.0
+  },
+  {
+   "marche": "Tita",
+   "region": "CENTRE-OUEST",
+   "cereale": "Maize (white)",
+   "debut": "2018-03",
+   "fin": "2018-05",
+   "mois": 3,
+   "prix": 179.0
+  },
+  {
+   "marche": "Titao",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2015-02",
+   "fin": "2015-04",
+   "mois": 3,
+   "prix": 132.0
+  },
+  {
+   "marche": "Titao",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2026-04",
+   "fin": "2026-06",
+   "mois": 3,
+   "prix": 216.0
+  },
+  {
+   "marche": "Toma",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2016-02",
+   "fin": "2016-04",
+   "mois": 3,
+   "prix": 160.0
+  },
+  {
+   "marche": "Toma",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2023-12",
+   "fin": "2024-02",
+   "mois": 3,
+   "prix": 271.0
+  },
+  {
+   "marche": "Toma",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 171.0
+  },
+  {
+   "marche": "Toma",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2016-02",
+   "fin": "2016-04",
+   "mois": 3,
+   "prix": 152.0
+  },
+  {
+   "marche": "Toma",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 149.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2016-11",
+   "fin": "2017-01",
+   "mois": 3,
+   "prix": 183.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Millet",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 151.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-05",
+   "fin": "2017-07",
+   "mois": 3,
+   "prix": 183.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Sorghum (white)",
+   "debut": "2021-09",
+   "fin": "2021-11",
+   "mois": 3,
+   "prix": 169.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2018-07",
+   "fin": "2018-09",
+   "mois": 3,
+   "prix": 181.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2020-04",
+   "fin": "2020-06",
+   "mois": 3,
+   "prix": 109.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2021-04",
+   "fin": "2021-06",
+   "mois": 3,
+   "prix": 176.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2021-11",
+   "fin": "2022-01",
+   "mois": 3,
+   "prix": 202.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2024-04",
+   "fin": "2024-06",
+   "mois": 3,
+   "prix": 236.0
+  },
+  {
+   "marche": "Tougan",
+   "region": "BOUCLE DU MOUHOUN",
+   "cereale": "Maize (white)",
+   "debut": "2024-07",
+   "fin": "2024-09",
+   "mois": 3,
+   "prix": 287.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Sorghum (white)",
+   "debut": "2023-12",
+   "fin": "2024-02",
+   "mois": 3,
+   "prix": 246.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2016-01",
+   "fin": "2016-03",
+   "mois": 3,
+   "prix": 159.0
+  },
+  {
+   "marche": "Yako",
+   "region": "NORD",
+   "cereale": "Maize (white)",
+   "debut": "2023-02",
+   "fin": "2023-04",
+   "mois": 3,
+   "prix": 265.0
+  },
+  {
+   "marche": "Zabré",
+   "region": "CENTRE-EST",
+   "cereale": "Sorghum (white)",
+   "debut": "2017-01",
+   "fin": "2017-03",
+   "mois": 3,
+   "prix": 155.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2015-08",
+   "fin": "2015-10",
+   "mois": 3,
+   "prix": 210.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2022-05",
+   "fin": "2022-07",
+   "mois": 3,
+   "prix": 345.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Millet",
+   "debut": "2023-03",
+   "fin": "2023-05",
+   "mois": 3,
+   "prix": 310.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2018-05",
+   "fin": "2018-07",
+   "mois": 3,
+   "prix": 193.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Sorghum (white)",
+   "debut": "2019-06",
+   "fin": "2019-08",
+   "mois": 3,
+   "prix": 123.0
+  },
+  {
+   "marche": "Ziniaré",
+   "region": "PLATEAU-CENTRAL",
+   "cereale": "Maize (white)",
+   "debut": "2019-02",
+   "fin": "2019-04",
+   "mois": 3,
+   "prix": 142.0
+  }
+ ],
+ "taux_repetition_%": {
+  "Banfora": {
+   "2015_2026": 14.3,
+   "24_derniers": 2.8
+  },
+  "Batié": {
+   "2015_2026": 3.6,
+   "24_derniers": 1.4
+  },
+  "Bogandé": {
+   "2015_2026": 11.3,
+   "24_derniers": 8.3
+  },
+  "Boromo": {
+   "2015_2026": 16.3,
+   "24_derniers": 9.7
+  },
+  "Boulsa": {
+   "2015_2026": 6.9,
+   "24_derniers": 1.4
+  },
+  "Bousse": {
+   "2015_2026": 18.4,
+   "24_derniers": 11.1
+  },
+  "Dano": {
+   "2015_2026": 6.1,
+   "24_derniers": 5.6
+  },
+  "Dedougou": {
+   "2015_2026": 8.5,
+   "24_derniers": 4.2
+  },
+  "Diebougou": {
+   "2015_2026": 11.9,
+   "24_derniers": 8.3
+  },
+  "Dori": {
+   "2015_2026": 20.1,
+   "24_derniers": 26.4
+  },
+  "Douna": {
+   "2015_2026": 13.0,
+   "24_derniers": 13.9
+  },
+  "Fada N'Gourma": {
+   "2015_2026": 18.7,
+   "24_derniers": 1.4
+  },
+  "Fara": {
+   "2015_2026": 13.3,
+   "24_derniers": 5.6
+  },
+  "Faramana": {
+   "2015_2026": 7.3,
+   "24_derniers": 4.2
+  },
+  "Founza": {
+   "2015_2026": 6.5,
+   "24_derniers": 1.4
+  },
+  "Gaoua": {
+   "2015_2026": 5.9,
+   "24_derniers": 2.8
+  },
+  "Gounghin": {
+   "2015_2026": 12.8,
+   "24_derniers": 2.8
+  },
+  "Hamélé": {
+   "2015_2026": 9.7,
+   "24_derniers": 2.8
+  },
+  "Kaya": {
+   "2015_2026": 8.6,
+   "24_derniers": 4.2
+  },
+  "Kombissiri": {
+   "2015_2026": 4.0,
+   "24_derniers": 2.8
+  },
+  "Kongoussi": {
+   "2015_2026": 24.3,
+   "24_derniers": 27.8
+  },
+  "Koudougou": {
+   "2015_2026": 26.0,
+   "24_derniers": 13.9
+  },
+  "Leo": {
+   "2015_2026": 20.5,
+   "24_derniers": 6.9
+  },
+  "Manga": {
+   "2015_2026": 5.0,
+   "24_derniers": 0.0
+  },
+  "N'Dorola": {
+   "2015_2026": 18.3,
+   "24_derniers": 5.7
+  },
+  "Namouno (CBM)": {
+   "2015_2026": 16.3,
+   "24_derniers": 20.8
+  },
+  "Nieneta": {
+   "2015_2026": 25.8,
+   "24_derniers": 11.1
+  },
+  "Nouna": {
+   "2015_2026": 10.9,
+   "24_derniers": 2.8
+  },
+  "Ouagadougo (Sankaryare)": {
+   "2015_2026": 10.2,
+   "24_derniers": 1.4
+  },
+  "Ouahigouya": {
+   "2015_2026": 18.0,
+   "24_derniers": 15.3
+  },
+  "Po": {
+   "2015_2026": 6.1,
+   "24_derniers": 5.6
+  },
+  "Pouytenga": {
+   "2015_2026": 7.1,
+   "24_derniers": 0.0
+  },
+  "Réo": {
+   "2015_2026": 10.4,
+   "24_derniers": 2.8
+  },
+  "Sapouy": {
+   "2015_2026": 4.7,
+   "24_derniers": 4.2
+  },
+  "Solenzo": {
+   "2015_2026": 5.7,
+   "24_derniers": 9.7
+  },
+  "Tenkodogo": {
+   "2015_2026": 5.2,
+   "24_derniers": 1.4
+  },
+  "Tita": {
+   "2015_2026": 5.7,
+   "24_derniers": 5.6
+  },
+  "Titao": {
+   "2015_2026": 5.9,
+   "24_derniers": 5.6
+  },
+  "Toma": {
+   "2015_2026": 9.7,
+   "24_derniers": 5.6
+  },
+  "Tougan": {
+   "2015_2026": 25.1,
+   "24_derniers": 15.3
+  },
+  "Yako": {
+   "2015_2026": 20.3,
+   "24_derniers": 16.7
+  },
+  "Zabré": {
+   "2015_2026": 5.7,
+   "24_derniers": 2.8
+  },
+  "Ziniaré": {
+   "2015_2026": 16.1,
+   "24_derniers": 6.9
+  }
+ },
+ "mois_gel_simultane_2cereales": {
+  "Banfora": 9,
+  "Bogandé": 5,
+  "Boromo": 12,
+  "Bousse": 12,
+  "Diebougou": 3,
+  "Dori": 19,
+  "Douna": 7,
+  "Fada N'Gourma": 21,
+  "Fara": 7,
+  "Faramana": 3,
+  "Founza": 4,
+  "Gounghin": 3,
+  "Hamélé": 3,
+  "Kongoussi": 21,
+  "Koudougou": 22,
+  "Leo": 24,
+  "N'Dorola": 16,
+  "Namouno (CBM)": 11,
+  "Nieneta": 28,
+  "Nouna": 2,
+  "Ouagadougo (Sankaryare)": 3,
+  "Ouahigouya": 11,
+  "Réo": 3,
+  "Toma": 3,
+  "Tougan": 24,
+  "Yako": 3,
+  "Ziniaré": 4
+ },
+ "granularite_%": {
+  "multiples_5": 17.8,
+  "multiples_25": 4.6
+ },
+ "series_figees_par_mois_seuil4": {
+  "2015-02": 2,
+  "2015-03": 2,
+  "2015-04": 2,
+  "2015-05": 1,
+  "2015-06": 1,
+  "2015-07": 4,
+  "2015-08": 7,
+  "2015-09": 7,
+  "2015-10": 6,
+  "2015-11": 3,
+  "2015-12": 5,
+  "2016-01": 6,
+  "2016-02": 8,
+  "2016-03": 6,
+  "2016-04": 7,
+  "2016-05": 7,
+  "2016-06": 12,
+  "2016-07": 14,
+  "2016-08": 11,
+  "2016-09": 10,
+  "2016-10": 6,
+  "2016-11": 3,
+  "2016-12": 5,
+  "2017-01": 7,
+  "2017-02": 7,
+  "2017-03": 4,
+  "2017-04": 4,
+  "2017-05": 8,
+  "2017-06": 11,
+  "2017-07": 10,
+  "2017-08": 4,
+  "2017-09": 1,
+  "2017-10": 1,
+  "2017-12": 1,
+  "2018-01": 4,
+  "2018-02": 6,
+  "2018-03": 10,
+  "2018-04": 11,
+  "2018-05": 13,
+  "2018-06": 13,
+  "2018-07": 9,
+  "2018-08": 5,
+  "2018-09": 4,
+  "2018-10": 2,
+  "2018-11": 1,
+  "2018-12": 2,
+  "2019-01": 8,
+  "2019-02": 8,
+  "2019-03": 13,
+  "2019-04": 10,
+  "2019-05": 8,
+  "2019-06": 5,
+  "2019-07": 3,
+  "2019-08": 5,
+  "2019-09": 6,
+  "2019-10": 7,
+  "2019-11": 6,
+  "2019-12": 4,
+  "2020-01": 5,
+  "2020-02": 7,
+  "2020-03": 10,
+  "2020-04": 8,
+  "2020-05": 8,
+  "2020-06": 4,
+  "2020-07": 2,
+  "2020-09": 3,
+  "2020-10": 7,
+  "2020-11": 7,
+  "2020-12": 6,
+  "2021-01": 6,
+  "2021-02": 6,
+  "2021-03": 4,
+  "2021-04": 3,
+  "2021-05": 2,
+  "2021-06": 1,
+  "2021-10": 1,
+  "2021-11": 1,
+  "2021-12": 1,
+  "2022-01": 1,
+  "2023-05": 1,
+  "2023-06": 4,
+  "2023-07": 5,
+  "2023-08": 6,
+  "2023-09": 6,
+  "2023-10": 4,
+  "2023-11": 7,
+  "2023-12": 8,
+  "2024-01": 8,
+  "2024-02": 7,
+  "2024-03": 6,
+  "2024-04": 5,
+  "2024-05": 3,
+  "2024-06": 2,
+  "2025-03": 4,
+  "2025-04": 4,
+  "2025-05": 5,
+  "2025-06": 3,
+  "2025-07": 2,
+  "2026-01": 1,
+  "2026-02": 2,
+  "2026-03": 2,
+  "2026-04": 6,
+  "2026-05": 7,
+  "2026-06": 7,
+  "2026-07": 6,
+  "2026-08": 3,
+  "2026-09": 2
+ },
+ "sensibilite_seuil": {
+  "3": {
+   "suites": 363,
+   "valeurs_neutralisees": 1021,
+   "selection_J1_stricte_apres_neutralisation": 17,
+   "selection_v2": 39,
+   "sortants_v2": [
+    "Dori",
+    "Kongoussi",
+    "Namouno (CBM)",
+    "Tougan"
+   ],
+   "part_recente_neutralisee_%": {
+    "Dori": 22.2,
+    "Kongoussi": 20.8,
+    "Tougan": 13.9,
+    "Namouno (CBM)": 12.5,
+    "Koudougou": 9.7,
+    "Solenzo": 6.9,
+    "Yako": 6.9,
+    "Bousse": 4.2,
+    "Leo": 4.2,
+    "Bogandé": 2.8,
+    "Boromo": 2.8,
+    "Diebougou": 2.8,
+    "Douna": 2.8,
+    "Gaoua": 2.8,
+    "Nieneta": 2.8,
+    "Titao": 2.8
+   }
+  },
+  "4": {
+   "suites": 140,
+   "valeurs_neutralisees": 575,
+   "selection_J1_stricte_apres_neutralisation": 24,
+   "selection_v2": 40,
+   "sortants_v2": [
+    "Dori",
+    "Kongoussi",
+    "Tougan"
+   ],
+   "part_recente_neutralisee_%": {
+    "Dori": 16.7,
+    "Tougan": 13.9,
+    "Kongoussi": 12.5,
+    "Namouno (CBM)": 8.3,
+    "Yako": 6.9,
+    "Bousse": 4.2,
+    "Koudougou": 4.2,
+    "Leo": 4.2,
+    "Solenzo": 4.2
+   }
+  },
+  "5": {
+   "suites": 72,
+   "valeurs_neutralisees": 371,
+   "selection_J1_stricte_apres_neutralisation": 27,
+   "selection_v2": 41,
+   "sortants_v2": [
+    "Dori",
+    "Kongoussi"
+   ],
+   "part_recente_neutralisee_%": {
+    "Dori": 16.7,
+    "Kongoussi": 12.5,
+    "Yako": 6.9,
+    "Tougan": 5.6
+   }
+  }
+ },
+ "selection_retenue": {
+  "seuil": 4,
+  "n": 40,
+  "sortants": [
+   "Dori",
+   "Kongoussi",
+   "Tougan"
+  ],
+  "regions_restantes": [
+   "BOUCLE DU MOUHOUN",
+   "CASCADES",
+   "CENTRE",
+   "CENTRE-EST",
+   "CENTRE-NORD",
+   "CENTRE-OUEST",
+   "CENTRE-SUD",
+   "EST",
+   "HAUTS-BASSINS",
+   "NORD",
+   "PLATEAU-CENTRAL",
+   "SUD-OUEST"
+  ],
+  "regions_perdues": [
+   "SAHEL"
+  ]
+ },
+ "evolution_prix_fenetre_%": {
+  "2016-2017": 19.8,
+  "2017-2018": 11.3,
+  "2018-2019": -17.2,
+  "2019-2020": 26.4,
+  "2020-2021": 17.9,
+  "2021-2022": 51.8,
+  "2022-2023": -10.1,
+  "2023-2024": 28.7,
+  "2024-2025": -11.1,
+  "2025-2026": -6.3
+ },
+ "naive": {
+  "2016-2017": {
+   "h1": {
+    "naive_43": {
+     "MAE": 8.8,
+     "MAPE": 5.3,
+     "n": 1538
+    },
+    "naive_sans_figees": {
+     "MAE": 9.2,
+     "MAPE": 5.5,
+     "n": 1350
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 13.5,
+     "MAPE": 8.1,
+     "n": 1535
+    },
+    "naive_sans_figees": {
+     "MAE": 14.1,
+     "MAPE": 8.5,
+     "n": 1326
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 16.5,
+     "MAPE": 9.9,
+     "n": 1535
+    },
+    "naive_sans_figees": {
+     "MAE": 17.1,
+     "MAPE": 10.3,
+     "n": 1311
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 18.8,
+     "MAPE": 11.2,
+     "n": 1535
+    },
+    "naive_sans_figees": {
+     "MAE": 19.4,
+     "MAPE": 11.5,
+     "n": 1315
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 21.0,
+     "MAPE": 10.5,
+     "n": 462
+    },
+    "Sorghum (white)": {
+     "MAE": 15.5,
+     "MAPE": 9.9,
+     "n": 439
+    },
+    "Maize (white)": {
+     "MAE": 14.5,
+     "MAPE": 10.5,
+     "n": 410
+    }
+   }
+  },
+  "2017-2018": {
+   "h1": {
+    "naive_43": {
+     "MAE": 9.1,
+     "MAPE": 4.8,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 9.6,
+     "MAPE": 5.1,
+     "n": 1356
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 9.2,
+     "MAPE": 4.8,
+     "n": 1356
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 13.4,
+     "MAPE": 7.0,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 13.9,
+     "MAPE": 7.4,
+     "n": 1340
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 12.2,
+     "MAPE": 6.4,
+     "n": 1340
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 16.1,
+     "MAPE": 8.4,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 16.6,
+     "MAPE": 8.7,
+     "n": 1322
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 14.2,
+     "MAPE": 7.3,
+     "n": 1322
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 17.4,
+     "MAPE": 9.0,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 17.7,
+     "MAPE": 9.2,
+     "n": 1315
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 15.6,
+     "MAPE": 7.9,
+     "n": 1315
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 19.9,
+     "MAPE": 8.6,
+     "n": 441
+    },
+    "Sorghum (white)": {
+     "MAE": 15.9,
+     "MAPE": 8.7,
+     "n": 441
+    },
+    "Maize (white)": {
+     "MAE": 13.9,
+     "MAPE": 8.9,
+     "n": 440
+    }
+   }
+  },
+  "2018-2019": {
+   "h1": {
+    "naive_43": {
+     "MAE": 9.8,
+     "MAPE": 6.4,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 10.4,
+     "MAPE": 6.9,
+     "n": 1364
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 10.0,
+     "MAPE": 6.6,
+     "n": 1364
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 15.9,
+     "MAPE": 10.6,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 16.5,
+     "MAPE": 11.1,
+     "n": 1351
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 15.3,
+     "MAPE": 10.3,
+     "n": 1351
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 20.7,
+     "MAPE": 14.0,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 21.2,
+     "MAPE": 14.5,
+     "n": 1336
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 19.1,
+     "MAPE": 13.2,
+     "n": 1336
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 24.8,
+     "MAPE": 16.8,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 25.1,
+     "MAPE": 17.2,
+     "n": 1324
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 23.0,
+     "MAPE": 15.9,
+     "n": 1324
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 23.6,
+     "MAPE": 13.5,
+     "n": 462
+    },
+    "Sorghum (white)": {
+     "MAE": 21.6,
+     "MAPE": 15.4,
+     "n": 437
+    },
+    "Maize (white)": {
+     "MAE": 18.2,
+     "MAPE": 14.5,
+     "n": 437
+    }
+   }
+  },
+  "2019-2020": {
+   "h1": {
+    "naive_43": {
+     "MAE": 8.0,
+     "MAPE": 5.2,
+     "n": 1515
+    },
+    "naive_sans_figees": {
+     "MAE": 8.2,
+     "MAPE": 5.4,
+     "n": 1333
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 8.8,
+     "MAPE": 5.8,
+     "n": 1333
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 12.0,
+     "MAPE": 7.6,
+     "n": 1512
+    },
+    "naive_sans_figees": {
+     "MAE": 12.2,
+     "MAPE": 7.8,
+     "n": 1314
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 12.3,
+     "MAPE": 7.9,
+     "n": 1314
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 14.2,
+     "MAPE": 9.1,
+     "n": 1512
+    },
+    "naive_sans_figees": {
+     "MAE": 14.3,
+     "MAPE": 9.2,
+     "n": 1301
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 14.2,
+     "MAPE": 9.2,
+     "n": 1301
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 16.2,
+     "MAPE": 10.5,
+     "n": 1512
+    },
+    "naive_sans_figees": {
+     "MAE": 16.2,
+     "MAPE": 10.5,
+     "n": 1296
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 15.2,
+     "MAPE": 10.0,
+     "n": 1296
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 19.0,
+     "MAPE": 10.0,
+     "n": 422
+    },
+    "Sorghum (white)": {
+     "MAE": 12.9,
+     "MAPE": 8.9,
+     "n": 445
+    },
+    "Maize (white)": {
+     "MAE": 11.2,
+     "MAPE": 8.7,
+     "n": 434
+    }
+   }
+  },
+  "2020-2021": {
+   "h1": {
+    "naive_43": {
+     "MAE": 10.3,
+     "MAPE": 5.5,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 10.8,
+     "MAPE": 5.8,
+     "n": 1393
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 10.1,
+     "MAPE": 5.4,
+     "n": 1393
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 15.4,
+     "MAPE": 8.4,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 16.1,
+     "MAPE": 8.8,
+     "n": 1386
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 14.0,
+     "MAPE": 7.5,
+     "n": 1386
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 19.3,
+     "MAPE": 10.3,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 20.1,
+     "MAPE": 10.8,
+     "n": 1378
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 17.2,
+     "MAPE": 9.1,
+     "n": 1378
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 22.4,
+     "MAPE": 11.7,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 23.1,
+     "MAPE": 12.2,
+     "n": 1373
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 20.4,
+     "MAPE": 10.7,
+     "n": 1373
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 22.0,
+     "MAPE": 10.0,
+     "n": 464
+    },
+    "Sorghum (white)": {
+     "MAE": 17.2,
+     "MAPE": 10.1,
+     "n": 446
+    },
+    "Maize (white)": {
+     "MAE": 21.0,
+     "MAPE": 12.1,
+     "n": 468
+    }
+   }
+  },
+  "2021-2022": {
+   "h1": {
+    "naive_43": {
+     "MAE": 16.4,
+     "MAPE": 5.9,
+     "n": 1542
+    },
+    "naive_sans_figees": {
+     "MAE": 16.2,
+     "MAPE": 5.9,
+     "n": 1434
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 16.1,
+     "MAPE": 5.9,
+     "n": 1434
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 27.1,
+     "MAPE": 9.6,
+     "n": 1541
+    },
+    "naive_sans_figees": {
+     "MAE": 27.0,
+     "MAPE": 9.6,
+     "n": 1433
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 25.7,
+     "MAPE": 9.4,
+     "n": 1433
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 36.2,
+     "MAPE": 12.6,
+     "n": 1541
+    },
+    "naive_sans_figees": {
+     "MAE": 36.0,
+     "MAPE": 12.6,
+     "n": 1433
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 34.0,
+     "MAPE": 12.3,
+     "n": 1433
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 44.6,
+     "MAPE": 15.3,
+     "n": 1541
+    },
+    "naive_sans_figees": {
+     "MAE": 44.3,
+     "MAPE": 15.3,
+     "n": 1432
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 42.1,
+     "MAPE": 15.1,
+     "n": 1432
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 44.0,
+     "MAPE": 13.5,
+     "n": 478
+    },
+    "Sorghum (white)": {
+     "MAE": 36.1,
+     "MAPE": 13.3,
+     "n": 478
+    },
+    "Maize (white)": {
+     "MAE": 27.8,
+     "MAPE": 11.2,
+     "n": 477
+    }
+   }
+  },
+  "2022-2023": {
+   "h1": {
+    "naive_43": {
+     "MAE": 15.6,
+     "MAPE": 6.0,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 16.1,
+     "MAPE": 6.2,
+     "n": 1427
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 15.0,
+     "MAPE": 5.8,
+     "n": 1427
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 24.9,
+     "MAPE": 9.7,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 25.6,
+     "MAPE": 10.0,
+     "n": 1428
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 23.1,
+     "MAPE": 8.9,
+     "n": 1428
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 31.3,
+     "MAPE": 12.3,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 32.1,
+     "MAPE": 12.6,
+     "n": 1428
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 28.5,
+     "MAPE": 11.1,
+     "n": 1428
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 35.9,
+     "MAPE": 14.0,
+     "n": 1547
+    },
+    "naive_sans_figees": {
+     "MAE": 36.5,
+     "MAPE": 14.4,
+     "n": 1428
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 33.3,
+     "MAPE": 12.9,
+     "n": 1428
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 39.0,
+     "MAPE": 12.8,
+     "n": 475
+    },
+    "Sorghum (white)": {
+     "MAE": 33.1,
+     "MAPE": 13.9,
+     "n": 479
+    },
+    "Maize (white)": {
+     "MAE": 24.1,
+     "MAPE": 11.2,
+     "n": 474
+    }
+   }
+  },
+  "2023-2024": {
+   "h1": {
+    "naive_43": {
+     "MAE": 13.9,
+     "MAPE": 5.0,
+     "n": 1527
+    },
+    "naive_sans_figees": {
+     "MAE": 14.2,
+     "MAPE": 5.2,
+     "n": 1373
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 14.2,
+     "MAPE": 5.2,
+     "n": 1373
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 22.6,
+     "MAPE": 8.1,
+     "n": 1523
+    },
+    "naive_sans_figees": {
+     "MAE": 23.0,
+     "MAPE": 8.4,
+     "n": 1358
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 22.2,
+     "MAPE": 7.9,
+     "n": 1358
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 28.5,
+     "MAPE": 10.2,
+     "n": 1523
+    },
+    "naive_sans_figees": {
+     "MAE": 29.2,
+     "MAPE": 10.6,
+     "n": 1348
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 27.2,
+     "MAPE": 9.6,
+     "n": 1348
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 31.8,
+     "MAPE": 11.3,
+     "n": 1529
+    },
+    "naive_sans_figees": {
+     "MAE": 32.4,
+     "MAPE": 11.8,
+     "n": 1350
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 29.4,
+     "MAPE": 10.4,
+     "n": 1350
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 37.3,
+     "MAPE": 11.4,
+     "n": 447
+    },
+    "Sorghum (white)": {
+     "MAE": 26.0,
+     "MAPE": 9.9,
+     "n": 469
+    },
+    "Maize (white)": {
+     "MAE": 24.2,
+     "MAPE": 10.4,
+     "n": 432
+    }
+   }
+  },
+  "2024-2025": {
+   "h1": {
+    "naive_43": {
+     "MAE": 18.2,
+     "MAPE": 6.7,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 18.4,
+     "MAPE": 6.8,
+     "n": 1426
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 17.5,
+     "MAPE": 6.4,
+     "n": 1426
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 27.0,
+     "MAPE": 10.1,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 27.1,
+     "MAPE": 10.3,
+     "n": 1423
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 24.7,
+     "MAPE": 9.3,
+     "n": 1423
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 33.3,
+     "MAPE": 12.3,
+     "n": 1548
+    },
+    "naive_sans_figees": {
+     "MAE": 33.3,
+     "MAPE": 12.5,
+     "n": 1421
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 29.7,
+     "MAPE": 11.0,
+     "n": 1421
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 37.4,
+     "MAPE": 13.6,
+     "n": 1542
+    },
+    "naive_sans_figees": {
+     "MAE": 37.3,
+     "MAPE": 13.8,
+     "n": 1413
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 34.6,
+     "MAPE": 12.5,
+     "n": 1413
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 41.8,
+     "MAPE": 13.0,
+     "n": 474
+    },
+    "Sorghum (white)": {
+     "MAE": 29.8,
+     "MAPE": 11.6,
+     "n": 480
+    },
+    "Maize (white)": {
+     "MAE": 28.3,
+     "MAPE": 12.9,
+     "n": 467
+    }
+   }
+  },
+  "2025-2026": {
+   "h1": {
+    "naive_43": {
+     "MAE": 12.0,
+     "MAPE": 5.7,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 12.2,
+     "MAPE": 5.8,
+     "n": 1422
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 12.1,
+     "MAPE": 5.7,
+     "n": 1422
+    }
+   },
+   "h2": {
+    "naive_43": {
+     "MAE": 18.1,
+     "MAPE": 8.9,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 18.4,
+     "MAPE": 9.1,
+     "n": 1420
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 17.6,
+     "MAPE": 8.6,
+     "n": 1420
+    }
+   },
+   "h3": {
+    "naive_43": {
+     "MAE": 24.2,
+     "MAPE": 12.0,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 24.4,
+     "MAPE": 12.2,
+     "n": 1419
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 22.8,
+     "MAPE": 11.3,
+     "n": 1419
+    }
+   },
+   "h4": {
+    "naive_43": {
+     "MAE": 30.3,
+     "MAPE": 15.2,
+     "n": 1546
+    },
+    "naive_sans_figees": {
+     "MAE": 30.4,
+     "MAPE": 15.4,
+     "n": 1422
+    },
+    "naive_saison_sans_figees": {
+     "MAE": 28.2,
+     "MAPE": 14.1,
+     "n": 1422
+    }
+   },
+   "h3_par_cereale_sans_figees": {
+    "Millet": {
+     "MAE": 25.8,
+     "MAPE": 10.2,
+     "n": 478
+    },
+    "Sorghum (white)": {
+     "MAE": 24.9,
+     "MAPE": 12.8,
+     "n": 472
+    },
+    "Maize (white)": {
+     "MAE": 22.4,
+     "MAPE": 13.6,
+     "n": 469
+    }
+   }
+  }
+ },
+ "alertes": {
+  "2016-2017": {
+   "h1_s10_43": {
+    "cas": 1538,
+    "evenements": 151,
+    "frequence_%": 9.8,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 50.3,
+     "precision_%": 9.3,
+     "alertes": 814
+    },
+    "soudure": {
+     "rappel_%": 33.1,
+     "precision_%": 9.7,
+     "alertes": 514
+    }
+   },
+   "h3_s10": {
+    "cas": 1311,
+    "evenements": 396,
+    "frequence_%": 30.2,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 50.0,
+     "precision_%": 29.4,
+     "alertes": 673
+    },
+    "soudure": {
+     "rappel_%": 36.1,
+     "precision_%": 33.3,
+     "alertes": 429
+    }
+   },
+   "h3_s20": {
+    "cas": 1311,
+    "evenements": 111,
+    "frequence_%": 8.5,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 33.3,
+     "precision_%": 5.5,
+     "alertes": 673
+    },
+    "soudure": {
+     "rappel_%": 20.7,
+     "precision_%": 5.4,
+     "alertes": 429
+    }
+   }
+  },
+  "2017-2018": {
+   "h1_s10_43": {
+    "cas": 1548,
+    "evenements": 110,
+    "frequence_%": 7.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 49.1,
+     "precision_%": 6.8,
+     "alertes": 796
+    },
+    "soudure": {
+     "rappel_%": 6.4,
+     "precision_%": 1.4,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1322,
+    "evenements": 293,
+    "frequence_%": 22.2,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 45.1,
+     "precision_%": 18.1,
+     "alertes": 729
+    },
+    "soudure": {
+     "rappel_%": 21.5,
+     "precision_%": 14.9,
+     "alertes": 424
+    }
+   },
+   "h3_s20": {
+    "cas": 1322,
+    "evenements": 85,
+    "frequence_%": 6.4,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 43.5,
+     "precision_%": 5.1,
+     "alertes": 729
+    },
+    "soudure": {
+     "rappel_%": 7.1,
+     "precision_%": 1.4,
+     "alertes": 424
+    }
+   }
+  },
+  "2018-2019": {
+   "h1_s10_43": {
+    "cas": 1548,
+    "evenements": 63,
+    "frequence_%": 4.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 31.7,
+     "precision_%": 4.7,
+     "alertes": 424
+    },
+    "soudure": {
+     "rappel_%": 34.9,
+     "precision_%": 4.3,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1336,
+    "evenements": 78,
+    "frequence_%": 5.8,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 35.9,
+     "precision_%": 6.6,
+     "alertes": 426
+    },
+    "soudure": {
+     "rappel_%": 20.5,
+     "precision_%": 3.6,
+     "alertes": 442
+    }
+   },
+   "h3_s20": {
+    "cas": 1336,
+    "evenements": 22,
+    "frequence_%": 1.6,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 31.8,
+     "precision_%": 1.6,
+     "alertes": 426
+    },
+    "soudure": {
+     "rappel_%": 22.7,
+     "precision_%": 1.1,
+     "alertes": 442
+    }
+   }
+  },
+  "2019-2020": {
+   "h1_s10_43": {
+    "cas": 1515,
+    "evenements": 209,
+    "frequence_%": 13.8,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 59.8,
+     "precision_%": 15.8,
+     "alertes": 792
+    },
+    "soudure": {
+     "rappel_%": 56.9,
+     "precision_%": 23.1,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1301,
+    "evenements": 402,
+    "frequence_%": 30.9,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 46.5,
+     "precision_%": 31.2,
+     "alertes": 600
+    },
+    "soudure": {
+     "rappel_%": 64.7,
+     "precision_%": 59.1,
+     "alertes": 440
+    }
+   },
+   "h3_s20": {
+    "cas": 1301,
+    "evenements": 157,
+    "frequence_%": 12.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 40.8,
+     "precision_%": 10.7,
+     "alertes": 600
+    },
+    "soudure": {
+     "rappel_%": 70.1,
+     "precision_%": 25.0,
+     "alertes": 440
+    }
+   }
+  },
+  "2020-2021": {
+   "h1_s10_43": {
+    "cas": 1546,
+    "evenements": 152,
+    "frequence_%": 9.8,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 59.2,
+     "precision_%": 10.2,
+     "alertes": 879
+    },
+    "soudure": {
+     "rappel_%": 21.1,
+     "precision_%": 6.2,
+     "alertes": 514
+    }
+   },
+   "h3_s10": {
+    "cas": 1378,
+    "evenements": 497,
+    "frequence_%": 36.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 59.6,
+     "precision_%": 34.7,
+     "alertes": 854
+    },
+    "soudure": {
+     "rappel_%": 30.4,
+     "precision_%": 32.2,
+     "alertes": 469
+    }
+   },
+   "h3_s20": {
+    "cas": 1378,
+    "evenements": 194,
+    "frequence_%": 14.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 57.2,
+     "precision_%": 13.0,
+     "alertes": 854
+    },
+    "soudure": {
+     "rappel_%": 19.6,
+     "precision_%": 8.1,
+     "alertes": 469
+    }
+   }
+  },
+  "2021-2022": {
+   "h1_s10_43": {
+    "cas": 1542,
+    "evenements": 301,
+    "frequence_%": 19.5,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 76.1,
+     "precision_%": 21.9,
+     "alertes": 1044
+    },
+    "soudure": {
+     "rappel_%": 14.0,
+     "precision_%": 8.1,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1433,
+    "evenements": 764,
+    "frequence_%": 53.3,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 67.4,
+     "precision_%": 53.5,
+     "alertes": 962
+    },
+    "soudure": {
+     "rappel_%": 25.3,
+     "precision_%": 40.5,
+     "alertes": 477
+    }
+   },
+   "h3_s20": {
+    "cas": 1433,
+    "evenements": 405,
+    "frequence_%": 28.3,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 67.4,
+     "precision_%": 28.4,
+     "alertes": 962
+    },
+    "soudure": {
+     "rappel_%": 15.1,
+     "precision_%": 12.8,
+     "alertes": 477
+    }
+   }
+  },
+  "2022-2023": {
+   "h1_s10_43": {
+    "cas": 1546,
+    "evenements": 75,
+    "frequence_%": 4.9,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 36.0,
+     "precision_%": 4.5,
+     "alertes": 599
+    },
+    "soudure": {
+     "rappel_%": 22.7,
+     "precision_%": 3.3,
+     "alertes": 514
+    }
+   },
+   "h3_s10": {
+    "cas": 1428,
+    "evenements": 158,
+    "frequence_%": 11.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 31.6,
+     "precision_%": 8.3,
+     "alertes": 600
+    },
+    "soudure": {
+     "rappel_%": 20.9,
+     "precision_%": 7.1,
+     "alertes": 468
+    }
+   },
+   "h3_s20": {
+    "cas": 1428,
+    "evenements": 51,
+    "frequence_%": 3.6,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 25.5,
+     "precision_%": 2.2,
+     "alertes": 600
+    },
+    "soudure": {
+     "rappel_%": 21.6,
+     "precision_%": 2.4,
+     "alertes": 468
+    }
+   }
+  },
+  "2023-2024": {
+   "h1_s10_43": {
+    "cas": 1527,
+    "evenements": 188,
+    "frequence_%": 12.3,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 61.2,
+     "precision_%": 13.6,
+     "alertes": 845
+    },
+    "soudure": {
+     "rappel_%": 64.4,
+     "precision_%": 24.0,
+     "alertes": 504
+    }
+   },
+   "h3_s10": {
+    "cas": 1348,
+    "evenements": 480,
+    "frequence_%": 35.6,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 56.0,
+     "precision_%": 39.4,
+     "alertes": 683
+    },
+    "soudure": {
+     "rappel_%": 67.1,
+     "precision_%": 70.9,
+     "alertes": 454
+    }
+   },
+   "h3_s20": {
+    "cas": 1348,
+    "evenements": 224,
+    "frequence_%": 16.6,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 60.7,
+     "precision_%": 19.9,
+     "alertes": 683
+    },
+    "soudure": {
+     "rappel_%": 82.1,
+     "precision_%": 40.5,
+     "alertes": 454
+    }
+   }
+  },
+  "2024-2025": {
+   "h1_s10_43": {
+    "cas": 1548,
+    "evenements": 95,
+    "frequence_%": 6.1,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 40.0,
+     "precision_%": 6.3,
+     "alertes": 603
+    },
+    "soudure": {
+     "rappel_%": 11.6,
+     "precision_%": 2.1,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1421,
+    "evenements": 206,
+    "frequence_%": 14.5,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 44.7,
+     "precision_%": 12.7,
+     "alertes": 722
+    },
+    "soudure": {
+     "rappel_%": 2.9,
+     "precision_%": 1.3,
+     "alertes": 470
+    }
+   },
+   "h3_s20": {
+    "cas": 1421,
+    "evenements": 83,
+    "frequence_%": 5.8,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 39.8,
+     "precision_%": 4.6,
+     "alertes": 722
+    },
+    "soudure": {
+     "rappel_%": 2.4,
+     "precision_%": 0.4,
+     "alertes": 470
+    }
+   }
+  },
+  "2025-2026": {
+   "h1_s10_43": {
+    "cas": 1546,
+    "evenements": 93,
+    "frequence_%": 6.0,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 39.8,
+     "precision_%": 6.6,
+     "alertes": 558
+    },
+    "soudure": {
+     "rappel_%": 50.5,
+     "precision_%": 9.1,
+     "alertes": 516
+    }
+   },
+   "h3_s10": {
+    "cas": 1419,
+    "evenements": 136,
+    "frequence_%": 9.6,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 26.5,
+     "precision_%": 7.9,
+     "alertes": 456
+    },
+    "soudure": {
+     "rappel_%": 50.7,
+     "precision_%": 14.7,
+     "alertes": 468
+    }
+   },
+   "h3_s20": {
+    "cas": 1419,
+    "evenements": 43,
+    "frequence_%": 3.0,
+    "naive": {
+     "rappel_%": 0.0,
+     "precision_%": null,
+     "alertes": 0
+    },
+    "hausse_mois_prec": {
+     "rappel_%": 20.9,
+     "precision_%": 2.0,
+     "alertes": 456
+    },
+    "soudure": {
+     "rappel_%": 51.2,
+     "precision_%": 4.7,
+     "alertes": 468
+    }
+   }
+  }
+ }
+}
