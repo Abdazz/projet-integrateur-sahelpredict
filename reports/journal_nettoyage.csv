@@ -1,0 +1,20 @@
+etape,dimension,defaut,decision,lignes
+1,Structure,"Fichier brut : 59705 relevés, 16 colonnes, 1992 à 2026-10",Lecture intégrale en texte ; fichier brut laissé intact,59705
+2,Structure,"Autres produits que les 3 céréales (niébé, riz, arachide, etc.)",Exclus du périmètre,27347
+2,Cohérence,"Prix de gros (sacs de 100 kg ou kg, 8 marchés, arrêtés en juin 2022)","Exclus : autre unité, autre type de prix",1475
+2,Actualité,Relevés de détail antérieurs à 2015,Exclus du périmètre (fiche de cadrage),6401
+3,Validité,"Dates ou prix illisibles, prix nuls ou négatifs",Contrôle (aucun cas attendu) ; conversion en date et en nombre,0
+3,Validité,Jour de relevé différent du 15,Contrôle (aucun cas attendu) ; date ramenée au mois,0
+4,Cohérence,Nom de marché tronqué « Ouagadougo (Sankaryare) »,Renommé « Ouagadougou (Sankaryare) » (identifiant inchangé),426
+4,Cohérence,Identifiant de marché associé à plusieurs noms ou régions,Contrôle (aucun cas attendu : 13 anciennes régions stables),0
+4,Unicité,"Relevés en double (même marché, céréale et mois)",Contrôle de la clé d'unicité ; première ligne gardée si doublon,0
+4,Exactitude,Colonne priceflag toujours « actual » : elle ne signale ni estimation ni report,Défaut non visible dans la source : contrôle des valeurs figées (étape 6),24482
+5,Complétude,Relevés interrompus ou céréale manquante : 21 marchés sur 64,Marchés écartés (critère J1 : 95 % des mois et 23 des 24 derniers mois),6267
+6,Exactitude,"Prix identiques reportés 4 mois de suite ou plus (ex. Dori, mars à septembre 2026)",Valeurs répétées après la première mises en manquant ; prix d'origine conservé (prix_brut),575
+6,Exactitude,"Marchés figés sur la période récente : Dori (16.7 %), Kongoussi (12.5 %), Tougan (13.9 %)",Marchés écartés (plus de 10 % de valeurs neutralisées sur 24 mois),1278
+7,Exactitude,"Variations mensuelles hors de [Q1 - 3 EIQ ; Q3 + 3 EIQ], série par série","Examinées par mois, année et amplitude : baisses de récolte (octobre à décembre), hausses de soudure et de 2022 ; tous les prix entre 63 et 581 FCFA/kg ; conservées, colonne suspect",232
+7,Exactitude,Dont pics isolés suivis d'un retour au niveau antérieur le mois suivant,Conservés et signalés : non distinguables d'un choc réel bref,39
+8,Complétude,Mois sans prix (absents de la source ou neutralisés),Calendrier complet reconstruit ; trous visibles,556
+8,Complétude,Trous courts (1 à 2 mois),"Interpolation linéaire dans prix_complete, pour l'exploration seulement ; prix inchangé",53
+8,Complétude,Trous longs (plus de 2 mois) ou en bord de série,"Laissés vides et signalés : rupture, pas oubli",503
+9,Structure,Jeu préparé : 40 marchés x 3 céréales x 142 mois,Écrit dans data/processed/prix_cereales_mensuels.csv,17040

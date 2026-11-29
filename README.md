@@ -43,6 +43,8 @@ python -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 python src/telecharger_donnees.py
+python src/nettoyage.py            # data/raw -> data/processed + reports/journal_nettoyage.csv (J3)
+jupyter nbconvert --to notebook --execute --inplace notebooks/01_exploration.ipynb   # figures : reports/figures
 python src/controles_retour_j1.py data/raw/wfp_food_prices_bfa.csv reports
 python src/previsions_prospectives.py data/raw/wfp_food_prices_bfa.csv reports/previsions_prospectives/essai.csv
 ```
