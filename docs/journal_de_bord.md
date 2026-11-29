@@ -26,7 +26,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 29/11/2026 | A. A. ZOROM | J3 : script de nettoyage (40 marchés, 575 valeurs figées neutralisées), notebook d'exploration, rapport de 5 pages | src/nettoyage.py, notebooks/01_exploration.ipynb, reports/J3_Rapport_Exploration_SahelPredict.pdf |
 | 29/11/2026 | A. A. ZOROM | J4 : variables sans fuite, 3 références, 6 pipelines en validation croisée chronologique, réglage ; aucun ne bat la naïve corrigée de la saisonnalité en moyenne | src/variables.py, src/entrainement.py, notebooks/02_modelisation.ipynb, reports/journal_experiences.csv |
 | 29/11/2026 | A. A. ZOROM | J5 : test utilisé une seule fois (21 h 18) ; MAE 22,39 contre 22,91 pour la meilleure référence, gain non significatif ; critères technique et métier non atteints | src/evaluation.py, notebooks/03_evaluation.ipynb, reports/J5_Rapport_Evaluation_SahelPredict.pdf |
-| 29/11/2026 | A. A. ZOROM | Exception à la règle de relecture : pull requests n° 11 (J3) et n° 12 (J4 et J5) fusionnées sans relecture le soir de l'échéance ; relecture a posteriori demandée aux deux autres membres | Pull requests n° 11 et n° 12 |
+| 29/11/2026 | A. A. ZOROM | Exception à la règle de relecture : pull requests n° 11 (J3), n° 12 (J4 et J5) et n° 13 (PDF en Times New Roman) fusionnées sans relecture le soir de l'échéance ; relecture a posteriori demandée aux deux autres membres | Pull requests n° 11 à 13 |
 
 ## Rétrospectives (samedi, 10 minutes)
 
