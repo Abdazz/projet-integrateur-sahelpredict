@@ -107,7 +107,7 @@ def valider_modele(X, h, nom, df=None, residuel=False, **reglages):
 def commit():
     try:
         h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RACINE, capture_output=True, text=True).stdout.strip()
-        sale = subprocess.run(["git", "status", "--porcelain", "src"], cwd=RACINE, capture_output=True, text=True).stdout.strip()
+        sale = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "src"], cwd=RACINE, capture_output=True, text=True).stdout.strip()
         return h + ("+modifs" if sale else "")
     except OSError:
         return "inconnu"
