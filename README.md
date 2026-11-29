@@ -30,9 +30,9 @@ PAM, « Burkina Faso - Food Prices », sur HDX, licence CC BY-IGO. Voir `data/ra
 ```
 data/raw/          données brutes, jamais modifiées (non versionnées, voir le script de téléchargement)
 data/processed/    données préparées, régénérées par les scripts de src/
-notebooks/         un notebook = un auteur (01_exploration, 02_reference, ...)
+notebooks/         01_exploration (J3), 02_modelisation (J4), 03_evaluation (J5)
 src/               code réutilisable (.py)
-reports/           rapports des jalons, résultats de contrôle, prévisions prospectives
+reports/           rapports des jalons, figures, journaux de nettoyage et d'expériences, résultats
 docs/              fiche de cadrage, plan de projet, comptes rendus, journal de bord
 ```
 
@@ -45,6 +45,10 @@ pip install -r requirements.txt
 python src/telecharger_donnees.py
 python src/nettoyage.py            # data/raw -> data/processed + reports/journal_nettoyage.csv (J3)
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_exploration.ipynb   # figures : reports/figures
+python src/entrainement.py         # validation croisée, reports/journal_experiences.csv (J4, environ 3 min)
+python src/evaluation.py           # évaluation unique sur le test, reports/evaluation/ (J5)
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_modelisation.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_evaluation.ipynb
 python src/controles_retour_j1.py data/raw/wfp_food_prices_bfa.csv reports
 python src/previsions_prospectives.py data/raw/wfp_food_prices_bfa.csv reports/previsions_prospectives/essai.csv
 ```
@@ -54,7 +58,7 @@ python src/previsions_prospectives.py data/raw/wfp_food_prices_bfa.csv reports/p
 1. Jamais de commit direct sur `main` : une branche par tâche (`donnees/...`, `modele/...`, `docs/...`, `app/...`).
 2. Toute fusion passe par une pull request relue et approuvée par un autre membre.
 3. `git pull` avant de commencer ; messages de commit courts, en français, à l'impératif.
-4. Un notebook = un auteur ; effacer les sorties avant de commiter ; le code partagé va dans `src/`.
+4. Un notebook = un auteur ; effacer les sorties avant de commiter, sauf pour la version livrée à un jalon, commitée exécutée de bout en bout ; le code partagé va dans `src/`.
 5. Pas de données brutes, de fichiers lourds, de secrets ni de données personnelles dans Git.
 6. Chaque tâche correspond à une issue du tableau Kanban (À faire, En cours, En relecture, Terminé) :
    https://github.com/users/Abdazz/projects/3
