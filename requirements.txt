@@ -1,6 +1,9 @@
-pandas>=2.2
-numpy>=1.26
-scikit-learn>=1.5
-matplotlib>=3.8
-jupyter>=1.0
+# Versions utilisées pour les jalons J3 à J5 (Python 3.12.3)
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+jupyter==1.1.1
+nbconvert==7.17.2
+ipykernel==7.4.0
 streamlit>=1.38

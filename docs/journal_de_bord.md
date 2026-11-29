@@ -22,6 +22,10 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 24/11/2026 | A. A. ZOROM | Prévisions prospectives naïves enregistrées pour novembre 2026 à janvier 2027 | reports/previsions_prospectives/ |
 | 24/11/2026 | A. A. ZOROM | Plan de projet J2 rédigé ; dépôt initialisé ; backlog B1 à B8 en issues ; tableau Kanban créé | Pull request n° 1, issues 2 à 9, projet n° 3 |
 | 24/11/2026 | A. A. ZOROM | Exception à la règle de relecture : pull requests n° 1 et n° 10 fusionnées sans relecture le soir de l'échéance du J2, les autres membres n'ayant pas encore accès au dépôt ; relecture a posteriori demandée (tâche B1) | Pull requests n° 1 et n° 10 |
+| 29/11/2026 | Équipe | Calendrier resserré : deux séances restantes (mardi 01/12 et vendredi 04/12), deux jalons 48 h avant chacune ; J3, dû avec le J2, remis en retard avec J4 et J5 | Courriel à l'enseignant |
+| 29/11/2026 | A. A. ZOROM | J3 : script de nettoyage (40 marchés, 575 valeurs figées neutralisées), notebook d'exploration, rapport de 5 pages | src/nettoyage.py, notebooks/01_exploration.ipynb, reports/J3_Rapport_Exploration_SahelPredict.pdf |
+| 29/11/2026 | A. A. ZOROM | J4 : variables sans fuite, 3 références, 6 pipelines en validation croisée chronologique, réglage ; aucun ne bat la naïve corrigée de la saisonnalité en moyenne | src/variables.py, src/entrainement.py, notebooks/02_modelisation.ipynb, reports/journal_experiences.csv |
+| 29/11/2026 | A. A. ZOROM | J5 : test utilisé une seule fois (21 h 18) ; MAE 22,39 contre 22,91 pour la meilleure référence, gain non significatif ; critères technique et métier non atteints | src/evaluation.py, notebooks/03_evaluation.ipynb, reports/J5_Rapport_Evaluation_SahelPredict.pdf |
 
 ## Rétrospectives (samedi, 10 minutes)
 
