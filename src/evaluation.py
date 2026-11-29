@@ -166,15 +166,15 @@ def main():
     cvref = res["h3"]["references"]
     sortie["critere_technique"] = {
         "MAE_modele": t3["prevision"]["MAE"], "seuil_0.85_naive": round(0.85 * t3["naive"]["MAE"], 2),
-        "atteint_0.85": t3["prevision"]["MAE"] <= 0.85 * t3["naive"]["MAE"],
-        "bat_naive_2018_2019": cv["2018-2019"] < cvref["2018-2019"]["naive"],
-        "bat_naive_2021_2022": cv["2021-2022"] < cvref["2021-2022"]["naive"],
-        "bat_naive_2025_2026": t3["prevision"]["MAE"] < t3["naive"]["MAE"]}
+        "atteint_0.85": bool(t3["prevision"]["MAE"] <= 0.85 * t3["naive"]["MAE"]),
+        "bat_naive_2018_2019": bool(cv["2018-2019"] < cvref["2018-2019"]["naive"]),
+        "bat_naive_2021_2022": bool(cv["2021-2022"] < cvref["2021-2022"]["naive"]),
+        "bat_naive_2025_2026": bool(t3["prevision"]["MAE"] < t3["naive"]["MAE"])}
     cum = sortie["test_h3"]["alertes_cumul_2018_2026"]
     meilleure_regle = max(cum[k]["precision"] for k in ("hausse_mois_precedent", "soudure"))
     sortie["critere_metier"] = {"rappel": round(cum["modele"]["rappel"], 3), "precision": round(cum["modele"]["precision"], 3),
                                 "precision_cible": round(2 * meilleure_regle, 3),
-                                "atteint": cum["modele"]["rappel"] >= 0.5 and cum["modele"]["precision"] >= 2 * meilleure_regle}
+                                "atteint": bool(cum["modele"]["rappel"] >= 0.5 and cum["modele"]["precision"] >= 2 * meilleure_regle)}
     sortie["date_utilisation_test"] = date_test
 
     (DOSSIER / "resultats_test.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
