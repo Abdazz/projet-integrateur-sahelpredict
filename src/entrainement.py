@@ -37,9 +37,10 @@ JOURNAL = RACINE / "reports" / "journal_experiences.csv"
 AUTEUR = "A. A. ZOROM"
 
 
-def pipeline(nom, **reglages):
-    """Les pipelines comparés : préparation des colonnes et modèle enchaînés."""
-    num, cat = V.NUMERIQUES, V.CATEGORIELLES
+def pipeline(nom, residuel=False, **reglages):
+    """Les pipelines comparés : préparation des colonnes et modèle enchaînés.
+    residuel=True : le modèle apprend l'écart à la naïve corrigée de la saisonnalité."""
+    num, cat = V.NUMERIQUES + (["ref_saison"] if residuel else []), V.CATEGORIELLES
     if nom == "ridge":
         prep = ColumnTransformer([("num", StandardScaler(), num),
                                   ("cat", OneHotEncoder(handle_unknown="ignore"), cat)])
@@ -81,11 +82,23 @@ def valider_references(X, df, h):
     return res, pd.concat(pred)
 
 
-def valider_modele(X, h, nom, **reglages):
+def ajuster_predire(X, app, val, df, limite, nom, residuel=False, **reglages):
+    """Ajuste sur app, prévoit le prix sur val. En mode résiduel, la cible est
+    y - ref_saison et la prévision repart de la naïve corrigée de la saisonnalité."""
+    if residuel:
+        X = V.ajouter_saison(X.loc[app.union(val)], df, limite)
+        base_app, base_val = X.loc[app, "ref_saison"], X.loc[val, "ref_saison"]
+    else:
+        base_app = base_val = 0.0
+    pipe = pipeline(nom, residuel, **reglages).fit(X.loc[app], X.loc[app, "y"] - base_app)
+    return X.loc[val, "p0"] * np.exp(base_val + pipe.predict(X.loc[val])), pipe
+
+
+def valider_modele(X, h, nom, df=None, residuel=False, **reglages):
+    """MAE de chaque pli et prévisions hors échantillon (out-of-fold)."""
     res, pred = {}, []
-    for pli, app, val, _ in plis(X, h):
-        pipe = pipeline(nom, **reglages).fit(X.loc[app], X.loc[app, "y"])
-        p = X.loc[val, "p0"] * np.exp(pipe.predict(X.loc[val]))
+    for pli, app, val, limite in plis(X, h):
+        p, _ = ajuster_predire(X, app, val, df, limite, nom, residuel, **reglages)
         res[pli] = mae(p, X.loc[val, "prix_cible"])
         pred.append(pd.DataFrame({"pli": pli, "prevision": p}, index=val))
     return res, pd.concat(pred)
@@ -128,50 +141,53 @@ def main():
             sc = {p: v[k] for p, v in refs.items()}
             journal.append(ligne(f"référence {k}", "prix connus", proto, sc, "sans apprentissage (indices saisonniers appris avant chaque pli)", h))
 
+        colonnes = ["mois_origine", "mois_cible", "market_id", "marche", "region", "cereale",
+                    "p0", "p_moins1", "prix_cible"]
         if h == 3:
-            candidats = [("ridge", {}), ("foret", {}), ("boosting", {})]
-            for nom, reg in candidats:
-                sc, pred = valider_modele(X, h, nom, **reg)
-                resultats["h3"]["modeles"][nom] = sc
-                journal.append(ligne(nom, vars_txt, f"{proto} ; réglages par défaut du projet {reg or ''}".strip(),
-                                     sc, "comparaison initiale", h))
-                print(f"h3 {nom}: {np.mean(list(sc.values())):.2f}", flush=True)
-            # Réglage du modèle le plus prometteur
+            # Comparaison : 3 pipelines, chacun en version brute (cible y) et résiduelle
+            # (cible y - ref_saison : écart à la meilleure référence)
+            for residuel in (False, True):
+                for nom in ("ridge", "foret", "boosting"):
+                    cle = nom + ("_residuel" if residuel else "")
+                    sc, _ = valider_modele(X, h, nom, df=df, residuel=residuel)
+                    resultats["h3"]["modeles"][cle] = sc
+                    journal.append(ligne(cle, vars_txt + (" + ref_saison" if residuel else ""),
+                                         f"{proto} ; réglages par défaut", sc,
+                                         "cible : écart à la naïve corrigée de la saisonnalité" if residuel
+                                         else "cible : variation log du prix", h))
+                    print(f"h3 {cle}: {np.mean(list(sc.values())):.2f}", flush=True)
+            # Réglage du pipeline le plus prometteur (meilleure MAE moyenne en validation croisée)
             moy = {n: np.mean(list(s.values())) for n, s in resultats["h3"]["modeles"].items()}
             meilleur = min(moy, key=moy.get)
+            nom, residuel = meilleur.replace("_residuel", ""), meilleur.endswith("_residuel")
             grilles = {
                 "boosting": {"learning_rate": [0.03, 0.1], "max_leaf_nodes": [7, 15, 31], "min_samples_leaf": [20, 80]},
-                "foret": {"min_samples_leaf": [5, 20, 50], "max_features": [0.3, 0.5, 1.0]},
+                "foret": {"min_samples_leaf": [10, 20, 50], "max_features": [0.3, 0.5, 1.0]},
                 "ridge": {"alpha": [0.1, 1.0, 10.0, 100.0, 1000.0]},
             }
-            grille = grilles[meilleur]
+            grille = grilles[nom]
             essais = []
             for combo in itertools.product(*grille.values()):
                 reg = dict(zip(grille, combo))
-                sc, _ = valider_modele(X, h, meilleur, **reg)
+                sc, _ = valider_modele(X, h, nom, df=df, residuel=residuel, **reg)
                 essais.append((np.mean(list(sc.values())), reg, sc))
                 journal.append(ligne(meilleur, vars_txt, f"{proto} ; recherche sur grille {reg}", sc, "réglage", h))
             essais.sort(key=lambda e: e[0])
             _, reg_opt, sc_opt = essais[0]
             print(f"réglage {meilleur}: {reg_opt} -> {essais[0][0]:.2f}", flush=True)
-            retenu = {"modele": meilleur, "reglages": reg_opt, "mae_cv": sc_opt}
+            retenu = {"modele": nom, "residuel": residuel, "reglages": reg_opt, "mae_cv": sc_opt}
             resultats["h3"]["reglage"] = [{"mae": round(m, 2), "reglages": r} for m, r, _ in essais]
             resultats["h3"]["retenu"] = retenu
-            _, pred_opt = valider_modele(X, h, meilleur, **reg_opt)
-            sortie = X.loc[pred_opt.index, ["mois_origine", "mois_cible", "market_id", "marche", "region",
-                                            "cereale", "p0", "p_moins1", "prix_cible"]].join(pred_opt).join(
-                pred_refs.drop(columns="pli"))
-            sortie.to_csv(DOSSIER / "predictions_validation_h3.csv", index=False)
+            _, pred = valider_modele(X, h, nom, df=df, residuel=residuel, **reg_opt)
         else:
             r = resultats["h3"]["retenu"]
-            sc, pred = valider_modele(X, h, r["modele"], **r["reglages"])
-            resultats["h4"]["modeles"][r["modele"]] = sc
-            journal.append(ligne(r["modele"], vars_txt, f"{proto} ; réglages retenus à h = 3 {r['reglages']}",
+            sc, pred = valider_modele(X, h, r["modele"], df=df, residuel=r["residuel"], **r["reglages"])
+            cle = r["modele"] + ("_residuel" if r["residuel"] else "")
+            resultats["h4"]["modeles"][cle] = sc
+            journal.append(ligne(cle, vars_txt, f"{proto} ; réglages retenus à h = 3 {r['reglages']}",
                                  sc, "second modèle à 4 mois (retard de publication long)", h))
-            sortie = X.loc[pred.index, ["mois_origine", "mois_cible", "market_id", "marche", "region",
-                                        "cereale", "p0", "p_moins1", "prix_cible"]].join(pred).join(
-                pred_refs.drop(columns="pli"))
-            sortie.to_csv(DOSSIER / "predictions_validation_h4.csv", index=False)
+        sortie = X.loc[pred.index, colonnes].join(pred).join(pred_refs.drop(columns="pli"))
+        sortie.to_csv(DOSSIER / f"predictions_validation_h{h}.csv", index=False)
 
     pd.DataFrame(journal).to_csv(JOURNAL, index=False)
     (DOSSIER / "resultats_validation.json").write_text(json.dumps(resultats, ensure_ascii=False, indent=1), encoding="utf-8")

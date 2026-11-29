@@ -135,6 +135,17 @@ def references(X, df, fin_apprentissage):
     }, index=X.index)
 
 
+def ajouter_saison(X, df, fin_apprentissage):
+    """Ajoute ref_saison = log(S(c, mois cible) / S(c, mois origine)), avec des indices appris sur
+    les mois <= fin_apprentissage : la correction saisonnière de la meilleure référence."""
+    S = indices_saisonniers(df, fin_apprentissage)
+    mo = X["mois_origine"].str[5:].astype(int)
+    mc = X["mois_cible"].str[5:].astype(int)
+    s_cible = S.reindex(pd.MultiIndex.from_arrays([X["cereale"], mc])).values
+    s_orig = S.reindex(pd.MultiIndex.from_arrays([X["cereale"], mo])).values
+    return X.assign(ref_saison=np.log(s_cible / s_orig))
+
+
 def fenetres(premiere=2018, derniere=2024):
     """Fenêtres annuelles de cibles d'octobre à septembre (2018-2019 à 2024-2025)."""
     return {f"{a}-{a + 1}": (f"{a}-10", f"{a + 1}-09") for a in range(premiere, derniere + 1)}
