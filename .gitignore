@@ -5,10 +5,14 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Données : les brutes se téléchargent (src/telecharger_donnees.py), les préparées se régénèrent
-data/raw/*.csv
+# Données : les brutes se téléchargent (src/telecharger_donnees.py) ; parmi les préparées, seules celles
+# dont le prototype a besoin sont versionnées (décision du J2 : fichiers versionnés dans data/processed)
+data/raw/**
+!data/raw/README.md
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/prix_cereales_mensuels.csv
+!data/processed/marches_retenus.csv
 
 # Secrets et configuration locale
 .env

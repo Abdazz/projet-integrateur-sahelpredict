@@ -1,0 +1,820 @@
+{
+ "regle_decision": "Si le meilleur modèle ne bat pas la meilleure référence (naïve corrigée de la saisonnalité)\n  en validation croisée, en moyenne ET sur au moins 4 plis sur 7, le prototype affiche la\n  référence et le modèle n'est présenté qu'en comparaison.",
+ "references": {
+  "naive": {
+   "2018-2019": 20.61,
+   "2019-2020": 14.26,
+   "2020-2021": 19.52,
+   "2021-2022": 36.06,
+   "2022-2023": 32.08,
+   "2023-2024": 28.66,
+   "2024-2025": 33.51
+  },
+  "naive_corrigee_saison": {
+   "2018-2019": 18.64,
+   "2019-2020": 14.23,
+   "2020-2021": 16.81,
+   "2021-2022": 33.99,
+   "2022-2023": 28.46,
+   "2023-2024": 26.67,
+   "2024-2025": 29.81
+  }
+ },
+ "modeles": {
+  "foret | J4": {
+   "colonne": "p_0",
+   "mae_par_pli": {
+    "2018-2019": 23.93,
+    "2019-2020": 14.62,
+    "2020-2021": 16.97,
+    "2021-2022": 32.58,
+    "2022-2023": 30.37,
+    "2023-2024": 23.82,
+    "2024-2025": 29.33
+   },
+   "mae_moyenne": 24.52,
+   "ecart_type": 6.81,
+   "plis_gagnes_sur_reference": 3,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.37,
+    "ic95": [
+     -1.1,
+     0.31
+    ],
+    "part_tirages_positifs": 0.135,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.99,
+    "ic95": [
+     0.0,
+     3.85
+    ],
+    "part_tirages_positifs": 0.975,
+    "mois": 84
+   },
+   "biais": -0.32,
+   "couts": {
+    "apprentissage_s": 2.3,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 53.4
+   }
+  },
+  "foret | J4 + pluie": {
+   "colonne": "p_1",
+   "mae_par_pli": {
+    "2018-2019": 23.83,
+    "2019-2020": 12.76,
+    "2020-2021": 16.28,
+    "2021-2022": 31.63,
+    "2022-2023": 33.94,
+    "2023-2024": 23.98,
+    "2024-2025": 29.47
+   },
+   "mae_moyenne": 24.56,
+   "ecart_type": 7.86,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.48,
+    "ic95": [
+     -1.37,
+     0.35
+    ],
+    "part_tirages_positifs": 0.141,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.88,
+    "ic95": [
+     -0.06,
+     3.77
+    ],
+    "part_tirages_positifs": 0.971,
+    "mois": 84
+   },
+   "biais": 1.97,
+   "couts": {
+    "apprentissage_s": 2.5,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 60.8
+   }
+  },
+  "foret | J4 + voisins": {
+   "colonne": "p_2",
+   "mae_par_pli": {
+    "2018-2019": 23.55,
+    "2019-2020": 14.91,
+    "2020-2021": 16.52,
+    "2021-2022": 32.09,
+    "2022-2023": 29.71,
+    "2023-2024": 23.74,
+    "2024-2025": 29.73
+   },
+   "mae_moyenne": 24.32,
+   "ecart_type": 6.69,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.16,
+    "ic95": [
+     -0.93,
+     0.57
+    ],
+    "part_tirages_positifs": 0.324,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.19,
+    "ic95": [
+     0.24,
+     4.05
+    ],
+    "part_tirages_positifs": 0.987,
+    "mois": 84
+   },
+   "biais": -0.37,
+   "couts": {
+    "apprentissage_s": 4.1,
+    "taille_Mo": 4.52,
+    "prediction_ms_pour_1000": 63.9
+   }
+  },
+  "foret | J4 + pluie + voisins": {
+   "colonne": "p_3",
+   "mae_par_pli": {
+    "2018-2019": 23.45,
+    "2019-2020": 12.75,
+    "2020-2021": 16.09,
+    "2021-2022": 31.19,
+    "2022-2023": 33.35,
+    "2023-2024": 23.88,
+    "2024-2025": 29.34
+   },
+   "mae_moyenne": 24.29,
+   "ecart_type": 7.71,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.2,
+    "ic95": [
+     -1.1,
+     0.63
+    ],
+    "part_tirages_positifs": 0.308,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.15,
+    "ic95": [
+     0.21,
+     4.02
+    ],
+    "part_tirages_positifs": 0.987,
+    "mois": 84
+   },
+   "biais": 1.87,
+   "couts": {
+    "apprentissage_s": 4.1,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 71.1
+   }
+  },
+  "boosting | J4": {
+   "colonne": "p_4",
+   "mae_par_pli": {
+    "2018-2019": 27.87,
+    "2019-2020": 14.12,
+    "2020-2021": 17.83,
+    "2021-2022": 33.45,
+    "2022-2023": 28.85,
+    "2023-2024": 24.57,
+    "2024-2025": 28.66
+   },
+   "mae_moyenne": 25.05,
+   "ecart_type": 6.81,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.84,
+    "ic95": [
+     -1.76,
+     0.05
+    ],
+    "part_tirages_positifs": 0.033,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.52,
+    "ic95": [
+     -0.59,
+     3.56
+    ],
+    "part_tirages_positifs": 0.921,
+    "mois": 84
+   },
+   "biais": -0.37,
+   "couts": {
+    "apprentissage_s": 0.7,
+    "taille_Mo": 0.56,
+    "prediction_ms_pour_1000": 11.7
+   }
+  },
+  "boosting | J4 + pluie": {
+   "colonne": "p_5",
+   "mae_par_pli": {
+    "2018-2019": 26.01,
+    "2019-2020": 13.35,
+    "2020-2021": 18.1,
+    "2021-2022": 32.83,
+    "2022-2023": 33.33,
+    "2023-2024": 24.57,
+    "2024-2025": 28.48
+   },
+   "mae_moyenne": 25.24,
+   "ecart_type": 7.38,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": -1.12,
+    "ic95": [
+     -2.12,
+     -0.2
+    ],
+    "part_tirages_positifs": 0.007,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.24,
+    "ic95": [
+     -0.86,
+     3.28
+    ],
+    "part_tirages_positifs": 0.869,
+    "mois": 84
+   },
+   "biais": 1.45,
+   "couts": {
+    "apprentissage_s": 0.6,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 11.2
+   }
+  },
+  "boosting | J4 + voisins": {
+   "colonne": "p_6",
+   "mae_par_pli": {
+    "2018-2019": 27.32,
+    "2019-2020": 13.77,
+    "2020-2021": 17.7,
+    "2021-2022": 33.26,
+    "2022-2023": 28.49,
+    "2023-2024": 24.18,
+    "2024-2025": 28.48
+   },
+   "mae_moyenne": 24.74,
+   "ecart_type": 6.8,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": -0.54,
+    "ic95": [
+     -1.48,
+     0.4
+    ],
+    "part_tirages_positifs": 0.119,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.82,
+    "ic95": [
+     -0.27,
+     3.83
+    ],
+    "part_tirages_positifs": 0.96,
+    "mois": 84
+   },
+   "biais": -0.43,
+   "couts": {
+    "apprentissage_s": 0.7,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 11.9
+   }
+  },
+  "boosting | J4 + pluie + voisins": {
+   "colonne": "p_7",
+   "mae_par_pli": {
+    "2018-2019": 26.35,
+    "2019-2020": 13.15,
+    "2020-2021": 17.62,
+    "2021-2022": 32.71,
+    "2022-2023": 32.73,
+    "2023-2024": 24.76,
+    "2024-2025": 28.67
+   },
+   "mae_moyenne": 25.14,
+   "ecart_type": 7.41,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": -1.01,
+    "ic95": [
+     -2.04,
+     -0.06
+    ],
+    "part_tirages_positifs": 0.018,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 1.35,
+    "ic95": [
+     -0.75,
+     3.4
+    ],
+    "part_tirages_positifs": 0.888,
+    "mois": 84
+   },
+   "biais": 1.55,
+   "couts": {
+    "apprentissage_s": 0.6,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 12.4
+   }
+  },
+  "mlp | J4 + pluie + voisins": {
+   "colonne": "p_8",
+   "mae_par_pli": {
+    "2018-2019": 26.63,
+    "2019-2020": 16.08,
+    "2020-2021": 20.35,
+    "2021-2022": 34.69,
+    "2022-2023": 32.62,
+    "2023-2024": 27.88,
+    "2024-2025": 31.86
+   },
+   "mae_moyenne": 27.16,
+   "ecart_type": 6.81,
+   "plis_gagnes_sur_reference": 0,
+   "gain_sur_naive_corrigee": {
+    "gain": -3.01,
+    "ic95": [
+     -3.95,
+     -2.11
+    ],
+    "part_tirages_positifs": 0.0,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": -0.66,
+    "ic95": [
+     -2.79,
+     1.46
+    ],
+    "part_tirages_positifs": 0.279,
+    "mois": 84
+   },
+   "biais": 1.96,
+   "couts": {
+    "apprentissage_s": 6.4,
+    "taille_Mo": 0.12,
+    "prediction_ms_pour_1000": 14.4
+   }
+  }
+ },
+ "combinaisons": {
+  "combinaison | foret | J4": {
+   "colonne": "c_0",
+   "mae_par_pli": {
+    "2018-2019": 20.96,
+    "2019-2020": 14.21,
+    "2020-2021": 16.62,
+    "2021-2022": 33.14,
+    "2022-2023": 28.96,
+    "2023-2024": 24.88,
+    "2024-2025": 29.15
+   },
+   "mae_moyenne": 23.99,
+   "ecart_type": 7.01,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.13,
+    "ic95": [
+     -0.24,
+     0.49
+    ],
+    "part_tirages_positifs": 0.761,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.49,
+    "ic95": [
+     0.59,
+     4.31
+    ],
+    "part_tirages_positifs": 0.996,
+    "mois": 84
+   },
+   "biais": -1.15,
+   "couts": {
+    "apprentissage_s": 2.3,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 53.4
+   }
+  },
+  "combinaison | foret | J4 + pluie": {
+   "colonne": "c_1",
+   "mae_par_pli": {
+    "2018-2019": 20.91,
+    "2019-2020": 13.25,
+    "2020-2021": 16.31,
+    "2021-2022": 32.63,
+    "2022-2023": 30.5,
+    "2023-2024": 24.76,
+    "2024-2025": 29.19
+   },
+   "mae_moyenne": 23.94,
+   "ecart_type": 7.4,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.15,
+    "ic95": [
+     -0.29,
+     0.57
+    ],
+    "part_tirages_positifs": 0.75,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.51,
+    "ic95": [
+     0.66,
+     4.3
+    ],
+    "part_tirages_positifs": 0.996,
+    "mois": 84
+   },
+   "biais": -0.01,
+   "couts": {
+    "apprentissage_s": 2.5,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 60.8
+   }
+  },
+  "combinaison | foret | J4 + voisins": {
+   "colonne": "c_2",
+   "mae_par_pli": {
+    "2018-2019": 20.78,
+    "2019-2020": 14.35,
+    "2020-2021": 16.45,
+    "2021-2022": 32.9,
+    "2022-2023": 28.56,
+    "2023-2024": 24.81,
+    "2024-2025": 29.23
+   },
+   "mae_moyenne": 23.87,
+   "ecart_type": 6.93,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.26,
+    "ic95": [
+     -0.13,
+     0.64
+    ],
+    "part_tirages_positifs": 0.91,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.61,
+    "ic95": [
+     0.75,
+     4.41
+    ],
+    "part_tirages_positifs": 0.997,
+    "mois": 84
+   },
+   "biais": -1.18,
+   "couts": {
+    "apprentissage_s": 4.1,
+    "taille_Mo": 4.52,
+    "prediction_ms_pour_1000": 63.9
+   }
+  },
+  "combinaison | foret | J4 + pluie + voisins": {
+   "colonne": "c_3",
+   "mae_par_pli": {
+    "2018-2019": 20.73,
+    "2019-2020": 13.24,
+    "2020-2021": 16.24,
+    "2021-2022": 32.42,
+    "2022-2023": 30.17,
+    "2023-2024": 24.67,
+    "2024-2025": 29.12
+   },
+   "mae_moyenne": 23.8,
+   "ecart_type": 7.33,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.3,
+    "ic95": [
+     -0.15,
+     0.71
+    ],
+    "part_tirages_positifs": 0.908,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.65,
+    "ic95": [
+     0.8,
+     4.42
+    ],
+    "part_tirages_positifs": 0.998,
+    "mois": 84
+   },
+   "biais": -0.06,
+   "couts": {
+    "apprentissage_s": 4.1,
+    "taille_Mo": 4.51,
+    "prediction_ms_pour_1000": 71.1
+   }
+  },
+  "combinaison | boosting | J4": {
+   "colonne": "c_4",
+   "mae_par_pli": {
+    "2018-2019": 22.62,
+    "2019-2020": 13.8,
+    "2020-2021": 16.49,
+    "2021-2022": 33.25,
+    "2022-2023": 27.78,
+    "2023-2024": 24.83,
+    "2024-2025": 28.48
+   },
+   "mae_moyenne": 23.89,
+   "ecart_type": 6.87,
+   "plis_gagnes_sur_reference": 6,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.26,
+    "ic95": [
+     -0.21,
+     0.73
+    ],
+    "part_tirages_positifs": 0.851,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.62,
+    "ic95": [
+     0.71,
+     4.48
+    ],
+    "part_tirages_positifs": 0.997,
+    "mois": 84
+   },
+   "biais": -1.18,
+   "couts": {
+    "apprentissage_s": 0.7,
+    "taille_Mo": 0.56,
+    "prediction_ms_pour_1000": 11.7
+   }
+  },
+  "combinaison | boosting | J4 + pluie": {
+   "colonne": "c_5",
+   "mae_par_pli": {
+    "2018-2019": 21.78,
+    "2019-2020": 12.9,
+    "2020-2021": 16.64,
+    "2021-2022": 32.91,
+    "2022-2023": 29.89,
+    "2023-2024": 24.64,
+    "2024-2025": 28.22
+   },
+   "mae_moyenne": 23.85,
+   "ecart_type": 7.24,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.26,
+    "ic95": [
+     -0.26,
+     0.75
+    ],
+    "part_tirages_positifs": 0.833,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.61,
+    "ic95": [
+     0.72,
+     4.48
+    ],
+    "part_tirages_positifs": 0.997,
+    "mois": 84
+   },
+   "biais": -0.27,
+   "couts": {
+    "apprentissage_s": 0.6,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 11.2
+   }
+  },
+  "combinaison | boosting | J4 + voisins": {
+   "colonne": "c_6",
+   "mae_par_pli": {
+    "2018-2019": 22.33,
+    "2019-2020": 13.63,
+    "2020-2021": 16.47,
+    "2021-2022": 33.09,
+    "2022-2023": 27.43,
+    "2023-2024": 24.54,
+    "2024-2025": 28.23
+   },
+   "mae_moyenne": 23.68,
+   "ecart_type": 6.82,
+   "plis_gagnes_sur_reference": 6,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.48,
+    "ic95": [
+     -0.01,
+     0.98
+    ],
+    "part_tirages_positifs": 0.972,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.84,
+    "ic95": [
+     0.94,
+     4.68
+    ],
+    "part_tirages_positifs": 0.998,
+    "mois": 84
+   },
+   "biais": -1.21,
+   "couts": {
+    "apprentissage_s": 0.7,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 11.9
+   }
+  },
+  "combinaison | boosting | J4 + pluie + voisins": {
+   "colonne": "c_7",
+   "mae_par_pli": {
+    "2018-2019": 21.9,
+    "2019-2020": 12.86,
+    "2020-2021": 16.45,
+    "2021-2022": 32.83,
+    "2022-2023": 29.48,
+    "2023-2024": 24.66,
+    "2024-2025": 28.38
+   },
+   "mae_moyenne": 23.79,
+   "ecart_type": 7.22,
+   "plis_gagnes_sur_reference": 5,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.32,
+    "ic95": [
+     -0.21,
+     0.81
+    ],
+    "part_tirages_positifs": 0.879,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.68,
+    "ic95": [
+     0.76,
+     4.53
+    ],
+    "part_tirages_positifs": 0.997,
+    "mois": 84
+   },
+   "biais": -0.22,
+   "couts": {
+    "apprentissage_s": 0.6,
+    "taille_Mo": 0.57,
+    "prediction_ms_pour_1000": 12.4
+   }
+  },
+  "combinaison | mlp | J4 + pluie + voisins": {
+   "colonne": "c_8",
+   "mae_par_pli": {
+    "2018-2019": 21.34,
+    "2019-2020": 13.05,
+    "2020-2021": 17.29,
+    "2021-2022": 33.19,
+    "2022-2023": 28.57,
+    "2023-2024": 24.56,
+    "2024-2025": 28.26
+   },
+   "mae_moyenne": 23.75,
+   "ecart_type": 7.02,
+   "plis_gagnes_sur_reference": 4,
+   "gain_sur_naive_corrigee": {
+    "gain": 0.37,
+    "ic95": [
+     -0.22,
+     0.9
+    ],
+    "part_tirages_positifs": 0.899,
+    "mois": 84
+   },
+   "gain_sur_naive": {
+    "gain": 2.73,
+    "ic95": [
+     0.72,
+     4.67
+    ],
+    "part_tirages_positifs": 0.996,
+    "mois": 84
+   },
+   "biais": -0.01,
+   "couts": {
+    "apprentissage_s": 6.4,
+    "taille_Mo": 0.12,
+    "prediction_ms_pour_1000": 14.4
+   }
+  }
+ },
+ "choix": {
+  "retenu": "combinaison | boosting | J4 + voisins",
+  "modele": "boosting",
+  "variables": "J4 + voisins",
+  "combinaison": true,
+  "mae_moyenne": 23.68,
+  "reference_mae_moyenne": 24.09,
+  "plis_gagnes": 6,
+  "gain_sur_naive_corrigee": {
+   "gain": 0.48,
+   "ic95": [
+    -0.01,
+    0.98
+   ],
+   "part_tirages_positifs": 0.972,
+   "mois": 84
+  },
+  "bat_la_reference": true,
+  "prototype_affiche": "combinaison | boosting | J4 + voisins",
+  "candidats_compares": 18
+ },
+ "alertes_validation": {
+  "evenements": 1067,
+  "cas": 9146,
+  "frequence": 0.117,
+  "precision_moyenne_alerte_deduite": 0.222,
+  "precision_moyenne_classifieur": 0.212,
+  "precision_moyenne_naive_corrigee": 0.166,
+  "alerte_deduite_rappel_50": {
+   "seuil": 0.05942,
+   "rappel": 0.501,
+   "precision": 0.213,
+   "alertes": 2516
+  },
+  "classifieur_rappel_50": {
+   "seuil": 0.24916,
+   "rappel": 0.5,
+   "precision": 0.216,
+   "alertes": 2470
+  },
+  "naive_corrigee_rappel_50": {
+   "seuil": 0.03064,
+   "rappel": 0.57,
+   "precision": 0.178,
+   "alertes": 3413
+  }
+ },
+ "intervalle_80_validation": {
+  "mais": {
+   "0.1": -0.1542,
+   "0.9": 0.167
+  },
+  "mil": {
+   "0.1": -0.1776,
+   "0.9": 0.1919
+  },
+  "sorgho": {
+   "0.1": -0.1666,
+   "0.9": 0.167
+  }
+ },
+ "h4": {
+  "retenu": "combinaison | boosting | J4 + voisins",
+  "mae_moyenne": 27.57,
+  "reference_mae_moyenne": 28.1,
+  "plis_gagnes": 6,
+  "mae_par_pli": {
+   "2018-2019": 26.59,
+   "2019-2020": 14.64,
+   "2020-2021": 19.05,
+   "2021-2022": 41.21,
+   "2022-2023": 32.09,
+   "2023-2024": 26.36,
+   "2024-2025": 33.02
+  },
+  "intervalle_80_validation": {
+   "mais": {
+    "0.1": -0.1738,
+    "0.9": 0.1911
+   },
+   "mil": {
+    "0.1": -0.2051,
+    "0.9": 0.222
+   },
+   "sorgho": {
+    "0.1": -0.1868,
+    "0.9": 0.1975
+   }
+  }
+ },
+ "duree_totale_s": 134
+}
