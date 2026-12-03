@@ -1,0 +1,280 @@
+{
+ "valeurs_figees": {
+  "periode": "2015-01 à 2026-10",
+  "suites_par_longueur": {
+   "2": 1160,
+   "3": 223,
+   "4": 68,
+   "5": 34,
+   "6": 16,
+   "7": 14,
+   "8": 2,
+   "9": 4,
+   "12": 1,
+   "15": 1
+  },
+  "suites_3_total": 223,
+  "marches_avec_suite_3": 41,
+  "suites_3_max_par_marche": {
+   "Bousse": 14,
+   "Kongoussi": 13,
+   "Leo": 13,
+   "Koudougou": 12,
+   "Dori": 11,
+   "Boromo": 11,
+   "Tougan": 10,
+   "Ouahigouya": 10
+  },
+  "valeurs_supplementaires_si_seuil_3": 446,
+  "retenus_part_figee_globale_%": 2.67,
+  "retenus_mediane_part_figee_%": 1.0499999999999998,
+  "retenus_plus_de_5_%": {
+   "Nieneta": 13.5,
+   "Koudougou": 10.1,
+   "Yako": 10.1,
+   "Fada N'Gourma": 9.4,
+   "N'Dorola": 8.3,
+   "Ziniaré": 7.0,
+   "Leo": 5.8,
+   "Namouno (CBM)": 5.5
+  },
+  "retenus_plus_de_10_%": {
+   "Nieneta": 13.5,
+   "Koudougou": 10.1,
+   "Yako": 10.1
+  },
+  "retenus_top": {
+   "Nieneta": {
+    "part_figee_%": 13.5,
+    "part_figee_24_mois_%": 0.0,
+    "annees_figees": "2015, 2016, 2017, 2018, 2019, 2020"
+   },
+   "Koudougou": {
+    "part_figee_%": 10.1,
+    "part_figee_24_mois_%": 4.2,
+    "annees_figees": "2015, 2016, 2017, 2018, 2019, 2023, 2024, 2025"
+   },
+   "Yako": {
+    "part_figee_%": 10.1,
+    "part_figee_24_mois_%": 6.9,
+    "annees_figees": "2016, 2017, 2018, 2019, 2020, 2023, 2024, 2025"
+   },
+   "Fada N'Gourma": {
+    "part_figee_%": 9.4,
+    "part_figee_24_mois_%": 0.0,
+    "annees_figees": "2015, 2016, 2017, 2018, 2019"
+   },
+   "N'Dorola": {
+    "part_figee_%": 8.3,
+    "part_figee_24_mois_%": 0.0,
+    "annees_figees": "2018, 2019, 2020, 2021"
+   },
+   "Ziniaré": {
+    "part_figee_%": 7.0,
+    "part_figee_24_mois_%": 0.0,
+    "annees_figees": "2017, 2018, 2020, 2021, 2023, 2024"
+   }
+  },
+  "exclus": {
+   "Tougan": {
+    "part_figee_%": 11.7,
+    "part_figee_24_mois_%": 13.9
+   },
+   "Dori": {
+    "part_figee_%": 8.9,
+    "part_figee_24_mois_%": 16.7
+   },
+   "Kongoussi": {
+    "part_figee_%": 8.0,
+    "part_figee_24_mois_%": 12.5
+   }
+  }
+ },
+ "ndorola": {
+  "mil": {
+   "2025-08": 309.0,
+   "2025-09": 244.0,
+   "2025-10": null,
+   "2025-11": 368.0,
+   "2025-12": 353.0,
+   "2026-01": 351.0,
+   "2026-02": 334.0,
+   "2026-03": 326.0,
+   "2026-04": 355.0
+  },
+  "sorgho": {
+   "2025-08": 250.0,
+   "2025-09": 205.0,
+   "2025-10": 244.0,
+   "2025-11": 205.0,
+   "2025-12": 221.0,
+   "2026-01": 247.0,
+   "2026-02": 184.0,
+   "2026-03": 203.0,
+   "2026-04": 201.0
+  },
+  "mais": {
+   "2025-08": 152.0,
+   "2025-09": 105.0,
+   "2025-10": 90.0,
+   "2025-11": 121.0,
+   "2025-12": 127.0,
+   "2026-01": 92.0,
+   "2026-02": 99.0,
+   "2026-03": 105.0,
+   "2026-04": 105.0
+  },
+  "mois_neutralises": {
+   "mil": "2018-02 à 2021-03 (28)",
+   "sorgho": "2020-10 à 2021-04 (7)"
+  }
+ },
+ "correlation_marche_region": {
+  "niveaux": {
+   "moyenne_regionale_incluant_le_marche": 0.913,
+   "moyenne_des_autres_marches": 0.82,
+   "n": 16368
+  },
+  "variations_mensuelles": {
+   "moyenne_regionale_incluant_le_marche": 0.721,
+   "moyenne_des_autres_marches": 0.381,
+   "n": 16061,
+   "par_cereale_autres_marches": {
+    "mil": 0.352,
+    "sorgho": 0.325,
+    "mais": 0.469
+   }
+  },
+  "correlation_variation_future_3_mois": {
+   "avec_variation_regionale_passee_3_mois": 0.059,
+   "avec_variation_propre_passee_3_mois": -0.11
+  }
+ },
+ "alertes_test_seul": {
+  "seuil_modele": 0.065,
+  "evenements": 44,
+  "evenements_par_mois": {
+   "2025-12": 2,
+   "2026-01": 1,
+   "2026-02": 1,
+   "2026-03": 6,
+   "2026-04": 5,
+   "2026-05": 7,
+   "2026-06": 1,
+   "2026-07": 3,
+   "2026-08": 2,
+   "2026-09": 16
+  },
+  "mois_avec_hausses": 10,
+  "modele": {
+   "vrais_positifs": 23,
+   "alertes": 209,
+   "rappel": 0.523,
+   "precision": 0.11,
+   "ic95_rappel": [
+    0.379,
+    0.662
+   ],
+   "ic95_precision": [
+    0.074,
+    0.16
+   ]
+  },
+  "naive_corrigee": {
+   "vrais_positifs": 31,
+   "alertes": 541,
+   "rappel": 0.705,
+   "precision": 0.057,
+   "ic95_rappel": [
+    0.558,
+    0.818
+   ],
+   "ic95_precision": [
+    0.041,
+    0.08
+   ]
+  },
+  "hausse_mois_precedent": {
+   "vrais_positifs": 9,
+   "alertes": 453,
+   "rappel": 0.205,
+   "precision": 0.02,
+   "ic95_rappel": [
+    0.112,
+    0.345
+   ],
+   "ic95_precision": [
+    0.01,
+    0.037
+   ]
+  },
+  "soudure": {
+   "vrais_positifs": 22,
+   "alertes": 465,
+   "rappel": 0.5,
+   "precision": 0.047,
+   "ic95_rappel": [
+    0.358,
+    0.642
+   ],
+   "ic95_precision": [
+    0.031,
+    0.071
+   ]
+  },
+  "precision_visee_test": 0.094,
+  "critere_metier_atteint_test": true,
+  "part_validation_dans_cumul": 0.96
+ },
+ "biais_par_pli_h3": {
+  "prevision": {
+   "2018-2019": 22.4,
+   "2019-2020": -9.6,
+   "2020-2021": -10.2,
+   "2021-2022": -27.7,
+   "2022-2023": 20.1,
+   "2023-2024": -12.0,
+   "2024-2025": 14.8
+  },
+  "naive": {
+   "2018-2019": 15.7,
+   "2019-2020": -7.5,
+   "2020-2021": -8.3,
+   "2021-2022": -30.2,
+   "2022-2023": 17.6,
+   "2023-2024": -15.1,
+   "2024-2025": 13.5
+  },
+  "naive_corrigee_saison": {
+   "2018-2019": 15.0,
+   "2019-2020": -7.2,
+   "2020-2021": -8.0,
+   "2021-2022": -28.4,
+   "2022-2023": 16.6,
+   "2023-2024": -14.9,
+   "2024-2025": 13.1
+  },
+  "variation_moyenne_reelle_%": {
+   "2018-2019": -8.1,
+   "2019-2020": 5.7,
+   "2020-2021": 5.7,
+   "2021-2022": 12.9,
+   "2022-2023": -4.9,
+   "2023-2024": 6.2,
+   "2024-2025": -3.6
+  },
+  "test_2025_2026": {
+   "prevision": 12.3,
+   "naive": 14.0,
+   "naive_corrigee_saison": 13.3
+  },
+  "test_variation_moyenne_reelle_%": -5.1
+ },
+ "reglages_h3": {
+  "nombre": 9,
+  "mae_min": 24.52,
+  "mae_max": 24.79,
+  "ecart": 0.27,
+  "ecart_type_entre_plis_retenu": 6.81
+ }
+}
