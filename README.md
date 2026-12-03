@@ -33,6 +33,7 @@ Les modèles (`modeles/`) et les données préparées (`data/processed/prix_cere
 
 ```
 export SAHELPREDICT_MOT_DE_PASSE="choisir-un-mot-de-passe"   # Windows : set SAHELPREDICT_MOT_DE_PASSE=...
+export SAHELPREDICT_CLE_API="choisir-une-cle-longue"
 streamlit run app/interface.py           # tableau de bord : http://localhost:8501
 uvicorn src.api:app --port 8000          # API : http://localhost:8000/docs
 ```
@@ -40,13 +41,15 @@ uvicorn src.api:app --port 8000          # API : http://localhost:8000/docs
 Exemple d'appel de l'API :
 
 ```
-curl -X POST http://localhost:8000/predire -H "Content-Type: application/json" \
+curl -X POST http://localhost:8000/predire -H "Content-Type: application/json" -H "X-Cle-API: $SAHELPREDICT_CLE_API" \
      -d '{"marche": "Kaya", "cereale": "mil", "mois_reunion": "2026-12"}'
 ```
 
 La réponse donne le mois cible, l'horizon, le dernier prix publié, la prévision, l'intervalle à 80 %, la variation
 prévue, l'alerte et deux repères (naïve corrigée de la saisonnalité, naïve). Une demande invalide (marché non
-couvert, céréale inconnue, mois mal écrit, données trop anciennes) renvoie le code 422 et un message.
+couvert, céréale inconnue, mois mal écrit, données trop anciennes) renvoie le code 422 et un message. Diffusion réservée
+aux acteurs humanitaires (décision du J2) : le tableau de bord demande un mot de passe et l'API une clé (en-tête
+`X-Cle-API`) ; sans clé configurée sur le serveur, l'API refuse toute prévision (code 503).
 
 Avec Docker : `docker build -t sahelpredict:1.0 .` puis `docker run -p 8000:8000 sahelpredict:1.0`
 (tableau de bord : voir la fin du `Dockerfile`).

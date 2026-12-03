@@ -80,12 +80,20 @@ def test_entrees_refusees(args):
         P.predire(**args)
 
 
-def test_api():
+def test_api(monkeypatch):
     assert CLIENT.get("/sante").json()["etat"] == "ok"
-    r = CLIENT.post("/predire", json={"marche": "Kaya", "cereale": "maïs"})
+    demande = {"marche": "Kaya", "cereale": "maïs"}
+    monkeypatch.delenv("SAHELPREDICT_CLE_API", raising=False)
+    assert CLIENT.post("/predire", json=demande).status_code == 503      # aucun accès sans clé configurée
+    monkeypatch.setenv("SAHELPREDICT_CLE_API", "cle-de-test")
+    assert CLIENT.post("/predire", json=demande).status_code == 401      # clé absente
+    assert CLIENT.post("/predire", json=demande, headers={"X-Cle-API": "mauvaise"}).status_code == 401
+    assert CLIENT.get("/marches").status_code == 401
+    cle = {"X-Cle-API": "cle-de-test"}
+    r = CLIENT.post("/predire", json=demande, headers=cle)
     assert r.status_code == 200 and {"prevision", "intervalle_80", "alerte_hausse"} <= set(r.json())
-    assert CLIENT.post("/predire", json={"marche": "Dori", "cereale": "mil"}).status_code == 422
-    assert CLIENT.post("/predire", json={"marche": "Kaya", "cereale": "riz"}).status_code == 422
+    assert CLIENT.post("/predire", json={"marche": "Dori", "cereale": "mil"}, headers=cle).status_code == 422
+    assert CLIENT.post("/predire", json={"marche": "Kaya", "cereale": "riz"}, headers=cle).status_code == 422
 
 
 def test_fiche_et_empreintes():
