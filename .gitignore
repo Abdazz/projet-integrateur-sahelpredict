@@ -24,3 +24,11 @@ data/processed/*
 Thumbs.db
 ~$*
 *.tmp
+
+# Outils d'assistance au développement (configuration et fichiers de travail locaux, jamais versionnés)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.playwright-mcp/
+.pytest_cache/
