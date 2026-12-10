@@ -33,6 +33,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 03/12/2026 | A. A. ZOROM | Prévisions prospectives du modèle du J5 et de la naïve corrigée enregistrées (novembre 2026 à janvier 2027) | reports/previsions_prospectives/, commit fddfceb |
 | 03/12/2026 | A. A. ZOROM | J6 : pluie CHIRPS, marchés voisins, Gradient Boosting, MLP, combinaisons avec la référence, classifieur des hausses ; règle de décision remplie par (Gradient Boosting + voisins + naïve corrigée) / 2 (23,68 contre 24,09, 6 plis sur 7) ; seconde utilisation déclarée du test à 22 h 05 (21,67 contre 22,91) ; atelier de la séance 7 refait | src/variables_j6.py, src/amelioration.py, src/evaluation_j6.py, notebooks 04 et 05, rapport J6 |
 | 03/12/2026 | A. A. ZOROM | J7 : modèles livrés, fiche du modèle, API, tableau de bord protégé, 13 tests, Dockerfile (image construite et testée), surveillance, script de la vidéo | src/entrainer.py, src/predire.py, src/api.py, app/interface.py, tests/, docs/ |
+| 10/12/2026 | A. A. ZOROM | Exception à la règle de relecture : pull request n° 15 (J6, J7 et corrections des retours J2 à J5) fusionnée sans relecture, à la demande de A. A. ZOROM ; relecture a posteriori demandée aux deux autres membres | Pull request n° 15 |
 
 ## Rétrospectives (samedi, 10 minutes)
 
