@@ -32,7 +32,6 @@ class DemandeAccesEntree(BaseModel):
     fonction: Texte200
     courriel: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=254)]
     motif: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
-    mot_de_passe: MotDePasse
 
     @field_validator("courriel")
     @classmethod

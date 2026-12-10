@@ -4,11 +4,15 @@ Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refu
 Pour ``creer``, le mot de passe est demandé deux fois en saisie masquée (``getpass``) : usage
 interactif à privilégier. L'option ``--mot-de-passe`` existe pour les scripts, mais le mot de
 passe y est visible dans la liste des processus (``ps``) et dans l'historique du shell.
+
+Les demandes d'accès ne contiennent pas de mot de passe : ``valider`` active le compte et envoie
+à l'intéressé un lien (valable 72 h) pour choisir son mot de passe, ce qui prouve qu'il possède la
+boîte. Sans cette étape, la personne ne peut pas se connecter.
 """
 import argparse
 import getpass
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,7 +21,10 @@ from sahelapi import courriel as courriels
 from sahelapi.config import reglages
 from sahelapi.db import SessionLocal
 from sahelapi.modeles import Compte
-from sahelapi.securite import fermer_sessions, hacher, normaliser_courriel
+from sahelapi.securite import (
+    creer_jeton_reinitialisation, fermer_sessions, hacher, normaliser_courriel,
+    supprimer_jetons_inutilises,
+)
 
 LONGUEUR_MIN_MDP = 12
 
@@ -53,14 +60,23 @@ def _decider(bd: Session, courriel: str, statut: str) -> Compte:
     return compte
 
 
+DUREE_LIEN_ACCES = timedelta(hours=72)
+
+
 def valider(bd: Session, courriel: str) -> Compte:
-    """Active un compte en attente et en informe l'intéressé (l'échec d'envoi n'annule rien)."""
+    """Active un compte en attente et envoie le lien (72 h) par lequel l'intéressé choisit son mot
+    de passe : le demandeur n'en a pas encore, et ce lien prouve qu'il possède la boîte. L'échec
+    d'envoi n'annule rien (l'intéressé peut alors utiliser « Mot de passe oublié »)."""
     compte = _decider(bd, courriel, "actif")
+    jeton = creer_jeton_reinitialisation(bd, compte.id, DUREE_LIEN_ACCES)
+    bd.commit()
     courriels.envoyer_sans_erreur(
         compte.courriel, "Votre accès à SahelPredict est ouvert",
         f"Bonjour {compte.nom},\n\nVotre demande d'accès à SahelPredict a été acceptée. "
-        f"Vous pouvez vous connecter à l'adresse {reglages().url_web}/connexion avec le mot "
-        "de passe choisi lors de votre demande.\n\nL'équipe SahelPredict\n",
+        "Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures :"
+        f"\n\n{reglages().url_web}/reinitialiser?jeton={jeton}\n\n"
+        "Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion."
+        "\n\nL'équipe SahelPredict\n",
     )
     return compte
 
@@ -82,6 +98,7 @@ def desactiver(bd: Session, courriel: str) -> Compte:
     compte = _trouver(bd, courriel)
     compte.statut = "desactive"
     fermer_sessions(bd, compte.id)
+    supprimer_jetons_inutilises(bd, compte.id)
     bd.commit()
     return compte
 

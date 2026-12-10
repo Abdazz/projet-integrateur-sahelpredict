@@ -33,10 +33,16 @@ def modifier_profil(
 def changer_mot_de_passe(
     entree: ChangementMotDePasseEntree, request: Request,
     compte: Compte = Depends(compte_courant), bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
 ) -> Response:
-    """Change le mot de passe ; la session courante est conservée, les autres sont fermées."""
+    """Change le mot de passe ; la session courante est conservée, les autres sont fermées.
+
+    Les essais du mot de passe actuel sont limités comme les connexions (mêmes compteurs).
+    """
+    tentative_id = securite.limiter(bd, "connexion", ip, compte.courriel)
     if not securite.verifier(compte.hash_mdp, entree.actuel):
         raise HTTPException(400, "Le mot de passe actuel est incorrect.")
+    securite.marquer_reussie(bd, tentative_id)
     compte.hash_mdp = securite.hacher(entree.nouveau)
     bd.execute(
         delete(SessionCompte).where(
@@ -44,6 +50,7 @@ def changer_mot_de_passe(
             SessionCompte.empreinte_jeton != securite.empreinte(request.cookies[securite.NOM_COOKIE]),
         )
     )
+    securite.supprimer_jetons_inutilises(bd, compte.id)  # liens de réinitialisation en attente
     bd.commit()
     return Response(status_code=204)
 
@@ -53,6 +60,7 @@ def demander_suppression(
     compte: Compte = Depends(compte_courant), bd: Session = Depends(session)
 ) -> Response:
     """Enregistre la demande ; l'administrateur supprime le compte hors ligne."""
-    compte.suppression_demandee_le = datetime.now(timezone.utc)
+    if compte.suppression_demandee_le is None:  # la date de la première demande est conservée
+        compte.suppression_demandee_le = datetime.now(timezone.utc)
     bd.commit()
     return Response(status_code=204)

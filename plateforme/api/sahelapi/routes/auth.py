@@ -108,9 +108,10 @@ def demande_acces(
     """Crée un compte « en attente ». La réponse est identique si le courriel existe déjà."""
     adresse = securite.normaliser_courriel(entree.courriel)
     securite.limiter(bd, "demande_acces", ip, adresse)
-    # Le hachage Argon2 est calculé dans tous les cas : le temps de réponse ne révèle pas
-    # l'existence du courriel.
-    hash_mdp = securite.hacher(entree.mot_de_passe)
+    # Le demandeur ne choisit aucun mot de passe (il prouvera qu'il possède la boîte en suivant le
+    # lien reçu à la validation). Empreinte aléatoire inutilisable, calculée dans tous les cas :
+    # le temps de réponse ne révèle pas l'existence du courriel.
+    hash_mdp = securite.hacher(secrets.token_urlsafe(32))
     if bd.execute(select(Compte.id).where(Compte.courriel == adresse)).first() is None:
         bd.add(Compte(
             courriel=adresse, nom=entree.nom, organisation=entree.organisation,
@@ -151,17 +152,8 @@ def mot_de_passe_oublie(
         select(Compte).where(Compte.courriel == adresse, Compte.statut == "actif")
     ).scalar_one_or_none()
     if compte is not None:
-        jeton = secrets.token_urlsafe(32)
-        bd.execute(  # un nouveau lien invalide les précédents
-            delete(JetonReinitialisation).where(
-                JetonReinitialisation.compte_id == compte.id,
-                JetonReinitialisation.utilise_le.is_(None),
-            )
-        )
-        bd.add(JetonReinitialisation(
-            compte_id=compte.id, empreinte=securite.empreinte(jeton),
-            expire_le=datetime.now(timezone.utc) + DUREE_JETON_REINITIALISATION,
-        ))
+        # un nouveau lien invalide les précédents
+        jeton = securite.creer_jeton_reinitialisation(bd, compte.id, DUREE_JETON_REINITIALISATION)
         bd.commit()
         taches.add_task(_courriel_reinitialisation, compte.courriel, jeton)
     return {"message": MESSAGE_OUBLI}
@@ -187,5 +179,6 @@ def reinitialiser(entree: ReinitialisationEntree, bd: Session = Depends(session)
         raise HTTPException(400, "Lien invalide ou expiré.")
     compte.hash_mdp = securite.hacher(entree.mot_de_passe)
     securite.fermer_sessions(bd, compte.id)
+    securite.supprimer_jetons_inutilises(bd, compte.id)  # les autres liens en attente
     bd.commit()
     return Response(status_code=204)

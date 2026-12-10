@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .config import reglages
 from .db import session
-from .modeles import Compte, SessionCompte, Tentative
+from .modeles import Compte, JetonReinitialisation, SessionCompte, Tentative
 
 NOM_COOKIE = "sp_session"
 MESSAGE_LIMITE = "Trop de tentatives, réessayez dans 15 minutes."
@@ -68,6 +68,28 @@ def ouvrir_session(bd: Session, compte: Compte) -> str:
 def fermer_sessions(bd: Session, compte_id: int) -> None:
     """Supprime toutes les sessions d'un compte (sans valider la transaction)."""
     bd.execute(delete(SessionCompte).where(SessionCompte.compte_id == compte_id))
+
+
+def supprimer_jetons_inutilises(bd: Session, compte_id: int) -> None:
+    """Supprime les jetons de réinitialisation non utilisés d'un compte (sans valider)."""
+    bd.execute(
+        delete(JetonReinitialisation).where(
+            JetonReinitialisation.compte_id == compte_id,
+            JetonReinitialisation.utilise_le.is_(None),
+        )
+    )
+
+
+def creer_jeton_reinitialisation(bd: Session, compte_id: int, duree: timedelta) -> str:
+    """Crée un jeton de réinitialisation (les précédents non utilisés sont supprimés) et renvoie
+    sa valeur en clair ; seule son empreinte SHA-256 est stockée. Ne valide pas la transaction."""
+    supprimer_jetons_inutilises(bd, compte_id)
+    jeton = secrets.token_urlsafe(32)
+    bd.add(JetonReinitialisation(
+        compte_id=compte_id, empreinte=empreinte(jeton),
+        expire_le=datetime.now(timezone.utc) + duree,
+    ))
+    return jeton
 
 
 def compte_courant(request: Request, bd: Session = Depends(session)) -> Compte:
