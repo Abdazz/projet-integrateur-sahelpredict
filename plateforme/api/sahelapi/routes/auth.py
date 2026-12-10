@@ -1,13 +1,21 @@
-"""Connexion et déconnexions."""
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import delete, select
+"""Connexion, déconnexions, demande d'accès et réinitialisation du mot de passe."""
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import courriel as courriels
 from .. import securite
 from ..config import reglages
 from ..db import session
-from ..modeles import Compte, SessionCompte
-from ..schemas import CompteSortie, ConnexionEntree
+from ..modeles import Compte, JetonReinitialisation, SessionCompte
+from ..schemas import (
+    CompteSortie, ConnexionEntree, DemandeAccesEntree, MessageSortie, OubliEntree,
+    ReinitialisationEntree,
+)
 
 routeur = APIRouter(prefix="/auth")
 
@@ -82,3 +90,102 @@ def deconnexion_partout(
     reponse = Response(status_code=204)
     _effacer_cookie(reponse)
     return reponse
+
+
+MESSAGE_DEMANDE = "Votre demande a été enregistrée. Vous recevrez un courriel après son examen."
+MESSAGE_OUBLI = (
+    "Si un compte actif correspond à cette adresse, un courriel contenant un lien "
+    "de réinitialisation vient d'être envoyé."
+)
+DUREE_JETON_REINITIALISATION = timedelta(hours=1)
+
+
+@routeur.post("/demande-acces", status_code=202, response_model=MessageSortie)
+def demande_acces(
+    entree: DemandeAccesEntree, bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
+) -> dict:
+    """Crée un compte « en attente ». La réponse est identique si le courriel existe déjà."""
+    adresse = securite.normaliser_courriel(entree.courriel)
+    securite.limiter(bd, "demande_acces", ip, adresse)
+    # Le hachage Argon2 est calculé dans tous les cas : le temps de réponse ne révèle pas
+    # l'existence du courriel.
+    hash_mdp = securite.hacher(entree.mot_de_passe)
+    if bd.execute(select(Compte.id).where(Compte.courriel == adresse)).first() is None:
+        bd.add(Compte(
+            courriel=adresse, nom=entree.nom, organisation=entree.organisation,
+            fonction=entree.fonction, motif=entree.motif, hash_mdp=hash_mdp,
+            role="utilisateur", statut="en_attente",
+        ))
+        try:
+            bd.commit()
+        except IntegrityError:  # demande simultanée pour le même courriel : même réponse
+            bd.rollback()
+    return {"message": MESSAGE_DEMANDE}
+
+
+def _courriel_reinitialisation(destinataire: str, jeton: str) -> None:
+    lien = f"{reglages().url_web}/reinitialiser?jeton={jeton}"
+    courriels.envoyer_sans_erreur(
+        destinataire, "Réinitialisation de votre mot de passe SahelPredict",
+        "Bonjour,\n\nUne réinitialisation du mot de passe de votre compte SahelPredict a été "
+        f"demandée. Ouvrez ce lien dans l'heure qui suit :\n\n{lien}\n\n"
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : "
+        "votre mot de passe reste inchangé.\n\nL'équipe SahelPredict\n",
+    )
+
+
+@routeur.post("/mot-de-passe-oublie", status_code=202, response_model=MessageSortie)
+def mot_de_passe_oublie(
+    entree: OubliEntree, taches: BackgroundTasks, bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
+) -> dict:
+    """Envoie un lien à usage unique si le compte est actif ; la réponse ne dépend pas du compte.
+
+    L'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai
+    de la réponse ne distinguent un courriel connu d'un courriel inconnu.
+    """
+    adresse = securite.normaliser_courriel(entree.courriel)
+    securite.limiter(bd, "mot_de_passe_oublie", ip, adresse)
+    compte = bd.execute(
+        select(Compte).where(Compte.courriel == adresse, Compte.statut == "actif")
+    ).scalar_one_or_none()
+    if compte is not None:
+        jeton = secrets.token_urlsafe(32)
+        bd.execute(  # un nouveau lien invalide les précédents
+            delete(JetonReinitialisation).where(
+                JetonReinitialisation.compte_id == compte.id,
+                JetonReinitialisation.utilise_le.is_(None),
+            )
+        )
+        bd.add(JetonReinitialisation(
+            compte_id=compte.id, empreinte=securite.empreinte(jeton),
+            expire_le=datetime.now(timezone.utc) + DUREE_JETON_REINITIALISATION,
+        ))
+        bd.commit()
+        taches.add_task(_courriel_reinitialisation, compte.courriel, jeton)
+    return {"message": MESSAGE_OUBLI}
+
+
+@routeur.post("/reinitialiser", status_code=204)
+def reinitialiser(entree: ReinitialisationEntree, bd: Session = Depends(session)) -> Response:
+    """Change le mot de passe avec un jeton à usage unique et ferme toutes les sessions du compte."""
+    # Consommation atomique : un seul de deux envois simultanés du même jeton peut réussir.
+    compte_id = bd.execute(
+        update(JetonReinitialisation)
+        .where(
+            JetonReinitialisation.empreinte == securite.empreinte(entree.jeton),
+            JetonReinitialisation.utilise_le.is_(None),
+            JetonReinitialisation.expire_le > datetime.now(timezone.utc),
+        )
+        .values(utilise_le=datetime.now(timezone.utc))
+        .returning(JetonReinitialisation.compte_id)
+    ).scalar_one_or_none()
+    compte = bd.get(Compte, compte_id) if compte_id is not None else None
+    if compte is None or compte.statut != "actif":
+        bd.rollback()
+        raise HTTPException(400, "Lien invalide ou expiré.")
+    compte.hash_mdp = securite.hacher(entree.mot_de_passe)
+    securite.fermer_sessions(bd, compte.id)
+    bd.commit()
+    return Response(status_code=204)

@@ -89,3 +89,35 @@ def ip_client(client):
     client.app.dependency_overrides[securite.adresse_ip] = lambda: courante["ip"]
     yield courante
     client.app.dependency_overrides.pop(securite.adresse_ip, None)
+
+
+# --- Mailpit (serveur SMTP local de démonstration) ---
+
+URL_MAILPIT = os.environ.get("SAHELPREDICT_URL_MAILPIT", "http://localhost:8025")
+
+
+def vider_mailpit() -> None:
+    """Supprime tous les courriels reçus par Mailpit (à appeler avant le test qui les lit)."""
+    import httpx
+
+    httpx.delete(f"{URL_MAILPIT}/api/v1/messages", timeout=5).raise_for_status()
+
+
+def courriels_recus(destinataire: str, attendus: int = 1, delai: float = 5.0) -> list[dict]:
+    """Attend (par sondages brefs) les courriels adressés à ``destinataire`` et renvoie leur contenu."""
+    import time
+
+    import httpx
+
+    fin = time.monotonic() + delai
+    trouves: list[dict] = []
+    while True:
+        liste = httpx.get(f"{URL_MAILPIT}/api/v1/messages", timeout=5).json()["messages"]
+        trouves = [
+            httpx.get(f"{URL_MAILPIT}/api/v1/message/{m['ID']}", timeout=5).json()
+            for m in liste
+            if any(a["Address"] == destinataire for a in m["To"])
+        ]
+        if len(trouves) >= attendus or time.monotonic() > fin:
+            return trouves
+        time.sleep(0.1)

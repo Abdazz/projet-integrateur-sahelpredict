@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sahelapi import courriel as courriels
+from sahelapi.config import reglages
 from sahelapi.db import SessionLocal
 from sahelapi.modeles import Compte
 from sahelapi.securite import fermer_sessions, hacher, normaliser_courriel
@@ -52,13 +54,27 @@ def _decider(bd: Session, courriel: str, statut: str) -> Compte:
 
 
 def valider(bd: Session, courriel: str) -> Compte:
-    """Active un compte en attente."""
-    return _decider(bd, courriel, "actif")
+    """Active un compte en attente et en informe l'intéressé (l'échec d'envoi n'annule rien)."""
+    compte = _decider(bd, courriel, "actif")
+    courriels.envoyer_sans_erreur(
+        compte.courriel, "Votre accès à SahelPredict est ouvert",
+        f"Bonjour {compte.nom},\n\nVotre demande d'accès à SahelPredict a été acceptée. "
+        f"Vous pouvez vous connecter à l'adresse {reglages().url_web}/connexion avec le mot "
+        "de passe choisi lors de votre demande.\n\nL'équipe SahelPredict\n",
+    )
+    return compte
 
 
 def refuser(bd: Session, courriel: str) -> Compte:
-    """Refuse une demande d'accès en attente."""
-    return _decider(bd, courriel, "refuse")
+    """Refuse une demande d'accès en attente et en informe l'intéressé."""
+    compte = _decider(bd, courriel, "refuse")
+    courriels.envoyer_sans_erreur(
+        compte.courriel, "Votre demande d'accès à SahelPredict",
+        f"Bonjour {compte.nom},\n\nAprès examen, votre demande d'accès à SahelPredict n'a pas "
+        "pu être acceptée. Pour toute question, répondez à l'équipe qui vous a communiqué "
+        "l'adresse de la plateforme.\n\nL'équipe SahelPredict\n",
+    )
+    return compte
 
 
 def desactiver(bd: Session, courriel: str) -> Compte:
