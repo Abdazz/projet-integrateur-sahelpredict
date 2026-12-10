@@ -1,0 +1,183 @@
+{
+  "nom": "SahelPredict : prévision du prix de détail du mil, du sorgho et du maïs",
+  "version": "1.0",
+  "date_entrainement": "2026-12-03",
+  "commit": "b6bad29",
+  "modele": "moyenne à poids égaux (fixés à l'avance) de HistGradientBoostingRegressor résiduel (scikit-learn, 300 itérations, taux 0,05, 15 feuilles, 40 cas par feuille, L2 = 1) et de la naïve corrigée de la saisonnalité",
+  "tache": "prix de détail (FCFA/kg) au mois o + h, o étant le dernier mois publié par le PAM ; h = 3 (cœur) ou 4",
+  "utilisateurs_et_decision": "analystes de la sécurité alimentaire (ONG, PAM, SONAGESS) : inscrire ou non un marché dans la programmation du mois suivant (vente à prix social, transferts monétaires)",
+  "variables": {
+    "entrees": [
+      "r1",
+      "r3",
+      "r6",
+      "r12",
+      "ecart_region",
+      "ecart_national",
+      "var_region_3",
+      "rel_mil",
+      "rel_sorgho",
+      "rel_mais",
+      "saison_an_passe",
+      "mois_sin",
+      "mois_cos",
+      "ecart_voisins",
+      "var_voisins_3",
+      "cereale",
+      "region",
+      "correction saisonnière"
+    ],
+    "dictionnaire": {
+      "r1, r3, r6, r12": "log du prix connu en o divisé par le prix connu en o - k (k = 1, 3, 6, 12 mois)",
+      "ecart_region": "log du prix en o divisé par le prix moyen de la même céréale dans la région en o",
+      "ecart_national": "log du prix en o divisé par le prix moyen national de la céréale en o",
+      "var_region_3": "log du prix moyen régional en o divisé par celui de o - 3",
+      "rel_mil, rel_sorgho, rel_mais": "log du prix de chaque céréale du même marché en o divisé par le prix en o",
+      "saison_an_passe": "log de p(o + h - 12) / p(o - 12) : évolution sur la même fenêtre l'an passé",
+      "mois_sin, mois_cos": "mois de la cible (connu à l'avance), codé sur un cercle",
+      "cereale, region": "catégories, codées en colonnes 0/1 dans le pipeline",
+      "ecart_voisins": "log(p(o) / moyenne des prix connus des 3 marchés les plus proches en o)",
+      "var_voisins_3": "moyenne des variations log sur 3 mois des 3 marchés les plus proches"
+    }
+  },
+  "donnees": {
+    "source": "PAM (WFP), Burkina Faso - Food Prices, HDX, licence CC BY-IGO",
+    "fichier": "data/processed/prix_cereales_mensuels.csv",
+    "sha256": "cece3ba53e2a35aae1f015872680842ec168d061b693a0ee93f8415b4ef72bf1",
+    "lignes": 17040,
+    "periode": [
+      "2015-01",
+      "2026-10"
+    ],
+    "marches": 40,
+    "regions": [
+      "Boucle Du Mouhoun",
+      "Cascades",
+      "Centre",
+      "Centre-Est",
+      "Centre-Nord",
+      "Centre-Ouest",
+      "Centre-Sud",
+      "Est",
+      "Hauts-Bassins",
+      "Nord",
+      "Plateau-Central",
+      "Sud-Ouest"
+    ],
+    "brut_sha256": "e234e8bbace7aa1b9771ae4461fb1124947b1c57c1f6a20aaa681ec879c054e9"
+  },
+  "apprentissage": {
+    "cibles_jusqu_a": "2026-09",
+    "lignes_h3": 13584,
+    "lignes_h4": 13460,
+    "lot_final": "cibles publiées après septembre 2026, jamais utilisées : réservées au rapport final"
+  },
+  "evaluation": {
+    "validation_croisee": {
+      "protocole": "7 plis annuels 2018-2019 à 2024-2025, embargo de h mois",
+      "mae_h3": 23.68,
+      "reference_h3": 24.09,
+      "plis_gagnes_h3": 6,
+      "mae_h4": 27.57,
+      "reference_h4": 28.1,
+      "plis_gagnes_h4": 6
+    },
+    "test_oct2025_sept2026": {
+      "statut": "seconde utilisation, déclarée (première au J5 le 2026-11-29 à 21 h 18)",
+      "mae_h3": 21.67,
+      "ic95_mae_h3": [
+        17.8,
+        26.88
+      ],
+      "naive_corrigee_h3": 22.91,
+      "naive_h3": 24.43,
+      "gain_sur_naive_corrigee_h3": {
+        "valeur": 1.24,
+        "ic95": [
+          0.42,
+          2.13
+        ],
+        "part_tirages_positifs": 1.0
+      },
+      "mae_h4": 26.75,
+      "naive_corrigee_h4": 28.19,
+      "couverture_intervalle_80_h3": 0.817,
+      "largeur_intervalle_80_h3": 79.3,
+      "alertes_h3": {
+        "rappel": 0.455,
+        "precision": 0.098,
+        "alertes": 205,
+        "evenements": 44,
+        "vrais_positifs": 20,
+        "ic95_rappel": [
+          0.317,
+          0.599
+        ],
+        "ic95_precision": [
+          0.064,
+          0.146
+        ]
+      }
+    }
+  },
+  "alerte": {
+    "definition": "hausse prévue entre le dernier prix publié et la prévision supérieure au seuil",
+    "evenement_vise": "hausse réelle de plus de 20 % à l'horizon h",
+    "seuils": {
+      "h3": 0.055,
+      "h4": 0.065
+    }
+  },
+  "intervalle_80": {
+    "methode": "quantiles 10 % et 90 % des erreurs log de validation, par céréale",
+    "quantiles": {
+      "h3": {
+        "mais": {
+          "0.1": -0.1542,
+          "0.9": 0.167
+        },
+        "mil": {
+          "0.1": -0.1776,
+          "0.9": 0.1919
+        },
+        "sorgho": {
+          "0.1": -0.1666,
+          "0.9": 0.167
+        }
+      },
+      "h4": {
+        "mais": {
+          "0.1": -0.1738,
+          "0.9": 0.1911
+        },
+        "mil": {
+          "0.1": -0.2051,
+          "0.9": 0.222
+        },
+        "sorgho": {
+          "0.1": -0.1868,
+          "0.9": 0.1975
+        }
+      }
+    }
+  },
+  "limites": [
+    "40 marchés seulement ; la région du Sahel n'est pas couverte (Dori écarté pour prix figés)",
+    "pas de prévision si le dernier mois publié a plus de 4 mois de retard sur le mois cible (données trop anciennes)",
+    "chocs (2022) et baisses de récolte précoces mal anticipés ; intervalle large (environ 80 FCFA/kg)",
+    "rappel des alertes modeste sur le test (45 %, IC 95 % [32 ; 60]) : l'alerte aide à trier, elle ne remplace pas l'analyste",
+    "critère technique initial du J2 (MAE au plus 0,85 fois la naïve) non atteint"
+  ],
+  "usage_prevu": "aide à la préparation de la réunion mensuelle de programmation ; diffusion réservée aux acteurs humanitaires",
+  "versions": {
+    "python": "3.12.3",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "fichiers_modeles_sha256": {
+    "modele_h3.joblib": "99262149a2d7ab7e287a8c32b51e98bdc90985b09f87a8e8eea7317c91155e45",
+    "modele_h4.joblib": "ecde33440b58967e344b65a487a98fd702cd589f62b47cd2b57c712b9e97fd86"
+  }
+}

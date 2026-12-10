@@ -1,0 +1,44 @@
+market_id,observes,figees,part_figee_%,part_figee_24_mois_%,marche,region,suites_3,suites_4_plus,retenu,annees_figees
+1806,414,56,13.5,0.0,Nieneta,Hauts-Bassins,9,14,True,"2015, 2016, 2017, 2018, 2019, 2020"
+141,426,50,11.7,13.9,Tougan,Boucle Du Mouhoun,10,12,False,"2016, 2017, 2018, 2019, 2023, 2024, 2025, 2026"
+138,426,43,10.1,4.2,Koudougou,Centre-Ouest,12,9,True,"2015, 2016, 2017, 2018, 2019, 2023, 2024, 2025"
+3399,426,43,10.1,6.9,Yako,Nord,3,9,True,"2016, 2017, 2018, 2019, 2020, 2023, 2024, 2025"
+134,426,40,9.4,0.0,Fada N'Gourma,Est,5,10,True,"2015, 2016, 2017, 2018, 2019"
+133,426,38,8.9,16.7,Dori,Sahel,11,8,False,"2016, 2017, 2020, 2021, 2022, 2026"
+3387,422,35,8.3,0.0,N'Dorola,Hauts-Bassins,7,5,True,"2018, 2019, 2020, 2021"
+137,426,34,8.0,12.5,Kongoussi,Centre-Nord,13,9,False,"2015, 2019, 2020, 2023, 2025, 2026"
+3402,426,30,7.0,0.0,Ziniaré,Plateau-Central,6,7,True,"2017, 2018, 2020, 2021, 2023, 2024"
+1804,413,24,5.8,4.2,Leo,Centre-Ouest,13,7,True,"2015, 2016, 2017, 2018, 2019, 2025"
+1043,419,23,5.5,8.3,Namouno (CBM),Est,8,6,True,"2015, 2019, 2020, 2026"
+130,420,19,4.5,4.2,Bousse,Plateau-Central,14,4,True,"2018, 2019, 2020, 2021, 2026"
+3370,422,17,4.0,0.0,Fara,Boucle Du Mouhoun,3,4,True,"2015, 2018, 2024"
+129,425,16,3.8,0.0,Banfora,Cascades,5,4,True,"2019, 2020, 2023, 2024"
+3369,426,15,3.5,0.0,Douna,Cascades,5,4,True,"2015, 2017, 2018"
+3376,426,13,3.1,0.0,Gounghin,Centre,6,4,True,"2016, 2018, 2019, 2020"
+3363,422,13,3.1,0.0,Bogandé,Est,2,3,True,"2023, 2024"
+3364,426,12,2.8,0.0,Boromo,Boucle Du Mouhoun,11,4,True,"2016, 2019, 2020"
+1893,426,10,2.3,0.0,Ouahigouya,Nord,10,3,True,"2015, 2017, 2021"
+3372,423,7,1.7,0.0,Founza,Hauts-Bassins,1,2,True,2016
+1803,412,7,1.7,0.0,Kaya,Centre-Nord,2,2,True,"2018, 2020"
+3391,426,6,1.4,0.0,Réo,Centre-Ouest,4,2,True,2017
+3371,426,6,1.4,0.0,Faramana,Hauts-Bassins,5,2,True,"2015, 2016, 2017"
+3401,425,3,0.7,0.0,Zabré,Centre-Est,1,1,True,2016
+3397,425,3,0.7,0.0,Titao,Nord,2,1,True,"2016, 2017"
+131,425,3,0.7,0.0,Diebougou,Sud-Ouest,8,1,True,2023
+3395,426,3,0.7,4.2,Solenzo,Boucle Du Mouhoun,2,1,True,2026
+3390,426,3,0.7,0.0,Po,Centre-Sud,3,1,True,2017
+3378,420,3,0.7,0.0,Hamélé,Sud-Ouest,6,1,True,2019
+139,426,0,0.0,0.0,Ouagadougou (Sankaryare),Centre,5,0,True,
+140,426,0,0.0,0.0,Tenkodogo,Centre-Est,0,0,True,
+1802,413,0,0.0,0.0,Pouytenga,Centre-Est,1,0,True,
+1892,426,0,0.0,0.0,Dedougou,Boucle Du Mouhoun,2,0,True,
+2595,426,0,0.0,0.0,Nouna,Boucle Du Mouhoun,8,0,True,
+3362,424,0,0.0,0.0,Batié,Sud-Ouest,1,0,True,
+3365,426,0,0.0,0.0,Boulsa,Centre-Nord,3,0,True,
+3366,426,0,0.0,0.0,Dano,Sud-Ouest,1,0,True,
+3373,426,0,0.0,0.0,Gaoua,Sud-Ouest,4,0,True,
+3380,426,0,0.0,0.0,Kombissiri,Centre-Sud,0,0,True,
+3383,426,0,0.0,0.0,Manga,Centre-Sud,2,0,True,
+3392,426,0,0.0,0.0,Sapouy,Centre-Ouest,3,0,True,
+3396,415,0,0.0,0.0,Tita,Centre-Ouest,1,0,True,
+3398,426,0,0.0,0.0,Toma,Boucle Du Mouhoun,5,0,True,
