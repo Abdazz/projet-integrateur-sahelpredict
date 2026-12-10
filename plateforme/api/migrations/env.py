@@ -3,6 +3,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 from sahelapi.config import reglages
+from sahelapi import modeles  # noqa: F401  (enregistre les tables)
 from sahelapi.db import Base
 
 cible = Base.metadata
