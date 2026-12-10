@@ -132,3 +132,67 @@ def test_origine_refusee(client):
     assert r.status_code == 403
     # les lectures ne sont pas soumises au contrôle
     assert client.get("/api/v1/sante", headers={"Origin": "https://exemple.org"}).status_code == 200
+
+
+def test_limitation_par_couple_courriel_ip(client, bd, ip_client):
+    creer_compte_actif(bd, "ana@ong.org")
+    for _ in range(5):
+        assert connecter(client, "ana@ong.org", "faux-mot-de-passe").status_code == 401
+    assert connecter(client, "ana@ong.org", "faux-mot-de-passe").status_code == 429
+    # depuis une seconde IP, la tentative est encore évaluée
+    ip_client["ip"] = "10.0.0.2"
+    assert connecter(client, "ana@ong.org", "faux-mot-de-passe").status_code == 401
+    assert connecter(client, "ana@ong.org", MOT).status_code == 200
+
+
+def test_limitation_par_courriel_toutes_ip(client, bd, ip_client):
+    creer_compte_actif(bd, "ana@ong.org")
+    for i in range(20):
+        ip_client["ip"] = f"10.0.1.{i}"
+        assert connecter(client, "ana@ong.org", "faux-mot-de-passe").status_code == 401
+    ip_client["ip"] = "10.0.2.1"
+    assert connecter(client, "ana@ong.org", MOT).status_code == 429
+
+
+def test_tentative_enregistree_avant_la_verification(client, bd, monkeypatch):
+    from sahelapi import securite
+
+    creer_compte_actif(bd, "ana@ong.org")
+    vu = {}
+
+    def faux_verifier(hash_, mdp):
+        with db_session() as autre:  # autre connexion : la ligne doit déjà être validée
+            vu["n"] = autre.query(Tentative).filter_by(
+                type="connexion", courriel="ana@ong.org", reussie=False).count()
+        return False
+
+    from sahelapi.db import SessionLocal as db_session
+    monkeypatch.setattr(securite, "verifier", faux_verifier)
+    assert connecter(client, "ana@ong.org", "x").status_code == 401
+    assert vu["n"] == 1
+
+
+def test_tentative_reussie_marquee_apres_succes(client, bd):
+    creer_compte_actif(bd, "ana@ong.org")
+    assert connecter(client, "ana@ong.org").status_code == 200
+    lignes = bd.query(Tentative).all()
+    assert [t.reussie for t in lignes] == [True]
+
+
+def test_session_stockee_sous_forme_d_empreinte_sha256(client, bd):
+    import hashlib
+
+    creer_compte_actif(bd, "ana@ong.org")
+    connecter(client, "ana@ong.org")
+    jeton = client.cookies["sp_session"]
+    attendu = hashlib.sha256(jeton.encode("utf-8")).hexdigest()
+    assert [s.empreinte_jeton for s in bd.query(SessionCompte).all()] == [attendu]
+
+
+def test_post_sans_en_tete_origin_refuse():
+    from fastapi.testclient import TestClient
+    from sahelapi.app import creer_app
+
+    with TestClient(creer_app()) as nu:  # aucun en-tête Origin
+        r = nu.post("/api/v1/auth/connexion", json={"courriel": "a@b.c", "mot_de_passe": "x"})
+        assert r.status_code == 403 and r.json()["detail"] == "Origine refusée"

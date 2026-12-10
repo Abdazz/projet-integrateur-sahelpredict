@@ -67,3 +67,31 @@ def test_cli_mot_de_passe_court_code_non_nul(bd, capsys):
     assert code == 1
     assert "12 caractères" in capsys.readouterr().err
     assert bd.query(Compte).count() == 0
+
+
+def _fausse_saisie(monkeypatch, reponses):
+    import getpass
+    it = iter(reponses)
+    monkeypatch.setattr(getpass, "getpass", lambda *a, **k: next(it))
+
+
+ARGS = ["creer", "x@ong.org", "--nom", "X", "--organisation", "O", "--fonction", "F"]
+
+
+def test_cli_creer_demande_le_mot_de_passe_deux_fois(bd, monkeypatch):
+    _fausse_saisie(monkeypatch, ["mot-de-passe-12ch", "mot-de-passe-12ch"])
+    assert comptes.main(ARGS) == 0
+    assert verifier(bd.query(Compte).one().hash_mdp, "mot-de-passe-12ch")
+
+
+def test_cli_creer_saisies_differentes_refusees(bd, monkeypatch, capsys):
+    _fausse_saisie(monkeypatch, ["mot-de-passe-12ch", "autre-mot-de-passe"])
+    assert comptes.main(ARGS) == 1
+    assert "ne correspondent pas" in capsys.readouterr().err
+    assert bd.query(Compte).count() == 0
+
+
+def test_cli_creer_saisie_trop_courte_refusee(bd, monkeypatch, capsys):
+    _fausse_saisie(monkeypatch, ["court", "court"])
+    assert comptes.main(ARGS) == 1
+    assert "12 caractères" in capsys.readouterr().err

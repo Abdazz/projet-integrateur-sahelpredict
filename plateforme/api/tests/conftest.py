@@ -78,3 +78,14 @@ def connecter(client, courriel, mot_de_passe="mot-de-passe-solide-1"):
     return client.post(
         "/api/v1/auth/connexion", json={"courriel": courriel, "mot_de_passe": mot_de_passe}
     )
+
+
+@pytest.fixture
+def ip_client(client):
+    """Permet de choisir l'adresse IP vue par l'API : ``ip_client["ip"] = "10.0.0.2"``."""
+    from sahelapi import securite
+
+    courante = {"ip": "10.0.0.1"}
+    client.app.dependency_overrides[securite.adresse_ip] = lambda: courante["ip"]
+    yield courante
+    client.app.dependency_overrides.pop(securite.adresse_ip, None)

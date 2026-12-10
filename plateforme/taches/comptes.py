@@ -1,10 +1,12 @@
 """Gestion des comptes en ligne de commande.
 
 Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|creer ...``
-Le mot de passe passé en argument reste visible dans l'historique du shell : réserver ``creer``
-à la mise en place du premier compte administrateur.
+Pour ``creer``, le mot de passe est demandé deux fois en saisie masquée (``getpass``) : usage
+interactif à privilégier. L'option ``--mot-de-passe`` existe pour les scripts, mais le mot de
+passe y est visible dans la liste des processus (``ps``) et dans l'historique du shell.
 """
 import argparse
+import getpass
 import sys
 from datetime import datetime, timezone
 
@@ -105,7 +107,8 @@ def _parseur() -> argparse.ArgumentParser:
     c.add_argument("--nom", required=True)
     c.add_argument("--organisation", required=True)
     c.add_argument("--fonction", required=True)
-    c.add_argument("--mot-de-passe", required=True, help=f"{LONGUEUR_MIN_MDP} caractères au moins")
+    c.add_argument("--mot-de-passe", help=f"{LONGUEUR_MIN_MDP} caractères au moins ; "
+                   "visible dans ps et l'historique, de préférence omis (saisie masquée)")
     c.add_argument("--admin", action="store_true", help="Rôle administrateur")
     return p
 
@@ -118,8 +121,13 @@ def main(argv: list[str] | None = None) -> int:
                 for c in lister(bd, args.statut):
                     print(f"{c.courriel}\t{c.statut}\t{c.role}\t{c.nom}\t{c.organisation}")
             elif args.commande == "creer":
+                mdp = args.mot_de_passe
+                if mdp is None:
+                    mdp = getpass.getpass("Mot de passe : ")
+                    if mdp != getpass.getpass("Confirmer le mot de passe : "):
+                        raise ErreurCompte("Les deux saisies ne correspondent pas.")
                 c = creer(bd, args.courriel, args.nom, args.organisation, args.fonction,
-                          args.mot_de_passe, args.admin)
+                          mdp, args.admin)
                 print(f"Compte créé : {c.courriel} ({c.role}).")
             else:
                 c = {"valider": valider, "refuser": refuser, "desactiver": desactiver}[args.commande](

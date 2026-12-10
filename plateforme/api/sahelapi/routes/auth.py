@@ -31,11 +31,12 @@ def _effacer_cookie(reponse: Response) -> None:
 
 @routeur.post("/connexion", response_model=CompteSortie)
 def connexion(
-    entree: ConnexionEntree, request: Request, reponse: Response, bd: Session = Depends(session)
+    entree: ConnexionEntree, reponse: Response, bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
 ) -> Compte:
     courriel = securite.normaliser_courriel(entree.courriel)
-    ip = securite.adresse_ip(request)
-    securite.limiter(bd, "connexion", ip, courriel)
+    # La tentative est enregistrée (échec) et validée AVANT le calcul Argon2 : voir securite.limiter.
+    tentative_id = securite.limiter(bd, "connexion", ip, courriel)
 
     compte = bd.execute(select(Compte).where(Compte.courriel == courriel)).scalar_one_or_none()
     if compte is None:
@@ -44,15 +45,15 @@ def connexion(
     else:
         ok = securite.verifier(compte.hash_mdp, entree.mot_de_passe)
     if not ok:
-        securite.enregistrer_tentative(bd, "connexion", ip, courriel, reussie=False)
         raise HTTPException(401, _ERREUR_IDENTIFIANTS)
+    # Mot de passe correct : ce n'est pas un échec de devinette (même si le compte est inactif).
+    securite.marquer_reussie(bd, tentative_id)
 
     if compte.statut == "en_attente":
         raise HTTPException(403, "Votre demande d'accès est en cours d'examen.")
     if compte.statut != "actif":
         raise HTTPException(403, "Ce compte n'est pas actif.")
 
-    securite.enregistrer_tentative(bd, "connexion", ip, courriel, reussie=True)
     _poser_cookie(reponse, securite.ouvrir_session(bd, compte))
     return compte
 

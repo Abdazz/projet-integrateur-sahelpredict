@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from .config import reglages
@@ -17,7 +17,6 @@ NOM_COOKIE = "sp_session"
 MESSAGE_LIMITE = "Trop de tentatives, réessayez dans 15 minutes."
 
 _hacheur = PasswordHasher()  # Argon2id, paramètres par défaut d'argon2-cffi
-_HASH_FACTICE: str | None = None
 
 
 def normaliser_courriel(c: str) -> str:
@@ -36,11 +35,12 @@ def verifier(hash_: str, mdp: str) -> bool:
         return False
 
 
+# Empreinte factice calculée à l'import (et non à la première requête, qui serait alors plus lente).
+_HASH_FACTICE = hacher(secrets.token_urlsafe(16))
+
+
 def verifier_factice(mdp: str) -> None:
     """Vérification Argon2 sans compte, pour que le temps de réponse ne révèle pas l'existence d'un courriel."""
-    global _HASH_FACTICE
-    if _HASH_FACTICE is None:
-        _HASH_FACTICE = hacher(secrets.token_urlsafe(16))
     verifier(_HASH_FACTICE, mdp)
 
 
@@ -104,37 +104,60 @@ def adresse_ip(request: Request) -> str:
     return request.client.host if request.client else "inconnue"
 
 
-def enregistrer_tentative(
-    bd: Session, type: str, ip: str, courriel: str | None = None, reussie: bool = False
-) -> None:
-    """Enregistre une tentative et valide la transaction (y compris quand la requête échoue ensuite)."""
-    bd.add(Tentative(
-        type=type, ip=ip[:45], reussie=reussie,
-        courriel=normaliser_courriel(courriel)[:254] if courriel else None,
-    ))
+def marquer_reussie(bd: Session, tentative_id: int) -> None:
+    """Passe une tentative à « réussie » (le mot de passe était correct) et valide."""
+    bd.execute(text("UPDATE tentatives SET reussie = true WHERE id = :i"), {"i": tentative_id})
     bd.commit()
 
 
-def limiter(bd: Session, type: str, ip: str, courriel: str | None = None) -> None:
-    """Lève 429 si la limite est atteinte (les échecs de connexion, ou toutes les demandes des autres types)."""
+def _verrou(bd: Session, cle: str) -> None:
+    """Verrou consultatif de transaction (libéré au COMMIT) : sérialise les requêtes de même clé."""
+    bd.execute(text("SELECT pg_advisory_xact_lock(hashtext(:cle))"), {"cle": cle})
+
+
+def _compter(bd: Session, type: str, depuis: datetime, echecs_seulement: bool, **filtres) -> int:
+    requete = select(func.count()).select_from(Tentative).where(
+        Tentative.type == type, Tentative.le > depuis
+    )
+    if echecs_seulement:
+        requete = requete.where(Tentative.reussie.is_(False))
+    for colonne, valeur in filtres.items():
+        requete = requete.where(getattr(Tentative, colonne) == valeur)
+    return bd.execute(requete).scalar_one()
+
+
+def limiter(bd: Session, type: str, ip: str, courriel: str | None = None) -> int:
+    """Contrôle la limite, enregistre la tentative (échec par défaut) et la valide ; renvoie son identifiant.
+
+    Les verrous consultatifs pris dans un ordre fixe (courriel, puis IP) rendent le comptage et
+    l'insertion atomiques : des requêtes parallèles ne peuvent pas dépasser la limite. Le COMMIT
+    libère les verrous avant le calcul Argon2, qui est lent. Lève 429 sans enregistrer si la
+    limite est atteinte.
+
+    Connexion (15 min, échecs seulement) : 5 par couple courriel et IP, 20 par courriel toutes IP
+    confondues, 30 par IP. Autres types : 5 demandes par IP et par heure.
+    """
+    ip = ip[:45]
+    courriel = normaliser_courriel(courriel)[:254] if courriel else None
     maintenant = datetime.now(timezone.utc)
     if type == "connexion":
-        depuis = maintenant - timedelta(minutes=15)
-        base = select(func.count()).select_from(Tentative).where(
-            Tentative.type == "connexion", Tentative.reussie.is_(False), Tentative.le > depuis
-        )
         if courriel is not None:
-            n = bd.execute(base.where(Tentative.courriel == normaliser_courriel(courriel))).scalar_one()
-            if n >= 5:
-                raise HTTPException(429, MESSAGE_LIMITE)
-        if bd.execute(base.where(Tentative.ip == ip[:45])).scalar_one() >= 30:
-            raise HTTPException(429, MESSAGE_LIMITE)
-    else:
-        depuis = maintenant - timedelta(hours=1)
-        n = bd.execute(
-            select(func.count()).select_from(Tentative).where(
-                Tentative.type == type, Tentative.ip == ip[:45], Tentative.le > depuis
+            _verrou(bd, f"connexion:courriel:{courriel}")
+        _verrou(bd, f"connexion:ip:{ip}")
+        depuis = maintenant - timedelta(minutes=15)
+        refus = (
+            courriel is not None and (
+                _compter(bd, type, depuis, True, courriel=courriel, ip=ip) >= 5
+                or _compter(bd, type, depuis, True, courriel=courriel) >= 20
             )
-        ).scalar_one()
-        if n >= 5:
-            raise HTTPException(429, MESSAGE_LIMITE)
+        ) or _compter(bd, type, depuis, True, ip=ip) >= 30
+    else:
+        _verrou(bd, f"{type}:ip:{ip}")
+        refus = _compter(bd, type, maintenant - timedelta(hours=1), False, ip=ip) >= 5
+    if refus:
+        bd.rollback()
+        raise HTTPException(429, MESSAGE_LIMITE)
+    tentative = Tentative(type=type, ip=ip, courriel=courriel, reussie=False)
+    bd.add(tentative)
+    bd.commit()
+    return tentative.id
