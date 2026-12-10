@@ -47,7 +47,8 @@ def _vider_tables():
 
 @pytest.fixture
 def client():
-    with TestClient(creer_app()) as c:
+    """Client de test ; il envoie par défaut l'en-tête Origin attendu par le contrôle d'origine."""
+    with TestClient(creer_app(), headers={"Origin": "http://localhost:3000"}) as c:
         yield c
 
 
@@ -55,3 +56,25 @@ def client():
 def bd():
     with db.SessionLocal() as s:
         yield s
+
+
+def creer_compte_actif(bd, courriel, mot_de_passe="mot-de-passe-solide-1", role="utilisateur", **champs):
+    """Crée (et valide en base) un compte actif ; ``role`` : « utilisateur » ou « administrateur »."""
+    from sahelapi.modeles import Compte
+    from sahelapi.securite import hacher, normaliser_courriel
+
+    compte = Compte(
+        courriel=normaliser_courriel(courriel), nom=champs.get("nom", "Ana Test"),
+        organisation=champs.get("organisation", "ONG Test"), fonction=champs.get("fonction", "Analyste"),
+        motif="test", hash_mdp=hacher(mot_de_passe), role=role, statut=champs.get("statut", "actif"),
+    )
+    bd.add(compte)
+    bd.commit()
+    return compte
+
+
+def connecter(client, courriel, mot_de_passe="mot-de-passe-solide-1"):
+    """Ouvre une session via l'API (le cookie reste dans le client) et renvoie la réponse."""
+    return client.post(
+        "/api/v1/auth/connexion", json={"courriel": courriel, "mot_de_passe": mot_de_passe}
+    )

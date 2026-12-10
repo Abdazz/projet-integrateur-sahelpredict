@@ -1,0 +1,135 @@
+"""Gestion des comptes en ligne de commande.
+
+Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|creer ...``
+Le mot de passe passé en argument reste visible dans l'historique du shell : réserver ``creer``
+à la mise en place du premier compte administrateur.
+"""
+import argparse
+import sys
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from sahelapi.db import SessionLocal
+from sahelapi.modeles import Compte
+from sahelapi.securite import fermer_sessions, hacher, normaliser_courriel
+
+LONGUEUR_MIN_MDP = 12
+
+
+class ErreurCompte(Exception):
+    """Erreur de gestion d'un compte (message destiné à l'opérateur)."""
+
+
+def _trouver(bd: Session, courriel: str) -> Compte:
+    compte = bd.execute(
+        select(Compte).where(Compte.courriel == normaliser_courriel(courriel))
+    ).scalar_one_or_none()
+    if compte is None:
+        raise ErreurCompte(f"Aucun compte pour {normaliser_courriel(courriel)}.")
+    return compte
+
+
+def lister(bd: Session, statut: str | None = None) -> list[Compte]:
+    requete = select(Compte).order_by(Compte.cree_le, Compte.id)
+    if statut:
+        requete = requete.where(Compte.statut == statut)
+    return list(bd.execute(requete).scalars())
+
+
+def _decider(bd: Session, courriel: str, statut: str) -> Compte:
+    compte = _trouver(bd, courriel)
+    if compte.statut != "en_attente":
+        raise ErreurCompte(f"Le compte {compte.courriel} n'est pas en attente (statut : {compte.statut}).")
+    compte.statut = statut
+    if statut == "actif":
+        compte.valide_le = datetime.now(timezone.utc)
+    bd.commit()
+    return compte
+
+
+def valider(bd: Session, courriel: str) -> Compte:
+    """Active un compte en attente."""
+    return _decider(bd, courriel, "actif")
+
+
+def refuser(bd: Session, courriel: str) -> Compte:
+    """Refuse une demande d'accès en attente."""
+    return _decider(bd, courriel, "refuse")
+
+
+def desactiver(bd: Session, courriel: str) -> Compte:
+    """Désactive un compte et ferme immédiatement toutes ses sessions."""
+    compte = _trouver(bd, courriel)
+    compte.statut = "desactive"
+    fermer_sessions(bd, compte.id)
+    bd.commit()
+    return compte
+
+
+def creer(
+    bd: Session, courriel: str, nom: str, organisation: str, fonction: str,
+    mot_de_passe: str, admin: bool = False,
+) -> Compte:
+    """Crée directement un compte actif (administrateur si ``admin``)."""
+    courriel = normaliser_courriel(courriel)
+    if "@" not in courriel:
+        raise ErreurCompte("Courriel invalide.")
+    if len(mot_de_passe) < LONGUEUR_MIN_MDP:
+        raise ErreurCompte(f"Le mot de passe doit comporter au moins {LONGUEUR_MIN_MDP} caractères.")
+    if bd.execute(select(Compte.id).where(Compte.courriel == courriel)).first():
+        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.")
+    compte = Compte(
+        courriel=courriel, nom=nom, organisation=organisation, fonction=fonction,
+        motif="Compte créé en ligne de commande", hash_mdp=hacher(mot_de_passe),
+        role="administrateur" if admin else "utilisateur", statut="actif",
+        valide_le=datetime.now(timezone.utc),
+    )
+    bd.add(compte)
+    bd.commit()
+    return compte
+
+
+def _parseur() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="python -m taches.comptes", description=__doc__.splitlines()[0])
+    sous = p.add_subparsers(dest="commande", required=True)
+    liste = sous.add_parser("lister", help="Liste les comptes")
+    liste.add_argument("--statut", choices=("en_attente", "actif", "refuse", "desactive"))
+    for nom, aide in (("valider", "Active un compte en attente"),
+                      ("refuser", "Refuse un compte en attente"),
+                      ("desactiver", "Désactive un compte et ferme ses sessions")):
+        sous.add_parser(nom, help=aide).add_argument("courriel")
+    c = sous.add_parser("creer", help="Crée un compte actif")
+    c.add_argument("courriel")
+    c.add_argument("--nom", required=True)
+    c.add_argument("--organisation", required=True)
+    c.add_argument("--fonction", required=True)
+    c.add_argument("--mot-de-passe", required=True, help=f"{LONGUEUR_MIN_MDP} caractères au moins")
+    c.add_argument("--admin", action="store_true", help="Rôle administrateur")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parseur().parse_args(argv)
+    try:
+        with SessionLocal() as bd:
+            if args.commande == "lister":
+                for c in lister(bd, args.statut):
+                    print(f"{c.courriel}\t{c.statut}\t{c.role}\t{c.nom}\t{c.organisation}")
+            elif args.commande == "creer":
+                c = creer(bd, args.courriel, args.nom, args.organisation, args.fonction,
+                          args.mot_de_passe, args.admin)
+                print(f"Compte créé : {c.courriel} ({c.role}).")
+            else:
+                c = {"valider": valider, "refuser": refuser, "desactiver": desactiver}[args.commande](
+                    bd, args.courriel)
+                print(f"{c.courriel} : {c.statut}.")
+    except ErreurCompte as e:
+        print(f"Erreur : {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

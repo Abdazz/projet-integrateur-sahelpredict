@@ -1,12 +1,16 @@
 """Fabrique de l'application FastAPI."""
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from .routes import meta
+from .routes import auth, compte, meta
+from .securite import origine_controlee
 
 PREFIXE = "/api/v1"
 
 
 def creer_app() -> FastAPI:
-    app = FastAPI(title="SahelPredict", version="1.0")
+    # Le contrôle d'origine s'applique à toutes les routes (il ne concerne que POST, PUT, PATCH, DELETE).
+    app = FastAPI(title="SahelPredict", version="1.0", dependencies=[Depends(origine_controlee)])
     app.include_router(meta.routeur, prefix=PREFIXE)
+    app.include_router(auth.routeur, prefix=PREFIXE)
+    app.include_router(compte.routeur, prefix=PREFIXE)
     return app
