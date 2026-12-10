@@ -1,0 +1,73 @@
+"""Tests des tâches de chargement des prix et d'import des prévisions archivées."""
+import pandas as pd
+import pytest
+
+from sahelapi.config import reglages
+from sahelapi.modeles import Prevision, Prix, Publication
+from taches import charger_donnees, importer_archives
+
+
+def nombre_de_lignes(chemin: str) -> int:
+    """Lignes de données d'un CSV du dépôt (hors en-tête)."""
+    return len(pd.read_csv(reglages().racine_depot / chemin))
+
+
+def test_charger(bd):
+    n = charger_donnees.charger(bd)
+    assert n["marches"] == 40
+    assert n["prix"] == nombre_de_lignes("data/processed/prix_cereales_mensuels.csv")
+    assert charger_donnees.charger(bd) == n  # idempotent, aucune ligne en double
+    assert bd.query(Prix).count() == n["prix"]
+    assert bd.query(Prix).filter(Prix.prix_brut.is_(None)).count() > 0  # mois sans relevé
+
+
+def test_charger_conserve_charge_le_si_inchange(bd):
+    charger_donnees.charger(bd)
+    avant = {(p.market_id, p.cereale, p.mois): p.charge_le for p in bd.query(Prix).order_by(Prix.market_id, Prix.cereale, Prix.mois).limit(50)}
+    bd.expire_all()
+    charger_donnees.charger(bd)
+    for p in bd.query(Prix).order_by(Prix.market_id, Prix.cereale, Prix.mois).limit(50):
+        assert p.charge_le == avant[(p.market_id, p.cereale, p.mois)]
+
+
+def test_importer_archives(bd):
+    charger_donnees.charger(bd)
+    importer_archives.importer(bd)
+    pubs = bd.query(Publication).all()
+    assert sorted((p.methode, p.mois_origine) for p in pubs) == sorted(
+        [(m, o) for m in ("modele", "naive") for o in ("2026-08", "2026-09", "2026-10")])
+    assert all(p.source == "archive" for p in pubs)
+    assert all(p.publiee_le.hour == 12 and p.publiee_le.tzinfo is not None for p in pubs)
+    assert bd.query(Prevision).join(Publication).filter(Publication.methode == "modele").count() == 351
+    # Namouno (CBM), sorgho, origine 2026-08 est absent de l'archive : 359 et non 360.
+    assert bd.query(Prevision).join(Publication).filter(Publication.methode == "naive").count() == 359
+    assert importer_archives.importer(bd) == []  # idempotent
+
+
+def _naive(**surcharges) -> pd.DataFrame:
+    ligne = {
+        "date_enregistrement": "2026-11-24", "marche": "Banfora", "region": "CASCADES",
+        "cereale": "Millet", "mois_origine": "2026-08", "prix_origine": 269,
+        "mois_cible": "2026-11", "horizon_mois": 3, "prevision_naive": 269,
+        "prevision_naive_saisonniere": 260.9,
+    }
+    ligne.update(surcharges)
+    return pd.DataFrame([ligne])
+
+
+IDS = {"banfora": 129, "ouagadougou (sankaryare)": 139}
+
+
+def test_marche_inconnu_leve_valueerror():
+    with pytest.raises(ValueError, match="Atlantis"):
+        importer_archives.lignes_naive(_naive(marche="Atlantis"), IDS)
+
+
+def test_cereale_inconnue_leve_valueerror():
+    with pytest.raises(ValueError, match="Quinoa"):
+        importer_archives.lignes_naive(_naive(cereale="Quinoa"), IDS)
+
+
+def test_alias_ouagadougo():
+    lignes = importer_archives.lignes_naive(_naive(marche="Ouagadougo (Sankaryare)"), IDS)
+    assert lignes[0]["market_id"] == 139 and lignes[0]["cereale"] == "mil"

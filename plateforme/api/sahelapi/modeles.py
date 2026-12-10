@@ -107,7 +107,7 @@ class Prix(Base):
     market_id: Mapped[int] = mapped_column(ForeignKey("marches.market_id"), primary_key=True)
     cereale: Mapped[str] = mapped_column(String(10), primary_key=True)
     mois: Mapped[str] = mapped_column(String(7), primary_key=True)  # AAAA-MM
-    prix_brut: Mapped[float] = mapped_column(Float)
+    prix_brut: Mapped[float | None] = mapped_column(Float)
     prix: Mapped[float | None] = mapped_column(Float)
     fige: Mapped[bool] = mapped_column(Boolean, default=False)
     suspect: Mapped[bool] = mapped_column(Boolean, default=False)
