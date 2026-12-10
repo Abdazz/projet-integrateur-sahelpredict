@@ -1,6 +1,6 @@
 """Import des prévisions prospectives archivées (idempotent).
 
-Exécution : ``python -m taches.importer_archives`` (depuis plateforme/api).
+Exécution : ``python -m taches.importer_archives`` (depuis plateforme/).
 """
 from datetime import datetime, time, timezone
 

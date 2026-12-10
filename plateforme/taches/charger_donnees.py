@@ -1,6 +1,6 @@
 """Chargement des marchés et des prix mensuels dans la base (idempotent).
 
-Exécution : ``python -m taches.charger_donnees`` (depuis plateforme/api).
+Exécution : ``python -m taches.charger_donnees`` (depuis plateforme/).
 """
 import math
 from datetime import datetime, timezone

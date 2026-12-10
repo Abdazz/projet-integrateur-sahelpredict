@@ -71,3 +71,21 @@ def test_cereale_inconnue_leve_valueerror():
 def test_alias_ouagadougo():
     lignes = importer_archives.lignes_naive(_naive(marche="Ouagadougo (Sankaryare)"), IDS)
     assert lignes[0]["market_id"] == 139 and lignes[0]["cereale"] == "mil"
+
+
+def test_charge_le_change_seulement_si_le_prix_change(bd):
+    charger_donnees.charger(bd)
+    ordre = (Prix.market_id, Prix.cereale, Prix.mois)
+    cible = bd.query(Prix).filter(Prix.prix.is_not(None)).order_by(*ordre).first()
+    cle = (cible.market_id, cible.cereale, cible.mois)
+    avant = {(p.market_id, p.cereale, p.mois): p.charge_le for p in bd.query(Prix)}
+    prix_source = cible.prix
+    cible.prix = prix_source + 100  # la base diverge de la source : le rechargement la corrige
+    bd.commit()
+    bd.expire_all()
+    charger_donnees.charger(bd)
+    bd.expire_all()
+    change = [(p.market_id, p.cereale, p.mois) for p in bd.query(Prix)
+              if p.charge_le != avant[(p.market_id, p.cereale, p.mois)]]
+    assert change == [cle]
+    assert bd.get(Prix, cle).prix == prix_source
