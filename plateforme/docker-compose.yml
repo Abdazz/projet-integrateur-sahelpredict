@@ -1,0 +1,27 @@
+# Services locaux de la plateforme SahelPredict (démonstration locale seulement).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sahelpredict
+      POSTGRES_PASSWORD: sahelpredict
+      POSTGRES_DB: sahelpredict
+    ports:
+      - "5434:5432"
+    volumes:
+      - sahelpredict_pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sahelpredict -d sahelpredict"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  sahelpredict_pgdata:
