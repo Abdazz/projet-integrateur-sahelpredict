@@ -1,0 +1,402 @@
+{
+  "lot_final": {
+    "lecture": "10/12/2026 19:29",
+    "dernier_mois_publie": "2026-10",
+    "h3": {
+      "cas": 112,
+      "mois_cible": [
+        "2026-10"
+      ],
+      "mois_origine": [
+        "2026-07"
+      ],
+      "mae": {
+        "prevision": 43.22,
+        "modele_seul": 43.98,
+        "naive_corrigee": 42.81,
+        "naive": 39.17
+      },
+      "ic95_mae_marches": {
+        "prevision": [
+          37.01,
+          49.24
+        ],
+        "naive_corrigee": [
+          36.53,
+          49.54
+        ],
+        "naive": [
+          32.73,
+          45.69
+        ]
+      },
+      "gain_sur_naive_corrigee": {
+        "gain": -0.42,
+        "ic95": [
+          -1.55,
+          0.63
+        ],
+        "part_tirages_positifs": 0.239
+      },
+      "gain_sur_naive": {
+        "gain": -4.05,
+        "ic95": [
+          -5.73,
+          -2.38
+        ],
+        "part_tirages_positifs": 0.0
+      },
+      "biais": -40.07,
+      "variation_reelle_moyenne_pct": 17.5,
+      "mape_pct": 17.5,
+      "couverture_intervalle_80": 0.446,
+      "largeur_intervalle_80": 71.4,
+      "par_cereale": {
+        "mais": {
+          "mae": 34.62,
+          "reference": 35.63,
+          "cas": 37
+        },
+        "mil": {
+          "mae": 55.22,
+          "reference": 53.45,
+          "cas": 38
+        },
+        "sorgho": {
+          "mae": 39.51,
+          "reference": 39.06,
+          "cas": 37
+        }
+      },
+      "alertes": {
+        "hausses_reelles_plus_20pct": 44,
+        "alertes_emises": 0,
+        "vrais_positifs": 0
+      }
+    },
+    "h4": {
+      "cas": 119,
+      "mois_cible": [
+        "2026-10"
+      ],
+      "mois_origine": [
+        "2026-06"
+      ],
+      "mae": {
+        "prevision": 41.71,
+        "modele_seul": 43.42,
+        "naive_corrigee": 40.55,
+        "naive": 38.65
+      },
+      "ic95_mae_marches": {
+        "prevision": [
+          36.24,
+          47.14
+        ],
+        "naive_corrigee": [
+          34.57,
+          46.48
+        ],
+        "naive": [
+          32.67,
+          44.47
+        ]
+      },
+      "gain_sur_naive_corrigee": {
+        "gain": -1.16,
+        "ic95": [
+          -2.21,
+          -0.07
+        ],
+        "part_tirages_positifs": 0.019
+      },
+      "gain_sur_naive": {
+        "gain": -3.06,
+        "ic95": [
+          -4.47,
+          -1.81
+        ],
+        "part_tirages_positifs": 0.0
+      },
+      "biais": -37.22,
+      "variation_reelle_moyenne_pct": 17.5,
+      "mape_pct": 17.1,
+      "couverture_intervalle_80": 0.546,
+      "largeur_intervalle_80": 82.3,
+      "par_cereale": {
+        "mais": {
+          "mae": 34.22,
+          "reference": 33.27,
+          "cas": 39
+        },
+        "mil": {
+          "mae": 54.92,
+          "reference": 52.91,
+          "cas": 40
+        },
+        "sorgho": {
+          "mae": 35.8,
+          "reference": 35.28,
+          "cas": 40
+        }
+      },
+      "alertes": {
+        "hausses_reelles_plus_20pct": 51,
+        "alertes_emises": 0,
+        "vrais_positifs": 0
+      }
+    }
+  },
+  "audits": {
+    "pli": "2024-2025",
+    "cas_apprentissage": 10599,
+    "cas_evalues": 1363,
+    "mae_reference_pli": 28.23,
+    "importance_permutation": {
+      "ecart_national": {
+        "nom": "écart à la moyenne nationale",
+        "hausse_mae": 1.096,
+        "ecart_type": 0.098
+      },
+      "r3": {
+        "nom": "variation sur 3 mois",
+        "hausse_mae": 0.917,
+        "ecart_type": 0.072
+      },
+      "ref_saison": {
+        "nom": "correction saisonnière",
+        "hausse_mae": 0.823,
+        "ecart_type": 0.05
+      },
+      "rel_mais": {
+        "nom": "prix relatif du maïs",
+        "hausse_mae": 0.703,
+        "ecart_type": 0.055
+      },
+      "mois_sin": {
+        "nom": "mois cible (sinus)",
+        "hausse_mae": 0.691,
+        "ecart_type": 0.068
+      },
+      "mois_cos": {
+        "nom": "mois cible (cosinus)",
+        "hausse_mae": 0.537,
+        "ecart_type": 0.037
+      },
+      "saison_an_passe": {
+        "nom": "même fenêtre l'an passé",
+        "hausse_mae": 0.396,
+        "ecart_type": 0.041
+      },
+      "r6": {
+        "nom": "variation sur 6 mois",
+        "hausse_mae": 0.345,
+        "ecart_type": 0.059
+      },
+      "var_voisins_3": {
+        "nom": "variation des voisins sur 3 mois",
+        "hausse_mae": 0.31,
+        "ecart_type": 0.143
+      },
+      "r1": {
+        "nom": "variation sur 1 mois",
+        "hausse_mae": 0.264,
+        "ecart_type": 0.037
+      },
+      "r12": {
+        "nom": "variation sur 12 mois",
+        "hausse_mae": 0.26,
+        "ecart_type": 0.043
+      },
+      "region": {
+        "nom": "région",
+        "hausse_mae": 0.134,
+        "ecart_type": 0.052
+      },
+      "rel_mil": {
+        "nom": "prix relatif du mil",
+        "hausse_mae": 0.118,
+        "ecart_type": 0.059
+      },
+      "rel_sorgho": {
+        "nom": "prix relatif du sorgho",
+        "hausse_mae": 0.117,
+        "ecart_type": 0.028
+      },
+      "ecart_voisins": {
+        "nom": "écart aux 3 marchés voisins",
+        "hausse_mae": 0.079,
+        "ecart_type": 0.019
+      },
+      "cereale": {
+        "nom": "céréale",
+        "hausse_mae": 0.014,
+        "ecart_type": 0.013
+      },
+      "var_region_3": {
+        "nom": "variation régionale sur 3 mois",
+        "hausse_mae": -0.048,
+        "ecart_type": 0.043
+      },
+      "ecart_region": {
+        "nom": "écart à la moyenne régionale",
+        "hausse_mae": -0.134,
+        "ecart_type": 0.022
+      }
+    },
+    "robustesse": {
+      "dernier_prix_x0.9": {
+        "variation_moyenne_prevision_pct": -8.11,
+        "variation_prevision_p10_p90_pct": [
+          -10.0,
+          -6.06
+        ],
+        "mae_avec_erreur": 26.37,
+        "mae_sans_erreur": 28.23
+      },
+      "dernier_prix_x1.1": {
+        "variation_moyenne_prevision_pct": 7.98,
+        "variation_prevision_p10_p90_pct": [
+          5.68,
+          9.99
+        ],
+        "mae_avec_erreur": 43.37,
+        "mae_sans_erreur": 28.23
+      }
+    },
+    "cout": {
+      "apprentissage_pli_s": 1.93,
+      "apprentissage_complet_h3_s": 4.25,
+      "prevision_ms_pour_1000": 19.2,
+      "taille_Mo": {
+        "modele_h3.joblib": 0.59,
+        "modele_h4.joblib": 0.59
+      },
+      "puissance_hypothese_W": 45,
+      "energie_apprentissage_complet_mWh": 53.1,
+      "energie_validation_7_plis_mWh": 168.6
+    }
+  },
+  "a1_regions": {
+    "Nord": {
+      "cas": 94,
+      "mae": 27.0,
+      "ic95": [
+        22.1,
+        32.2
+      ],
+      "reference": 28.5,
+      "biais": 11.9
+    },
+    "Centre-Sud": {
+      "cas": 108,
+      "mae": 23.5,
+      "ic95": [
+        19.8,
+        27.5
+      ],
+      "reference": 25.3,
+      "biais": 8.7
+    },
+    "Est": {
+      "cas": 100,
+      "mae": 22.8,
+      "ic95": [
+        19.5,
+        26.5
+      ],
+      "reference": 24.0,
+      "biais": 17.1
+    },
+    "Centre": {
+      "cas": 72,
+      "mae": 22.5,
+      "ic95": [
+        18.8,
+        26.4
+      ],
+      "reference": 22.9,
+      "biais": 15.3
+    },
+    "Plateau-Central": {
+      "cas": 69,
+      "mae": 22.3,
+      "ic95": [
+        18.9,
+        26.2
+      ],
+      "reference": 23.1,
+      "biais": 14.8
+    },
+    "Centre-Nord": {
+      "cas": 72,
+      "mae": 22.2,
+      "ic95": [
+        18.5,
+        26.1
+      ],
+      "reference": 21.7,
+      "biais": 6.9
+    },
+    "Sud-Ouest": {
+      "cas": 180,
+      "mae": 22.1,
+      "ic95": [
+        19.2,
+        25.2
+      ],
+      "reference": 23.8,
+      "biais": 11.8
+    },
+    "Boucle Du Mouhoun": {
+      "cas": 213,
+      "mae": 20.9,
+      "ic95": [
+        18.5,
+        23.7
+      ],
+      "reference": 22.1,
+      "biais": 8.3
+    },
+    "Cascades": {
+      "cas": 72,
+      "mae": 20.7,
+      "ic95": [
+        16.9,
+        24.9
+      ],
+      "reference": 21.0,
+      "biais": 15.1
+    },
+    "Hauts-Bassins": {
+      "cas": 143,
+      "mae": 20.7,
+      "ic95": [
+        17.7,
+        24.2
+      ],
+      "reference": 22.3,
+      "biais": 5.6
+    },
+    "Centre-Est": {
+      "cas": 108,
+      "mae": 19.9,
+      "ic95": [
+        16.7,
+        23.6
+      ],
+      "reference": 22.8,
+      "biais": 8.1
+    },
+    "Centre-Ouest": {
+      "cas": 172,
+      "mae": 18.9,
+      "ic95": [
+        16.5,
+        21.5
+      ],
+      "reference": 19.7,
+      "biais": 13.5
+    }
+  }
+}
