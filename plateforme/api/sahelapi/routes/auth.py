@@ -38,11 +38,25 @@ def _effacer_cookie(reponse: Response) -> None:
     )
 
 
+def _courriel_journalisable(courriel: str) -> str:
+    """Courriel à conserver dans le journal : seulement s'il en a la forme (un seul « @ », sans
+    espace, 254 caractères au plus) ; sinon le champ a pu recevoir un mot de passe saisi par erreur."""
+    if courriel.count("@") == 1 and not any(c.isspace() for c in courriel) and len(courriel) <= 254:
+        return courriel
+    return "(invalide)"
+
+
 def _echec_connexion(bd: Session, compte: Compte | None, courriel: str, motif: str, ip: str) -> None:
-    """Journalise et valide un échec de connexion (jamais le mot de passe saisi)."""
+    """Journalise et valide un échec de connexion (jamais le mot de passe saisi).
+
+    Choix d'équipe (fail-closed) : l'entrée est validée avant la réponse d'erreur ; pas de point de
+    sauvegarde. Si l'insertion au journal échoue, la requête échoue (500) plutôt que de laisser
+    passer un événement sans trace. Il en va de même pour la connexion réussie, dont l'entrée est
+    validée atomiquement avec la session ouverte.
+    """
     audit.journaliser(
         bd, "connexion_echouee", acteur_id=compte.id if compte else None,
-        details={"courriel": courriel, "motif": motif}, ip=ip,
+        details={"courriel": _courriel_journalisable(courriel), "motif": motif}, ip=ip,
     )
     bd.commit()
 
@@ -75,6 +89,7 @@ def connexion(
         _echec_connexion(bd, compte, courriel, "inactif", ip)
         raise HTTPException(403, "Ce compte n'est pas actif.")
 
+    # Fail-closed : si cette insertion échoue, la connexion échoue (pas de session sans trace).
     audit.journaliser(bd, "connexion_reussie", acteur_id=compte.id, details={}, ip=ip)
     jeton = securite.ouvrir_session(bd, compte)  # valide la transaction, entrée de journal comprise
     _poser_cookie(reponse, jeton)

@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from sahelapi import audit, db
+from sahelapi import audit, securite
 from sahelapi.modeles import ACTIONS_JOURNAL, Compte, EntreeJournal
 from taches import purger
 
@@ -91,16 +91,13 @@ def test_demande_acces_journalisee_une_fois(client, bd, ip_client):
 
 
 def test_deconnexion_partout_et_reinitialisation_journalisees(client, bd):
-    from sahelapi import securite
-    from datetime import timedelta as td
-
     compte = creer_compte_actif(bd, "ana@ong.org")
     connecter(client, "ana@ong.org")
     assert client.post("/api/v1/auth/deconnexion-partout").status_code == 204
     (e,) = entrees(bd, "deconnexion_partout")
     assert e.acteur_id == compte.id
 
-    jeton = securite.creer_jeton_reinitialisation(bd, compte.id, td(hours=1))
+    jeton = securite.creer_jeton_reinitialisation(bd, compte.id, timedelta(hours=1))
     bd.commit()
     r = client.post("/api/v1/auth/reinitialiser", json={"jeton": jeton, "mot_de_passe": "nouveau-mot-de-passe-9"})
     assert r.status_code == 204
@@ -178,21 +175,36 @@ def test_journal_refuse_les_filtres_invalides(client, bd):
     assert client.get("/api/v1/admin/journal?page=0").status_code == 422
 
 
-def test_routes_admin_reservees(client, bd):
-    # Le schéma OpenAPI recense toutes les routes, y compris celles des routeurs inclus (tâches suivantes).
-    routes = [
-        (m.upper(), chemin_) for chemin_, ops in client.app.openapi()["paths"].items()
-        if chemin_.startswith("/api/v1/admin") for m in ops
-        if m.upper() in ("GET", "POST", "PUT", "PATCH", "DELETE")
-    ]
-    assert ("GET", "/api/v1/admin/journal") in routes
+def _routes_reelles(routes):
+    """Énumère récursivement les routes effectives (descend dans les routeurs inclus)."""
+    for r in routes:
+        if hasattr(r, "effective_candidates"):
+            yield from _routes_reelles(r.effective_candidates())
+        else:
+            yield r
 
-    def chemin(p):
-        import re
-        return re.sub(r"\{[^}]+\}", "1", p)
+
+def test_routes_admin_reservees(client, bd):
+    import re
+
+    reelles = {
+        (m, r.path) for r in _routes_reelles(client.app.routes) if r.path.startswith("/api/v1/admin")
+        for m in r.methods if m in ("GET", "POST", "PUT", "PATCH", "DELETE")
+    }
+    schema = {
+        (m.upper(), p) for p, ops in client.app.openapi()["paths"].items()
+        if p.startswith("/api/v1/admin") for m in ops if m.upper() in ("GET", "POST", "PUT", "PATCH", "DELETE")
+    }
+    # Une route masquée du schéma (include_in_schema=False) ferait échouer cette égalité.
+    assert reelles == schema
+    # Plancher seulement : les tâches suivantes ajoutent des routes admin ; ne pas figer la liste ici,
+    # ce test doit rester générique pour les couvrir automatiquement.
+    assert len(reelles) >= 1
+    routes = sorted(reelles)
 
     def appeler(m, p):
-        return client.request(m, chemin(p), json={} if m in ("POST", "PUT", "PATCH", "DELETE") else None)
+        corps = {} if m in ("POST", "PUT", "PATCH", "DELETE") else None
+        return client.request(m, re.sub(r"\{[^}]+\}", "1", p), json=corps)
 
     for m, p in routes:
         assert appeler(m, p).status_code == 401, (m, p)
@@ -200,3 +212,28 @@ def test_routes_admin_reservees(client, bd):
     assert connecter(client, "simple@ong.org").status_code == 200
     for m, p in routes:
         assert appeler(m, p).status_code == 403, (m, p)
+
+
+def test_courriel_invalide_jamais_journalise(client, bd):
+    """Un mot de passe saisi dans le champ courriel n'est conservé nulle part dans le journal."""
+    for saisie in ("Mot-de-passe-solide-123", "mon mot de passe@ici", "a@b@c.org"):
+        client.post("/api/v1/auth/connexion", json={"courriel": saisie, "mot_de_passe": "x" * 12})
+    es = entrees(bd, "connexion_echouee")
+    assert [e.details for e in es] == [{"courriel": "(invalide)", "motif": "identifiants"}] * 3
+    tout = json.dumps([[e.details, e.cible, e.ip] for e in bd.query(EntreeJournal)])
+    assert "Mot-de-passe-solide-123" not in tout and "mon mot de passe" not in tout
+
+
+def test_journal_bornes_de_jours_et_dates(client, bd):
+    _admin(client, bd)
+    bd.query(EntreeJournal).delete()
+    for h, cible in [((1, 0, 0, 0), "debut"), ((1, 23, 59, 59), "fin"), ((2, 0, 0, 0), "suivant"),
+                     ((30, 23, 59, 59), "veille")]:
+        bd.add(EntreeJournal(action="compte_valide", cible=cible,
+                             le=datetime(2026, 11 if h[0] == 30 else 12, h[0], *h[1:], tzinfo=UTC)))
+    bd.commit()
+    jour = client.get("/api/v1/admin/journal?du=2026-12-01&au=2026-12-01").json()
+    assert sorted(e["cible"] for e in jour["elements"]) == ["debut", "fin"]
+    inverse = client.get("/api/v1/admin/journal?du=2026-12-02&au=2026-12-01")
+    assert inverse.status_code == 200 and inverse.json()["total"] == 0 and inverse.json()["elements"] == []
+    assert client.get("/api/v1/admin/journal?au=01-12-2026").status_code == 422

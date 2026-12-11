@@ -1206,7 +1206,7 @@
   "paths": {
     "/api/v1/admin/journal": {
       "get": {
-        "description": "Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).",
+        "description": "Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).\n\n``acteur`` cherche (sans casse) dans le nom ou le courriel des comptes existants : les entrées\nd'un compte supprimé et les entrées système (acteur nul) ne peuvent pas y correspondre.",
         "operationId": "journal_api_v1_admin_journal_get",
         "parameters": [
           {

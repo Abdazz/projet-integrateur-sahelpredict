@@ -38,7 +38,11 @@ def journal(
     page: Annotated[int, Query(ge=1)] = 1,
     bd: Session = Depends(session),
 ) -> PageJournal:
-    """Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC)."""
+    """Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).
+
+    ``acteur`` cherche (sans casse) dans le nom ou le courriel des comptes existants : les entrées
+    d'un compte supprimé et les entrées système (acteur nul) ne peuvent pas y correspondre.
+    """
     requete = select(EntreeJournal)
     if action:
         requete = requete.where(EntreeJournal.action == action)

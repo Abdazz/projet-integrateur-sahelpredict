@@ -29,7 +29,12 @@ def journaliser(
     bd: Session, action: str, *, acteur_id: int | None = None, cible: str | None = None,
     details: dict | None = None, ip: str | None = None,
 ) -> None:
-    """Ajoute une entrée au journal SANS valider la transaction (l'appelant valide)."""
+    """Ajoute une entrée au journal SANS valider la transaction (l'appelant valide).
+
+    Politique fail-closed (décision d'équipe) : l'entrée est validée dans la même transaction que
+    l'événement qu'elle décrit, sans point de sauvegarde ; si l'insertion échoue, l'opération
+    échoue aussi plutôt que de se produire sans trace.
+    """
     if action not in ACTIONS:
         raise ValueError(f"Action de journal inconnue : {action!r}")
     details = details or {}
