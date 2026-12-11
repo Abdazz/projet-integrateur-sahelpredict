@@ -121,3 +121,34 @@ def courriels_recus(destinataire: str, attendus: int = 1, delai: float = 5.0) ->
         if len(trouves) >= attendus or time.monotonic() > fin:
             return trouves
         time.sleep(0.1)
+
+
+# --- Aides pour les routes de réunion ---
+
+def lire_csv_archive_j7(mois_origine: str):
+    """Lit l'archive du modèle (351 lignes) et garde les lignes d'un mois d'origine."""
+    import pandas as pd
+
+    from sahelapi.config import reglages
+
+    chemin = reglages().racine_depot / "reports/previsions_prospectives/previsions_j7_h3_2026-11_a_2027-01.csv"
+    df = pd.read_csv(chemin)
+    return df[df["mois_origine"] == mois_origine].reset_index(drop=True)
+
+
+@pytest.fixture
+def base_archives(bd):
+    """Base chargée (prix, marchés) puis importée des archives de prévisions."""
+    from taches import charger_donnees, importer_archives
+
+    charger_donnees.charger(bd)
+    importer_archives.importer(bd)
+    return bd
+
+
+@pytest.fixture
+def client_connecte(client, bd):
+    """Client dont la session est ouverte pour un compte actif de rôle utilisateur."""
+    creer_compte_actif(bd, "analyste@example.org")
+    assert connecter(client, "analyste@example.org").status_code == 200
+    return client

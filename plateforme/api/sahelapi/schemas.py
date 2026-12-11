@@ -67,3 +67,85 @@ class ProfilEntree(BaseModel):
 class ChangementMotDePasseEntree(BaseModel):
     actuel: str = Field(max_length=1024)
     nouveau: MotDePasse
+
+
+# --- Réunions et prévisions affichées ---
+
+MoisReunion = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+
+class Qualite(BaseModel):
+    figees_24m: int
+    manquants_24m: int
+    suspects_24m: int
+
+
+class LignePrevision(BaseModel):
+    market_id: int
+    marche: str
+    region: str
+    cereale: str
+    mois_origine: str
+    mois_cible: str
+    horizon: int
+    dernier_prix: float | None
+    prevision: float | None
+    borne_basse: float | None
+    borne_haute: float | None
+    variation_pct: float | None
+    alerte: bool
+    reference: float | None
+    libelle_reference: str
+    motif_absence: str | None
+    qualite: Qualite
+    selectionnee: bool
+
+
+class EtatSortie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    etat: str
+    grandeur: str
+    message: str
+    sous_surveillance: bool
+    erreur_modele_3m: float | None
+    erreur_reference_3m: float | None
+    mois_de_suivi: int
+
+
+class VariationMoyenne(BaseModel):
+    mil: float | None
+    sorgho: float | None
+    mais: float | None
+
+
+class Chiffres(BaseModel):
+    alertes: int
+    marches_suivis: int
+    variation_moyenne_pct: VariationMoyenne
+
+
+class ReunionDisponible(BaseModel):
+    mois_reunion: str
+    mois_cible: str
+    mois_origine: str
+    horizon: int
+
+
+class Reunion(BaseModel):
+    mois_reunion: str
+    mois_cible: str
+    mois_origine: str | None
+    dernier_mois_publie: str | None
+    horizon: int
+    etat: EtatSortie
+    chiffres: Chiffres
+    lignes: list[LignePrevision]
+
+
+class SyntheseRegion(BaseModel):
+    region: str
+    cereale: str
+    alertes: int
+    variation_moyenne_pct: float | None
+    marches_en_alerte: list[str]
