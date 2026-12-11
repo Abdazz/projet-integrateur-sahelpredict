@@ -35,6 +35,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 03/12/2026 | A. A. ZOROM | J7 : modèles livrés, fiche du modèle, API, tableau de bord protégé, 13 tests, Dockerfile (image construite et testée), surveillance, script de la vidéo | src/entrainer.py, src/predire.py, src/api.py, app/interface.py, tests/, docs/ |
 | 10/12/2026 | A. A. ZOROM | Exception à la règle de relecture : pull request n° 15 (J6, J7 et corrections des retours J2 à J5) fusionnée sans relecture, à la demande de A. A. ZOROM ; relecture a posteriori demandée aux deux autres membres | Pull request n° 15 |
 | 10/12/2026 | A. A. ZOROM | Rapport final et support de soutenance : lot final (cibles d'octobre 2026) lu une seule fois à 19 h 29 par src/bilan_final.py avec le modèle livré v1.0 (MAE 43,22 contre 42,81 pour la naïve corrigée : résultat négatif déclaré) ; audits d'importance par permutation, de robustesse et de coût sur le pli 2024-2025 (MAE de contrôle 28,23, identique au J6) | src/bilan_final.py, reports/bilan_final/, reports/Rapport_Final_SahelPredict.pdf |
+| 11/12/2026 | A. A. ZOROM | Pull request n° 16 de H. MAHAMAT (fiche du modèle, contrôle sur le lot final) relue et fusionnée par A. A. ZOROM ; exception à la règle de relecture : pull request du rapport final fusionnée sans relecture par un autre membre, à la demande de A. A. ZOROM, après l'envoi du dernier jalon ; étiquette v1.1 | Pull requests n° 16 et n° 17 |
 
 ## Rétrospectives (samedi, 10 minutes)
 
