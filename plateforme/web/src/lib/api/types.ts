@@ -4,6 +4,290 @@
  */
 
 export interface paths {
+    "/api/v1/admin/apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apercu
+         * @description Demandes en attente, dernière publication, brouillon, travail en cours et état du bandeau.
+         */
+        get: operations["apercu_api_v1_admin_apercu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Comptes */
+        get: operations["lister_comptes_api_v1_admin_comptes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer */
+        delete: operations["supprimer_api_v1_admin_comptes__compte_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/desactiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desactiver */
+        post: operations["desactiver_api_v1_admin_comptes__compte_id__desactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/reactiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactiver */
+        post: operations["reactiver_api_v1_admin_comptes__compte_id__reactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/refuser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuser */
+        post: operations["refuser_api_v1_admin_comptes__compte_id__refuser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changer Role */
+        patch: operations["changer_role_api_v1_admin_comptes__compte_id__role_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/valider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["valider_api_v1_admin_comptes__compte_id__valider_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal
+         * @description Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).
+         *
+         *     ``acteur`` cherche (sans casse) dans le nom ou le courriel des comptes existants : les entrées
+         *     d'un compte supprimé et les entrées système (acteur nul) ne peuvent pas y correspondre.
+         */
+        get: operations["journal_api_v1_admin_journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Publications */
+        get: operations["lister_publications_api_v1_admin_publications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/publications/preparations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lancer Preparation */
+        post: operations["lancer_preparation_api_v1_admin_publications_preparations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/publications/{publication_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail Publication */
+        get: operations["detail_publication_api_v1_admin_publications__publication_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/publications/{publication_id}/abandonner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abandonner */
+        post: operations["abandonner_api_v1_admin_publications__publication_id__abandonner_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/publications/{publication_id}/publier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publier */
+        post: operations["publier_api_v1_admin_publications__publication_id__publier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/surveillance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Surveillance Modele
+         * @description Cinq indicateurs (suivi à 3 mois et dernier rapport de qualité) et état courant du bandeau.
+         */
+        get: operations["surveillance_modele_api_v1_admin_surveillance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/travaux/{travail_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Travail */
+        get: operations["lire_travail_api_v1_admin_travaux__travail_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/connexion": {
         parameters: {
             query?: never;
@@ -217,8 +501,8 @@ export interface paths {
          * Previsions Passees
          * @description Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.
          *
-         *     Même règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du
-         *     mois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
+         *     Même règle que le bandeau : l'arrivée est la première arrivée du mois entier
+         *     (``confiance.arrivees_des_mois`` : plus ancien chargement de ses prix, révisions comprises) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
          *     mois cible : l'archivée d'abord, la plus anciennement publiée.
          */
         get: operations["previsions_passees_api_v1_marches__market_id__previsions_passees_get"];
@@ -464,10 +748,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suivi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivi
+         * @description Erreurs du modèle et de la référence, couverture de l'intervalle et alertes, par mois cible depuis novembre 2026.
+         */
+        get: operations["suivi_api_v1_suivi_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionJournal */
+        ActionJournal: {
+            /** Libelle */
+            libelle: string;
+            /** Valeur */
+            valeur: string;
+        };
+        /** AlertesSuivi */
+        AlertesSuivi: {
+            /** Fausses */
+            fausses: number;
+            /** Justes */
+            justes: number;
+            /** Manquees */
+            manquees: number;
+        };
+        /** ApercuSortie */
+        ApercuSortie: {
+            bandeau: components["schemas"]["EtatSortie"] | null;
+            brouillon: components["schemas"]["PublicationAdmin"] | null;
+            /** Demandes En Attente */
+            demandes_en_attente: number;
+            derniere_publication: components["schemas"]["PublicationAdmin"] | null;
+            /** Mois Reunion */
+            mois_reunion: string;
+            /** Suppressions Demandees */
+            suppressions_demandees: number;
+            travail_en_cours: components["schemas"]["TravailSortie"] | null;
+        };
+        /** Body_lancer_preparation_api_v1_admin_publications_preparations_post */
+        Body_lancer_preparation_api_v1_admin_publications_preparations_post: {
+            /**
+             * Fichier
+             * @description Fichier des prix du PAM (CSV, 50 Mo au plus) ; sans fichier : téléchargement depuis HDX.
+             */
+            fichier?: string | null;
+        };
+        /** CerealeSuivie */
+        CerealeSuivie: {
+            alertes: components["schemas"]["AlertesSuivi"];
+            /** Avantage */
+            avantage: number | null;
+            /** Cas */
+            cas: number;
+            /** Cas Bornes */
+            cas_bornes: number;
+            /** Cereale */
+            cereale: string;
+            /** Cereale Libelle */
+            cereale_libelle: string;
+            /** Couverture Pct */
+            couverture_pct: number | null;
+            /** Mae Modele */
+            mae_modele: number | null;
+            /** Mae Reference */
+            mae_reference: number | null;
+        };
         /** ChangementMotDePasseEntree */
         ChangementMotDePasseEntree: {
             /** Actuel */
@@ -482,6 +843,42 @@ export interface components {
             /** Marches Suivis */
             marches_suivis: number;
             variation_moyenne_pct: components["schemas"]["VariationMoyenne"];
+        };
+        /** CompteAdmin */
+        CompteAdmin: {
+            /** Courriel */
+            courriel: string;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Fonction */
+            fonction: string;
+            /** Id */
+            id: number;
+            /** Motif */
+            motif: string;
+            /** Motif Refus */
+            motif_refus: string | null;
+            /** Nom */
+            nom: string;
+            /** Organisation */
+            organisation: string;
+            /** Refuse Le */
+            refuse_le: string | null;
+            /** Role */
+            role: string;
+            /** Role Libelle */
+            readonly role_libelle: string;
+            /** Statut */
+            statut: string;
+            /** Statut Libelle */
+            readonly statut_libelle: string;
+            /** Suppression Demandee Le */
+            suppression_demandee_le: string | null;
+            /** Valide Le */
+            valide_le: string | null;
         };
         /** CompteSortie */
         CompteSortie: {
@@ -498,12 +895,44 @@ export interface components {
             /** Theme */
             theme: string;
         };
+        /** CompteursComptes */
+        CompteursComptes: {
+            /** Actif */
+            actif: number;
+            /** Desactive */
+            desactive: number;
+            /** En Attente */
+            en_attente: number;
+            /** Refuse */
+            refuse: number;
+            /** Suppression Demandee */
+            suppression_demandee: number;
+        };
         /** ConnexionEntree */
         ConnexionEntree: {
             /** Courriel */
             courriel: string;
             /** Mot De Passe */
             mot_de_passe: string;
+        };
+        /** ControleSortie */
+        ControleSortie: {
+            /** Code */
+            code: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            }[];
+            /** Libelle */
+            libelle: string;
+            /** Message */
+            message: string;
+            /** Niveau */
+            niveau: string;
+            /** Niveau Libelle */
+            readonly niveau_libelle: string;
+            /** Valeur */
+            valeur?: number | null;
         };
         /** DemandeAccesEntree */
         DemandeAccesEntree: {
@@ -517,6 +946,49 @@ export interface components {
             nom: string;
             /** Organisation */
             organisation: string;
+        };
+        /** EntreeJournalSortie */
+        EntreeJournalSortie: {
+            /** Acteur Id */
+            acteur_id: number | null;
+            /** Acteur Libelle */
+            acteur_libelle: string;
+            /** Action */
+            action: string;
+            /** Action Libelle */
+            action_libelle: string;
+            /** Cible */
+            cible: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Ip */
+            ip: string | null;
+            /**
+             * Le
+             * Format: date-time
+             */
+            le: string;
+        };
+        /** EtapeSortie */
+        EtapeSortie: {
+            /** Code */
+            code: string;
+            /** Debut */
+            debut: string | null;
+            /** Fin */
+            fin: string | null;
+            /** Libelle */
+            readonly libelle: string;
+            /** Message */
+            message: string | null;
+            /** Statut */
+            statut: string;
+            /** Statut Libelle */
+            readonly statut_libelle: string;
         };
         /** EtatSortie */
         EtatSortie: {
@@ -572,6 +1044,30 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IndicateurSortie */
+        IndicateurSortie: {
+            /** Action */
+            action: string;
+            /** Calcul */
+            calcul: string;
+            /** Code */
+            code: string;
+            /** Nom */
+            nom: string;
+            /** Seuil */
+            seuil: string;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "ok" | "alerte" | "indisponible";
+            /** Statut Libelle */
+            statut_libelle: string;
+            /** Valeur */
+            valeur: number | null;
+            /** Valeur Texte */
+            valeur_texte: string;
         };
         /** LignePrevision */
         LignePrevision: {
@@ -635,6 +1131,54 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * MesuresSuivi
+         * @description Mesures d'un ensemble de prévisions suivies (erreurs en FCFA/kg ; avantage < 0 : le modèle fait mieux).
+         */
+        MesuresSuivi: {
+            alertes: components["schemas"]["AlertesSuivi"];
+            /** Avantage */
+            avantage: number | null;
+            /** Cas */
+            cas: number;
+            /** Cas Bornes */
+            cas_bornes: number;
+            /** Couverture Pct */
+            couverture_pct: number | null;
+            /** Mae Modele */
+            mae_modele: number | null;
+            /** Mae Reference */
+            mae_reference: number | null;
+        };
+        /** MoisSuiviSortie */
+        MoisSuiviSortie: {
+            alertes: components["schemas"]["AlertesSuivi"];
+            /** Avantage */
+            avantage: number | null;
+            /** Cas */
+            cas: number;
+            /** Cas Bornes */
+            cas_bornes: number;
+            /** Couverture Pct */
+            couverture_pct: number | null;
+            /** Mae Modele */
+            mae_modele: number | null;
+            /** Mae Reference */
+            mae_reference: number | null;
+            /** Mois Cible */
+            mois_cible: string;
+            /** Mois Origine */
+            mois_origine: string;
+            /** Prix Revises */
+            prix_revises: number;
+            /** Publication Id */
+            publication_id: number;
+            /**
+             * Publiee Le
+             * Format: date-time
+             */
+            publiee_le: string;
+        };
         /** NombreSelection */
         NombreSelection: {
             /** Mois Reunion */
@@ -646,6 +1190,31 @@ export interface components {
         OubliEntree: {
             /** Courriel */
             courriel: string;
+        };
+        /** PageComptes */
+        PageComptes: {
+            compteurs: components["schemas"]["CompteursComptes"];
+            /** Elements */
+            elements: components["schemas"]["CompteAdmin"][];
+            /** Page */
+            page: number;
+            /** Par Page */
+            par_page: number;
+            /** Total */
+            total: number;
+        };
+        /** PageJournal */
+        PageJournal: {
+            /** Actions */
+            actions: components["schemas"]["ActionJournal"][];
+            /** Elements */
+            elements: components["schemas"]["EntreeJournalSortie"][];
+            /** Page */
+            page: number;
+            /** Par Page */
+            par_page: number;
+            /** Total */
+            total: number;
         };
         /** PointSerie */
         PointSerie: {
@@ -688,6 +1257,72 @@ export interface components {
             /** Theme */
             theme?: ("systeme" | "clair" | "sombre") | null;
         };
+        /** PublicationAdmin */
+        PublicationAdmin: {
+            /** Abandonnee Le */
+            abandonnee_le: string | null;
+            /** Auteur Libelle */
+            auteur_libelle: string;
+            /** Commit */
+            commit: string | null;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Empreinte Donnees */
+            empreinte_donnees: string | null;
+            /** Empreinte Modele */
+            empreinte_modele: string | null;
+            /** Id */
+            id: number;
+            /** Methode */
+            methode: string;
+            /** Methode Libelle */
+            readonly methode_libelle: string;
+            /** Mois Origine */
+            mois_origine: string;
+            /** Publiee Le */
+            publiee_le: string | null;
+            /** Publiee Par Libelle */
+            publiee_par_libelle: string | null;
+            /** Source */
+            source: string;
+            /** Source Libelle */
+            readonly source_libelle: string;
+            /** Statut */
+            statut: string;
+            /** Statut Libelle */
+            readonly statut_libelle: string;
+            /** Travail Id */
+            travail_id: number | null;
+            /** Version Modele */
+            version_modele: string | null;
+        };
+        /** PublicationDetail */
+        PublicationDetail: {
+            /** Acquittement Requis */
+            acquittement_requis: boolean;
+            /** Apercu H3 */
+            apercu_h3: components["schemas"]["LignePrevision"][];
+            /** Apercu H4 */
+            apercu_h4: components["schemas"]["LignePrevision"][];
+            /** Motif Non Publiable */
+            motif_non_publiable: string | null;
+            /** Publiable */
+            publiable: boolean;
+            publication: components["schemas"]["PublicationAdmin"];
+            rapport: components["schemas"]["RapportQualite"] | null;
+            travail: components["schemas"]["TravailSortie"] | null;
+        };
+        /** PublierEntree */
+        PublierEntree: {
+            /**
+             * Acquittement
+             * @default false
+             */
+            acquittement: boolean;
+        };
         /** Qualite */
         Qualite: {
             /** Figees 24M */
@@ -696,6 +1331,40 @@ export interface components {
             manquants_24m: number;
             /** Suspects 24M */
             suspects_24m: number;
+        };
+        /** RapportQualite */
+        RapportQualite: {
+            /** Controles */
+            controles: components["schemas"]["ControleSortie"][];
+            /** Niveau */
+            niveau: string;
+            /** Niveau Libelle */
+            readonly niveau_libelle: string;
+        };
+        /** RefusEntree */
+        RefusEntree: {
+            /** Motif */
+            motif: string;
+        };
+        /** RegionSuivie */
+        RegionSuivie: {
+            alertes: components["schemas"]["AlertesSuivi"];
+            /** Avantage */
+            avantage: number | null;
+            /** Cas */
+            cas: number;
+            /** Cas Bornes */
+            cas_bornes: number;
+            /** Couverture Pct */
+            couverture_pct: number | null;
+            /** Mae Modele */
+            mae_modele: number | null;
+            /** Mae Reference */
+            mae_reference: number | null;
+            /** Region */
+            region: string;
+            /** Region Libelle */
+            region_libelle: string;
         };
         /** ReinitialisationEntree */
         ReinitialisationEntree: {
@@ -732,6 +1401,14 @@ export interface components {
             /** Mois Reunion */
             mois_reunion: string;
         };
+        /** RoleEntree */
+        RoleEntree: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "utilisateur" | "administrateur";
+        };
         /** SelectionEntree */
         SelectionEntree: {
             /**
@@ -758,6 +1435,37 @@ export interface components {
             /** Region */
             region: string;
         };
+        /** SuiviSortie */
+        SuiviSortie: {
+            cumul: components["schemas"]["MesuresSuivi"] | null;
+            /** Debut Suivi */
+            debut_suivi: string;
+            /** Horizon */
+            horizon: number;
+            /** Lien Lot Final */
+            lien_lot_final: string;
+            /** Message Lot Final */
+            message_lot_final: string;
+            /** Message Vide */
+            message_vide: string | null;
+            /** Mois */
+            mois: components["schemas"]["MoisSuiviSortie"][];
+            /** Par Cereale */
+            par_cereale: components["schemas"]["CerealeSuivie"][];
+            /** Par Region */
+            par_region: components["schemas"]["RegionSuivie"][];
+        };
+        /** SurveillanceSortie */
+        SurveillanceSortie: {
+            bandeau: components["schemas"]["EtatSortie"] | null;
+            /** Indicateurs */
+            indicateurs: components["schemas"]["IndicateurSortie"][];
+            /** Mois Reunion */
+            mois_reunion: string;
+            rapport: components["schemas"]["RapportQualite"] | null;
+            /** Rapport Publication Id */
+            rapport_publication_id: number | null;
+        };
         /** SyntheseRegion */
         SyntheseRegion: {
             /** Alertes */
@@ -772,6 +1480,34 @@ export interface components {
             readonly region_libelle: string;
             /** Variation Moyenne Pct */
             variation_moyenne_pct: number | null;
+        };
+        /** TravailSortie */
+        TravailSortie: {
+            /** Cree Par Libelle */
+            cree_par_libelle: string;
+            /**
+             * Debut
+             * Format: date-time
+             */
+            debut: string;
+            /** Etapes */
+            etapes: components["schemas"]["EtapeSortie"][];
+            /** Fin */
+            fin: string | null;
+            /** Id */
+            id: number;
+            /** Interrompu */
+            interrompu: boolean;
+            /** Publication Id */
+            publication_id: number | null;
+            /** Source */
+            source: string;
+            /** Source Libelle */
+            readonly source_libelle: string;
+            /** Statut */
+            statut: string;
+            /** Statut Libelle */
+            readonly statut_libelle: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -823,6 +1559,488 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apercu_api_v1_admin_apercu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuSortie"];
+                };
+            };
+        };
+    };
+    lister_comptes_api_v1_admin_comptes_get: {
+        parameters: {
+            query?: {
+                statut?: string | null;
+                recherche?: string | null;
+                suppression_demandee?: boolean | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageComptes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_api_v1_admin_comptes__compte_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desactiver_api_v1_admin_comptes__compte_id__desactiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactiver_api_v1_admin_comptes__compte_id__reactiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refuser_api_v1_admin_comptes__compte_id__refuser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefusEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changer_role_api_v1_admin_comptes__compte_id__role_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    valider_api_v1_admin_comptes__compte_id__valider_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_api_v1_admin_journal_get: {
+        parameters: {
+            query?: {
+                action?: ("connexion_reussie" | "connexion_echouee" | "deconnexion_partout" | "demande_acces" | "compte_valide" | "compte_refuse" | "compte_desactive" | "compte_reactive" | "role_change" | "compte_supprime" | "mot_de_passe_reinitialise" | "preparation_lancee" | "publication_publiee" | "publication_abandonnee") | null;
+                du?: string | null;
+                au?: string | null;
+                acteur?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageJournal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_publications_api_v1_admin_publications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationAdmin"][];
+                };
+            };
+        };
+    };
+    lancer_preparation_api_v1_admin_publications_preparations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_lancer_preparation_api_v1_admin_publications_preparations_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravailSortie"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_publication_api_v1_admin_publications__publication_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abandonner_api_v1_admin_publications__publication_id__abandonner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publier_api_v1_admin_publications__publication_id__publier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublierEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    surveillance_modele_api_v1_admin_surveillance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveillanceSortie"];
+                };
+            };
+        };
+    };
+    lire_travail_api_v1_admin_travaux__travail_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                travail_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravailSortie"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     connexion_api_v1_auth_connexion_post: {
         parameters: {
             query?: never;
@@ -1536,6 +2754,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suivi_api_v1_suivi_get: {
+        parameters: {
+            query?: {
+                horizon?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuiviSortie"];
+                };
             };
             /** @description Validation Error */
             422: {

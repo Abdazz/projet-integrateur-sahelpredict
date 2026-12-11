@@ -19,6 +19,9 @@ const LIENS = [
   { href: "/methode", libelle: "Méthode" },
 ] as const;
 
+/** Entrée réservée aux administrateurs, après « Méthode » ; sans `?reunion=` (l'administration n'en dépend pas). */
+const LIEN_ADMIN = { href: "/admin", libelle: "Administration" } as const;
+
 function actif(chemin: string, href: string): boolean {
   return href === "/" ? chemin === "/" : chemin === href || chemin.startsWith(`${href}/`);
 }
@@ -27,14 +30,18 @@ function actif(chemin: string, href: string): boolean {
  * En-tête de l'application : logo, navigation, choix de la réunion, thème, compte.
  * Sous 768 px, tout est replié dans un menu. Les liens conservent `?reunion=` quand il désigne
  * un mois qui existe. Entre 768 et 1024 px, la navigation passe sur une seconde ligne.
+ * « Administration » n'apparaît que pour un administrateur (`estAdministrateur`, rôle lu par la coquille) ;
+ * la garde réelle reste côté serveur (404 pour tout autre compte).
  */
 export function EnTete({
   options,
   parDefaut,
   nom,
   indisponible = false,
+  estAdministrateur,
 }: {
   indisponible?: boolean;
+  estAdministrateur: boolean;
   options: OptionReunion[];
   parDefaut: string | null;
   nom: string;
@@ -65,10 +72,14 @@ export function EnTete({
   const reunionPortee = reunionValide(demande) && mois.includes(demande) ? demande : null;
   const lien = (href: string) => avecReunion(href, reunionPortee);
 
-  const liens = LIENS.map(({ href, libelle }) => {
-    const courant = actif(chemin, href);
-    return { href, libelle, courant };
-  });
+  const liens = [
+    ...LIENS.map(({ href, libelle }) => ({ href: lien(href), libelle, courant: actif(chemin, href) })),
+    ...(estAdministrateur ? [{ href: LIEN_ADMIN.href, libelle: LIEN_ADMIN.libelle, courant: actif(chemin, LIEN_ADMIN.href) }] : []),
+  ];
+
+  // Avec l'entrée « Administration », la ligne unique des écrans larges (xl) est resserrée : liens et
+  // sélecteur un peu plus étroits, pour que la navigation ne repousse pas les commandes sur une seconde ligne.
+  const serre = estAdministrateur;
 
   return (
     <header className="border-b border-bordure bg-fond">
@@ -90,9 +101,11 @@ export function EnTete({
             {liens.map(({ href, libelle, courant }) => (
               <li key={href}>
                 <Link
-                  href={lien(href)}
+                  href={href}
                   aria-current={courant ? "page" : undefined}
                   className={`relative inline-flex h-10 items-center rounded-md px-3 text-sm hover:bg-surface ${
+                    serre ? "xl:px-2 xl:after:inset-x-2" : ""
+                  } ${
                     courant
                       ? "font-bold text-marque after:absolute after:inset-x-3 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-ocre"
                       : "text-texte"
@@ -106,7 +119,8 @@ export function EnTete({
         </nav>
 
         <div className="hidden items-center gap-3 md:ml-auto md:flex xl:ml-0">
-          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className="w-52 2xl:w-64" etiquetteReduite />
+          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className={serre ? "w-52 xl:w-48" : "w-52 2xl:w-64"}
+            etiquetteReduite />
           <BoutonTheme />
           <MenuCompte nom={nom} />
         </div>
@@ -134,7 +148,7 @@ export function EnTete({
               {liens.map(({ href, libelle, courant }) => (
                 <li key={href}>
                   <Link
-                    href={lien(href)}
+                    href={href}
                     aria-current={courant ? "page" : undefined}
                     className={`flex h-12 items-center border-l-4 px-3 text-base ${
                       courant ? "border-ocre font-bold text-marque" : "border-transparent text-texte"

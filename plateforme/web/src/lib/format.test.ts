@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatMois, formatNombre, formatPct } from "./format";
+import { formatDateHeure, formatMois, formatNombre, formatPct } from "./format";
 
 const NBSP = " ";
 const FINE = " ";
@@ -38,5 +38,15 @@ describe("formatMois", () => {
   });
   test("refuse un format invalide", () => {
     expect(() => formatMois("2026-13" as never)).toThrow();
+  });
+});
+
+describe("formatDateHeure", () => {
+  test("date en toutes lettres et heure de Ouagadougou (UTC), « 14 h 05 » avec espaces insécables", () => {
+    expect(formatDateHeure("2026-12-11T14:05:09.123456Z")).toBe(`11 décembre 2026 à 14${NBSP}h${NBSP}05`);
+    expect(formatDateHeure("2026-01-02T08:00:00+00:00")).toBe(`2 janvier 2026 à 8${NBSP}h${NBSP}00`);
+  });
+  test("un instant donné avec un décalage est ramené à l'heure de Ouagadougou", () => {
+    expect(formatDateHeure("2026-12-11T01:30:00+02:00")).toBe(`10 décembre 2026 à 23${NBSP}h${NBSP}30`);
   });
 });

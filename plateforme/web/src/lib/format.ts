@@ -43,3 +43,16 @@ export function formatMois(m: `${number}-${number}` | string): string {
   }
   return `${MOIS[Number(correspondance[2]) - 1]} ${correspondance[1]}`;
 }
+
+/**
+ * Instant ISO 8601 de l'API en « 11 décembre 2026 à 14 h 05 », à l'heure de Ouagadougou (UTC toute
+ * l'année) : espaces insécables autour du « h ».
+ */
+export function formatDateHeure(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    throw new Error(`Date invalide\u00a0: «\u00a0${iso}\u00a0»`);
+  }
+  const minutes = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()} à ${d.getUTCHours()}${ESPACE_INSECABLE}h${ESPACE_INSECABLE}${minutes}`;
+}
