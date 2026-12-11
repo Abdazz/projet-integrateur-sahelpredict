@@ -93,6 +93,12 @@ services:
       SAHELPREDICT_PASSERELLE: ${SAHELPREDICT_RESEAU}.1
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    # /data et /config (déclarés VOLUME par l'image) en mémoire : Caddy n'obtient aucun certificat (auto_https
+    # off, TLS terminé par Apache) et n'a pas d'API d'administration (admin off), il n'y a donc rien à garder.
+    # Des volumes anonymes s'accumuleraient à chaque recréation et resteraient après un retour arrière.
+    tmpfs:
+      - /data:size=8m,mode=0700
+      - /config:size=8m,mode=0700
     ports:
       # Boucle locale seulement : Apache est le seul point d'entrée public.
       - "127.0.0.1:${SAHELPREDICT_PORT:?SAHELPREDICT_PORT manquante (port local de Caddy)}:3000"

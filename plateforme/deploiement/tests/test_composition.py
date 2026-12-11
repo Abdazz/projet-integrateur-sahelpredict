@@ -139,6 +139,16 @@ def test_caddy_attend_le_site_sain(config):
     assert config["services"]["caddy"]["depends_on"]["web"]["condition"] == "service_healthy"
 
 
+def test_caddy_sans_volume_anonyme(config):
+    """/data et /config de Caddy en mémoire (aucun certificat, aucune API d'administration) : aucun volume
+    anonyme ne s'accumule à chaque recréation ni ne survit à un retour arrière."""
+    caddy = config["services"]["caddy"]
+    assert sorted(t.split(":")[0] for t in caddy["tmpfs"]) == ["/config", "/data"]
+    assert [v["type"] for v in caddy["volumes"]] == ["bind"]
+    texte = CADDYFILE.read_text()
+    assert "auto_https off" in texte and "admin off" in texte
+
+
 def test_caddyfile_valide():
     res = subprocess.run(
         ["docker", "run", "--rm", "-e", "SAHELPREDICT_PASSERELLE=172.30.42.1",
