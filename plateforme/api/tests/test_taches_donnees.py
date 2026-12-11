@@ -92,3 +92,40 @@ def test_rechargement_ne_modifie_aucun_prix_existant(bd):
               if p.charge_le != avant[(p.market_id, p.cereale, p.mois)]]
     assert change == []
     assert bd.get(Prix, cle).prix == prix_source + 100
+
+
+def _supprimer_mois(bd, mois):
+    bd.query(Prix).filter(Prix.mois == mois).delete()
+    bd.commit()
+
+
+def test_rechargement_sans_publication_du_lot2_insere_tout(bd):
+    """Sans publication préparée (liée à un travail), le rechargement complète la base (amorçage)."""
+    charger_donnees.charger(bd)
+    n = bd.query(Prix).filter_by(mois="2026-10").count()
+    _supprimer_mois(bd, "2026-10")
+    bd.add(Publication(statut="publiee", source="calcul", methode="modele", mois_origine="2026-09"))
+    bd.commit()  # publication sans travail (amorçage par taches.publier) : aucune restriction
+    charger_donnees.charger(bd)
+    assert bd.query(Prix).filter_by(mois="2026-10").count() == n
+
+
+def test_rechargement_apres_publication_du_lot2_ignore_les_mois_non_publies(bd):
+    """Dès qu'une publication préparée (liée à un travail) est publiée, le rechargement de data/processed
+    n'insère aucun mois postérieur au dernier mois publié : ces prix n'arrivent que par « Publier »."""
+    from sahelapi.modeles import Travail
+
+    charger_donnees.charger(bd)
+    total = bd.query(Prix).count()
+    n = bd.query(Prix).filter_by(mois="2026-10").count()
+    _supprimer_mois(bd, "2026-10")
+    pub = Publication(statut="publiee", source="calcul", methode="modele", mois_origine="2026-09")
+    bd.add(pub)
+    bd.flush()
+    bd.add(Travail(type="preparation_publication", statut="termine", source="fichier", etapes=[],
+                   publication_id=pub.id))
+    bd.commit()
+    r = charger_donnees.charger(bd)
+    assert bd.query(Prix).filter_by(mois="2026-10").count() == 0
+    assert bd.query(Prix).count() == total - n
+    assert r["prix"] == total - n  # lignes traitées : les mois non publiés sont écartés

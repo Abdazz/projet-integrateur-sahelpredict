@@ -4,7 +4,9 @@ Le rechargement de ``data/processed`` (``charger``, appelé aussi par ``taches.i
 insertion seule : il n'ajoute que les clés absentes et n'écrase jamais un prix existant (aucune révision
 enregistrée). Sinon, après une publication du lot 2 qui a chargé des prix plus récents ou révisés,
 il les « réviserait » à l'envers. Seule la publication contrôlée (``fusionner_prix``, au clic « Publier »)
-modifie un prix déjà chargé.
+modifie un prix déjà chargé. Dès qu'une publication préparée (liée à un travail) a été publiée, le
+rechargement ignore en outre les mois postérieurs au dernier mois publié : un mois nouveau n'entre en
+base que par « Publier ».
 
 Exécution : ``python -m taches.charger_donnees`` (depuis plateforme/).
 """
@@ -13,13 +15,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from sahelapi import db
 from sahelapi.config import reglages
-from sahelapi.modeles import Marche, Prix, RevisionPrix
+from sahelapi.modeles import Marche, Prix, Publication, RevisionPrix, Travail
 
 TAILLE_LOT = 2000
 
@@ -131,9 +133,29 @@ def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusio
     return fusion
 
 
+def _limite_publiee(bd: Session) -> str | None:
+    """Dernier mois publié si une publication préparée (liée à un travail) a été publiée, sinon ``None``.
+
+    Après la première publication mensuelle, les prix d'un mois nouveau n'entrent en base que par
+    « Publier » (relecture et contrôles) : le rechargement de data/processed ne doit pas les devancer.
+    """
+    preparee = bd.scalar(
+        select(func.count()).select_from(Publication).join(Travail, Travail.publication_id == Publication.id)
+        .where(Publication.visible())
+    )
+    if not preparee:
+        return None
+    return bd.scalar(select(func.max(Prix.mois)).where(Prix.prix.is_not(None)))
+
+
 def _charger_prix(bd: Session) -> int:
-    """Insertion seule : les clés (marché, céréale, mois) déjà en base sont laissées telles quelles."""
-    df = pd.read_csv(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
+    """Insertion seule : les clés (marché, céréale, mois) déjà en base sont laissées telles quelles. Dès
+    qu'une publication préparée a été publiée, les mois postérieurs au dernier mois publié sont ignorés.
+    Renvoie le nombre de lignes traitées."""
+    df = pd.read_csv(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv", dtype={"mois": str})
+    limite = _limite_publiee(bd)
+    if limite is not None:
+        df = df[df["mois"] <= limite]
     maintenant = datetime.now(timezone.utc)
     lignes = [
         {"market_id": int(r.market_id), "cereale": r.cereale, "mois": r.mois, "prix_brut": _val(r.prix_brut),
@@ -144,7 +166,7 @@ def _charger_prix(bd: Session) -> int:
     for i in range(0, len(lignes), TAILLE_LOT):
         bd.execute(insert(Prix).on_conflict_do_nothing(index_elements=["market_id", "cereale", "mois"]),
                    lignes[i:i + TAILLE_LOT])
-    return len(df)
+    return len(lignes)
 
 
 def charger(bd: Session) -> dict[str, int]:
