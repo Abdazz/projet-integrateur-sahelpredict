@@ -48,3 +48,15 @@ CONTROLES = {
     "revisions": "Prix révisés",
     "selection_actuelle": "Critères de sélection",
 }
+
+# Étapes d'une préparation de publication (taches/preparer_publication.py), dans l'ordre.
+ETAPES = {
+    "telechargement": "Télécharger les données du PAM",
+    "nettoyage": "Nettoyer",
+    "controles": "Contrôler la qualité",
+    "calcul": "Calculer les prévisions",
+    "relecture": "Relecture par l'administrateur",
+    "publication": "Publication",
+}
+STATUTS_ETAPE = {"a_faire": "À faire", "en_cours": "En cours", "ok": "Terminée", "echec": "Échec",
+                 "ignoree": "Ignorée"}
