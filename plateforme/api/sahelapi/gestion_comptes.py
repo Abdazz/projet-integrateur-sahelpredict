@@ -20,7 +20,7 @@ from .audit import journaliser
 from .config import reglages
 from .confiance import NBSP
 from .modeles import Compte, EntreeJournal, Tentative
-from .schemas import courriel_plausible
+from .schemas import controler_motif_refus, courriel_plausible
 from .securite import (
     creer_jeton_reinitialisation, fermer_sessions, hacher, normaliser_courriel,
     supprimer_jetons_inutilises,
@@ -28,7 +28,6 @@ from .securite import (
 
 LONGUEUR_MIN_MDP = 12
 DUREE_LIEN_ACCES = timedelta(hours=72)
-LONGUEUR_MAX_MOTIF = 500
 ROLES = ("utilisateur", "administrateur")
 ORIGINE_CLI = {"origine": "ligne_de_commande"}
 
@@ -179,12 +178,14 @@ def valider(bd: Session, compte: Compte, acteur_id: int | None = None, ip: str |
 def refuser(
     bd: Session, compte: Compte, motif: str = "", acteur_id: int | None = None, ip: str | None = None,
 ) -> Compte:
-    """Refuse une demande d'accès en attente, conserve le motif et en informe l'intéressé."""
+    """Refuse une demande d'accès en attente, conserve le motif (retours à la ligne permis) et en
+    informe l'intéressé. Le motif est facultatif en ligne de commande, obligatoire par l'API."""
     motif = (motif or "").strip()
-    if len(motif) > LONGUEUR_MAX_MOTIF:
-        raise ErreurCompte(f"Le motif ne doit pas dépasser {LONGUEUR_MAX_MOTIF} caractères.")
-    if any(ord(c) < 32 or ord(c) == 127 for c in motif):
-        raise ErreurCompte("Le motif ne doit contenir aucun caractère de contrôle.")
+    if motif:
+        try:
+            motif = controler_motif_refus(motif)
+        except ValueError as e:
+            raise ErreurCompte(str(e)) from None
     compte = _verrouiller(bd, compte, acteur_id)
     _exiger_statut(compte, "en_attente", "en attente")
     compte.statut = "refuse"

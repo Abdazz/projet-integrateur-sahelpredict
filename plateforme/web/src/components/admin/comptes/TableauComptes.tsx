@@ -194,7 +194,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
                       {c.suppression_demandee_le ? <BadgeNiveau niveau="attention" libelle="Suppression demandée" /> : null}
                     </div>
                     {c.motif_refus ? (
-                      <p className="mt-1.5 text-sm leading-6 break-words">
+                      <p className="mt-1.5 text-sm leading-6 break-words whitespace-pre-line">
                         <span className="text-texte-doux">Motif du refus{NBSP}: </span>
                         {c.motif_refus}
                       </p>

@@ -1849,9 +1849,9 @@
       "RefusEntree": {
         "properties": {
           "motif": {
+            "description": "Motif du refus, 500 caractères au plus, retours à la ligne permis.",
             "maxLength": 500,
             "minLength": 1,
-            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
             "title": "Motif",
             "type": "string"
           }

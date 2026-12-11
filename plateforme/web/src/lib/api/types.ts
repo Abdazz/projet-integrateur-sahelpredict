@@ -1343,7 +1343,10 @@ export interface components {
         };
         /** RefusEntree */
         RefusEntree: {
-            /** Motif */
+            /**
+             * Motif
+             * @description Motif du refus, 500 caractères au plus, retours à la ligne permis.
+             */
             motif: string;
         };
         /** RegionSuivie */

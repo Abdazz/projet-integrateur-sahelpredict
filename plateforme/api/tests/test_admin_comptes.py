@@ -77,7 +77,17 @@ def test_refuser_avec_motif(client, bd):
     assert client.post(f"{URL}/{cible.id}/refuser", json={}).status_code == 422
     assert client.post(f"{URL}/{cible.id}/refuser", json={"motif": "  "}).status_code == 422
     assert client.post(f"{URL}/{cible.id}/refuser", json={"motif": "x" * 501}).status_code == 422
-    assert client.post(f"{URL}/{cible.id}/refuser", json={"motif": "a\nb"}).status_code == 422
+    for motif in ("a\tb", "a\x00b", "a\x7fb"):
+        r = client.post(f"{URL}/{cible.id}/refuser", json={"motif": motif})
+        assert r.status_code == 422
+        assert r.json()["detail"][0]["msg"] == (
+            "Le motif ne doit contenir aucun caractère de contrôle (hors retours à la ligne)."
+        )
+    r = client.post(f"{URL}/{cible.id}/refuser", json={"motif": "x" * 501})
+    assert r.json()["detail"][0]["msg"] == "Le motif ne doit pas dépasser 500 caractères."
+    assert client.post(f"{URL}/{cible.id}/refuser", json={"motif": " "}).json()["detail"][0]["msg"] == (
+        "Indiquez le motif du refus."
+    )
     vider_mailpit()
     r = client.post(f"{URL}/{cible.id}/refuser", json={"motif": "Organisation inconnue"})
     assert r.status_code == 200 and r.json()["statut"] == "refuse"
@@ -86,6 +96,26 @@ def test_refuser_avec_motif(client, bd):
     assert f"Motif{NBSP}: Organisation inconnue" in texte
     e = entrees(bd, "compte_refuse")
     assert len(e) == 1 and e[0].acteur_id == admin.id
+
+
+def test_refuser_motif_sur_plusieurs_lignes(client, bd):
+    _admin(client, bd)
+    cible = creer_compte_actif(bd, "ana@ong.org", statut="en_attente")
+    vider_mailpit()
+    motif = "Organisation inconnue.\r\nMerci de joindre une lettre de mission."
+    r = client.post(f"{URL}/{cible.id}/refuser", json={"motif": motif})
+    assert r.status_code == 200 and r.json()["motif_refus"] == motif
+    texte = courriels_recus("ana@ong.org")[0]["Text"]
+    assert f"Motif{NBSP}: Organisation inconnue." in texte
+    assert "Merci de joindre une lettre de mission." in texte
+
+
+def test_service_refuser_accepte_les_retours_a_la_ligne(bd):
+    cible = creer_compte_actif(bd, "ana@ong.org", statut="en_attente")
+    assert gestion_comptes.refuser(bd, cible, "Ligne 1\nLigne 2").motif_refus == "Ligne 1\nLigne 2"
+    autre = creer_compte_actif(bd, "bob@ong.org", statut="en_attente")
+    with pytest.raises(gestion_comptes.ErreurCompte, match="caractère de contrôle"):
+        gestion_comptes.refuser(bd, autre, "a\tb")
 
 
 def test_desactiver_ferme_les_sessions_et_reactiver(client, bd):

@@ -75,6 +75,13 @@ describe("DialogueRefus", () => {
     expect(onEnvoyer).toHaveBeenCalledWith("Organisation inconnue");
   });
 
+  test("envoie tel quel un motif sur deux lignes", async () => {
+    const onEnvoyer = monter();
+    await userEvent.type(screen.getByLabelText(/Motif du refus/), "Organisation inconnue.{Enter}Joindre une lettre de mission.");
+    await userEvent.click(screen.getByRole("button", { name: "Refuser la demande" }));
+    expect(onEnvoyer).toHaveBeenCalledWith("Organisation inconnue.\nJoindre une lettre de mission.");
+  });
+
   test("compteur visible et limite de 500 caractères", async () => {
     monter();
     expect(screen.getByText(/0\s*\/\s*500/)).toBeInTheDocument();
@@ -215,6 +222,25 @@ describe("TableauComptes", () => {
       body: { motif: "Organisation non reconnue" },
     });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  test("refuser : un motif sur deux lignes part tel quel dans le POST", async () => {
+    post.mockResolvedValue({ response: { ok: true, status: 200 }, data: compte({ statut: "refuse", statut_libelle: "Refusé" }) });
+    render(<TableauComptes comptes={[compte({ statut: "en_attente", statut_libelle: "En attente" })]} moiCourriel="a@b.c" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Refuser/ }));
+    const boite = await screen.findByRole("dialog");
+    await userEvent.type(within(boite).getByLabelText(/Motif du refus/), "Ligne un{Enter}Ligne deux");
+    await userEvent.click(within(boite).getByRole("button", { name: "Refuser la demande" }));
+    expect(post).toHaveBeenCalledWith("/api/v1/admin/comptes/{compte_id}/refuser", {
+      params: { path: { compte_id: 7 } },
+      body: { motif: "Ligne un\nLigne deux" },
+    });
+  });
+
+  test("motif du refus sur plusieurs lignes : retours à la ligne conservés à l'affichage", () => {
+    render(<TableauComptes comptes={[compte({ statut: "refuse", statut_libelle: "Refusé", motif_refus: "Ligne un\nLigne deux" })]} moiCourriel="a@b.c" />);
+    const motif = screen.getByText(/Ligne un/);
+    expect(motif).toHaveClass("whitespace-pre-line");
   });
 
   test("supprimer : confirmation, DELETE, annonce de la suppression", async () => {

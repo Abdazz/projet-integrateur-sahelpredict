@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field, field_validator
+from pydantic_core import PydanticCustomError
 
 from . import libelles
 
@@ -251,13 +252,37 @@ class PageJournal(BaseModel):
     actions: list[ActionJournal]
 
 
-TexteMotifRefus = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500, pattern=r"^[^\x00-\x1f\x7f]*$")
-]
+LONGUEUR_MAX_MOTIF_REFUS = 500
+
+
+def controler_motif_refus(motif: str) -> str:
+    """Motif de refus débarrassé de ses espaces de bord ; ``ValueError`` (message français) s'il est
+    vide, trop long ou s'il contient un caractère de contrôle autre qu'un retour à la ligne (\\n, \\r) :
+    le motif est saisi dans une zone de texte et envoyé dans un courriel en texte brut."""
+    motif = (motif or "").strip()
+    if not motif:
+        raise ValueError("Indiquez le motif du refus.")
+    if len(motif) > LONGUEUR_MAX_MOTIF_REFUS:
+        raise ValueError(f"Le motif ne doit pas dépasser {LONGUEUR_MAX_MOTIF_REFUS} caractères.")
+    if any((ord(c) < 32 and c not in "\n\r") or ord(c) == 127 for c in motif):
+        raise ValueError("Le motif ne doit contenir aucun caractère de contrôle (hors retours à la ligne).")
+    return motif
 
 
 class RefusEntree(BaseModel):
-    motif: TexteMotifRefus
+    motif: str = Field(
+        json_schema_extra={"minLength": 1, "maxLength": LONGUEUR_MAX_MOTIF_REFUS},
+        description="Motif du refus, 500 caractères au plus, retours à la ligne permis.",
+    )
+
+    @field_validator("motif")
+    @classmethod
+    def _motif(cls, v: str) -> str:
+        try:
+            return controler_motif_refus(v)
+        except ValueError as e:
+            # Message français tel quel (sans le préfixe « Value error, » de Pydantic).
+            raise PydanticCustomError("motif_invalide", str(e)) from None
 
 
 class RoleEntree(BaseModel):
