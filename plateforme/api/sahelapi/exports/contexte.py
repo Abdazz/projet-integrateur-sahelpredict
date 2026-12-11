@@ -66,9 +66,11 @@ def nombre_fr(x: float | None, decimales: int = 0) -> str:
 
 def variation_fr(x: float | None) -> str:
     """Variation en pourcentage avec signe explicite, espace insécable avant « % » ; comme ``formatPct`` du
-    site, aucun signe quand la valeur arrondie à une décimale est nulle."""
+    site, aucun signe quand la valeur arrondie à une décimale est nulle. Valeur non finie : « n. d. »."""
     if x is None:
         return ""
+    if not math.isfinite(x):
+        return NON_DISPONIBLE  # ni signe ni « % » autour d'une valeur non disponible
     texte = nombre_fr(abs(x), 1)
     signe = "" if texte == "0,0" else ("+" if x > 0 else "-")
     return f"{signe}{texte}\u00a0%"

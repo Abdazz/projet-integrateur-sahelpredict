@@ -35,6 +35,11 @@ class AdresseWebLocale(Exception):
     """Serveur SMTP non local, mais adresse web locale : les liens du courriel seraient inutilisables."""
 
 
+class IdentifiantsSansChiffrement(Exception):
+    """Identifiants SMTP configurés sans chiffrement (``smtp_securite == "aucune"``) : ils passeraient en
+    clair. Refusé dans tous les environnements, avant toute connexion."""
+
+
 def _contexte_tls() -> ssl.SSLContext:
     """Contexte TLS du client : autorités du système, nom d'hôte vérifié (remplacé dans les tests)."""
     return ssl.create_default_context()
@@ -54,13 +59,16 @@ def controler_adresses() -> None:
 def envoyer(destinataire: str, sujet: str, texte: str, entetes: dict[str, str] | None = None) -> None:
     """Envoie un courriel texte ; lève une exception en cas d'échec ou de refus.
 
-    ``CourrielsDesactives`` sans serveur configuré, puis ``AdresseWebLocale`` (``controler_adresses``), tous
-    deux avant toute connexion. ``entetes`` : en-têtes supplémentaires (par exemple ``List-Unsubscribe``).
+    ``CourrielsDesactives`` sans serveur configuré, puis ``AdresseWebLocale`` (``controler_adresses``), puis
+    ``IdentifiantsSansChiffrement`` (utilisateur SMTP fourni sans STARTTLS ni TLS, quel que soit
+    l'environnement), tous avant toute connexion : un mot de passe SMTP ne passe jamais en clair. ``entetes`` : en-têtes supplémentaires (par exemple ``List-Unsubscribe``).
     """
     r = reglages()
     if not r.courriels_actifs:
         raise CourrielsDesactives("Aucun serveur SMTP configuré.")
     controler_adresses()
+    if r.smtp_utilisateur is not None and r.smtp_securite not in ("starttls", "tls"):
+        raise IdentifiantsSansChiffrement("Identifiants SMTP sans STARTTLS ni TLS.")
     message = EmailMessage()
     message["From"] = r.courriel_expediteur
     message["To"] = destinataire

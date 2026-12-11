@@ -7,6 +7,7 @@ validation ne contiennent pas les entrées, qui peuvent porter un mot de passe).
 Courriels : ``SAHELPREDICT_SMTP_HOTE`` vide (ou absent en production) les désactive (``courriels_actifs``
 faux) ; en développement, son absence garde le serveur local ``localhost:1025`` en clair (Mailpit).
 """
+import ipaddress
 from email.utils import parseaddr
 from functools import lru_cache
 from pathlib import Path
@@ -24,12 +25,29 @@ IDENTIFIANTS_DEVELOPPEMENT = ":sahelpredict@"
 
 
 def hote_web_local(adresse: str) -> bool:
-    """Vrai si l'hôte de ``adresse`` (analysée, pas cherchée comme sous-chaîne) est la machine locale."""
+    """Vrai si l'hôte de ``adresse`` (analysée, pas cherchée comme sous-chaîne) est la machine locale, ou si
+    l'adresse est inexploitable (mal formée ou sans hôte) : dans le doute, l'adresse est refusée.
+
+    Locaux : ``localhost`` et ses sous-domaines (point final ignoré), toute adresse IP de bouclage
+    (``127.0.0.0/8``, ``::1``, y compris ``::ffff:127.0.0.1``) et les adresses non spécifiées (``0.0.0.0``,
+    ``::``).
+    """
     try:
         hote = urlsplit(adresse.strip()).hostname
     except ValueError:
-        return False
-    return hote in HOTES_WEB_LOCAUX
+        return True
+    if not hote:
+        return True
+    hote = hote.rstrip(".")
+    if hote in HOTES_WEB_LOCAUX or hote.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(hote)
+    except ValueError:
+        return False  # nom de domaine
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_unspecified
 
 
 def domaine_courriel(adresse: str) -> str:

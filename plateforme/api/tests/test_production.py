@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sahelapi import courriel, gestion_comptes, notifications, publications
 from sahelapi.confiance import NBSP
 from sahelapi.config import Reglages
-from sahelapi.exports.contexte import nombre_fr
+from sahelapi.exports.contexte import nombre_fr, variation_fr
 from sahelapi.modeles import EntreeJournal, Notification
 from sahelapi.notifications import BilanEnvoi
 from taches import envoyer_notifications, essai_courriel
@@ -142,6 +142,8 @@ def test_reglages_production_valides(regler):
     ({"url_web": "https://127.0.0.1:3000"}, "SAHELPREDICT_URL_WEB"),
     ({"origine_web": "http://sahelpredict.golden-technologies.com"}, "SAHELPREDICT_ORIGINE_WEB"),
     ({"origine_web": "https://localhost"}, "SAHELPREDICT_ORIGINE_WEB"),
+    ({"origine_web": "https://0.0.0.0"}, "SAHELPREDICT_ORIGINE_WEB"),
+    ({"url_web": "https://localhost."}, "SAHELPREDICT_URL_WEB"),
     ({"database_url": "postgresql+psycopg://sahelpredict:sahelpredict@db:5432/sahelpredict"},
      "SAHELPREDICT_DATABASE_URL"),
     ({**SMTP_COMPLET, "smtp_port": 25}, "SAHELPREDICT_SMTP_PORT"),
@@ -212,6 +214,26 @@ def test_starttls_jamais_en_clair(regler, certificat_local, confiance_locale):
         with pytest.raises(smtplib.SMTPNotSupportedError):
             courriel.envoyer("ana@ong.org", "Sujet", "Texte")
     assert serveur.messages == []
+
+
+@pytest.mark.parametrize("securite", [None, "aucune"])
+def test_identifiants_jamais_en_clair(regler, certificat_local, securite):
+    """Utilisateur SMTP sans chiffrement (déduit d'un port autre que 465 et 587, ou explicite), hors
+    production : refus avant toute connexion, le mot de passe ne part jamais."""
+    certificat, cle = certificat_local
+    with FauxSMTP("clair", certificat, cle, utilisateur="u", mot_de_passe="p") as serveur:
+        reglage = {"smtp_securite": securite} if securite else {}
+        regler(smtp_hote="localhost", smtp_port=serveur.port, smtp_utilisateur="u", smtp_mot_de_passe="p",
+               **reglage)
+        with pytest.raises(courriel.IdentifiantsSansChiffrement):
+            courriel.envoyer("ana@ong.org", "Sujet", "Texte")
+        assert courriel.envoyer_sans_erreur("ana@ong.org", "Sujet", "Texte") is False
+    assert serveur.messages == [] and serveur.connexions == []
+
+
+def test_contexte_tls_verifie_le_certificat_et_le_nom():
+    contexte = courriel._contexte_tls()
+    assert contexte.check_hostname is True and contexte.verify_mode == ssl.CERT_REQUIRED
 
 
 @pytest.mark.parametrize("mode", ["tls", "starttls"])
@@ -344,7 +366,12 @@ def test_garde_fou_sur_chaque_courriel(request, bd, regler, sans_reseau, caplog,
         assert marqueur not in caplog.text
 
 
-@pytest.mark.parametrize("adresse", ["http://127.0.0.1:3000/", "http://LOCALHOST:3000", "http://[::1]:3000"])
+@pytest.mark.parametrize("adresse", [
+    "http://127.0.0.1:3000/", "http://LOCALHOST:3000", "http://[::1]:3000",
+    # Correctifs, tour 1 : point final, bouclage hors 127.0.0.1, adresse non spécifiée, adresse mal formée.
+    "http://localhost.:3000", "http://app.localhost:3000", "http://127.0.0.2:3000", "http://0.0.0.0:3000",
+    "http://[::]:3000", "http://[::ffff:127.0.0.1]:3000", "http://[::1", "pas-une-adresse",
+])
 def test_garde_fou_adresses_locales(regler, adresse):
     regler(smtp_hote="smtp.exemple.org", url_web=adresse, origine_web=ADRESSE)
     with pytest.raises(courriel.AdresseWebLocale):
@@ -356,7 +383,8 @@ def test_garde_fou_adresses_locales(regler, adresse):
 
 def test_garde_fou_analyse_les_adresses(regler):
     # Faux positifs de l'ancienne comparaison par sous-chaîne : adresses publiques.
-    for adresse in ("https://localhost.exemple.org", "https://exemple.org/localhost"):
+    for adresse in ("https://localhost.exemple.org", "https://exemple.org/localhost", "https://192.0.2.10",
+                    "https://exemple.org.", "https://[2001:db8::1]"):
         regler(smtp_hote="smtp.exemple.org", url_web=adresse, origine_web=adresse)
         courriel.controler_adresses()
     # Hôte SMTP local, quelle que soit la casse ou les espaces : rien à contrôler.
@@ -375,3 +403,6 @@ def test_nombre_fr_non_fini():
     assert nombre_fr(float("-inf")) == "n. d."
     assert nombre_fr(None) == ""
     assert nombre_fr(170.5) == "171"
+    for valeur in (float("nan"), float("inf"), float("-inf")):
+        assert variation_fr(valeur) == "n. d."
+    assert variation_fr(None) == "" and variation_fr(11.46) == "+11,5\u00a0%"
