@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from conftest import connecter, creer_compte_actif
-from sahelapi import affichage
+from sahelapi import affichage, surveillance
 from sahelapi.confiance import NBSP
 from sahelapi.modeles import Publication, Travail
 from sahelapi.schemas import EtatSortie
@@ -157,6 +157,7 @@ def test_route_surveillance_et_apercu(client, bd, monkeypatch):
     assert ind["avantage"]["statut"] == "indisponible" and ind["derive"]["statut"] == "indisponible"
     assert s["mois_reunion"] == "2026-10"
     assert s["rapport"] is None and s["rapport_publication_id"] is None
+    assert s["cereales"] == {"mil": "mil", "sorgho": "sorgho", "mais": "maïs"}  # libellés pour le rapport
     attendu = EtatSortie.model_validate(affichage.etat_reunion_courante(bd)).model_dump()
     assert s["bandeau"] == attendu
 
@@ -214,3 +215,18 @@ def test_etat_reunion_courante_reutilise_la_logique_du_bandeau(bd, monkeypatch):
     publication = bd.query(Publication).one()
     assert etat is not None and etat.etat == affichage.confiance.etat_reunion(
         bd, affichage.horizon_de_publication(publication, "2026-10"), avant=publication.publiee_le).etat
+
+
+def test_pas_de_constante_morte_ni_d_import_prive():
+    """``RETARD_MAX`` n'existe plus (le seuil est ``controles_qualite.HORIZON_BLOQUE``) et la route de
+    surveillance n'importe aucune fonction privée d'un autre module."""
+    import ast
+    import inspect
+
+    from sahelapi.routes import admin_publications, admin_surveillance
+
+    assert not hasattr(surveillance, "RETARD_MAX")
+    arbre = ast.parse(inspect.getsource(admin_surveillance))
+    importes = [a.name for n in ast.walk(arbre) if isinstance(n, ast.ImportFrom) for a in n.names]
+    assert not [nom for nom in importes if nom.startswith("_")]
+    assert callable(admin_publications.publications_admin) and callable(admin_publications.travail_sortie)

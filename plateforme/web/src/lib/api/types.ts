@@ -1461,6 +1461,10 @@ export interface components {
         /** SurveillanceSortie */
         SurveillanceSortie: {
             bandeau: components["schemas"]["EtatSortie"] | null;
+            /** Cereales */
+            cereales: {
+                [key: string]: string;
+            };
             /** Indicateurs */
             indicateurs: components["schemas"]["IndicateurSortie"][];
             /** Mois Reunion */

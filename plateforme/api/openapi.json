@@ -2210,6 +2210,13 @@
               }
             ]
           },
+          "cereales": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Cereales",
+            "type": "object"
+          },
           "indicateurs": {
             "items": {
               "$ref": "#/components/schemas/IndicateurSortie"
@@ -2248,7 +2255,8 @@
           "bandeau",
           "mois_reunion",
           "rapport",
-          "rapport_publication_id"
+          "rapport_publication_id",
+          "cereales"
         ],
         "title": "SurveillanceSortie",
         "type": "object"

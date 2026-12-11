@@ -3,12 +3,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import affichage, suivi as service_suivi, surveillance
+from .. import affichage, libelles, suivi as service_suivi, surveillance
 from ..db import session
 from ..modeles import Compte, Publication, Travail
 from ..schemas import ApercuSortie, EtatSortie, RapportQualite, SurveillanceSortie
 from ..securite import administrateur
-from .admin_publications import _publications_admin, _travail_sortie
+from .admin_publications import publications_admin, travail_sortie
 
 routeur = APIRouter(prefix="/admin", dependencies=[Depends(administrateur)])
 
@@ -27,7 +27,7 @@ def surveillance_modele(bd: Session = Depends(session)) -> SurveillanceSortie:
         indicateurs=surveillance.indicateurs(mois, rapport), bandeau=_bandeau(bd),
         mois_reunion=affichage.mois_reunion_courant(),
         rapport=RapportQualite.model_validate(rapport) if rapport is not None else None,
-        rapport_publication_id=publication_id)
+        rapport_publication_id=publication_id, cereales=dict(libelles.CEREALES))
 
 
 @routeur.get("/apercu", response_model=ApercuSortie)
@@ -38,7 +38,7 @@ def apercu(bd: Session = Depends(session)) -> ApercuSortie:
 
     def publication(*conditions, ordre):
         derniere = bd.execute(select(Publication).where(*conditions).order_by(*ordre).limit(1)).scalar_one_or_none()
-        return _publications_admin(bd, [derniere])[0] if derniere is not None else None
+        return publications_admin(bd, [derniere])[0] if derniere is not None else None
 
     en_cours = bd.execute(select(Travail).where(Travail.statut == "en_cours")
                           .order_by(Travail.id.desc()).limit(1)).scalar_one_or_none()
@@ -48,7 +48,7 @@ def apercu(bd: Session = Depends(session)) -> ApercuSortie:
         derniere_publication=publication(Publication.visible(),
                                          ordre=(Publication.publiee_le.desc(), Publication.id.desc())),
         brouillon=publication(Publication.statut == "brouillon", ordre=(Publication.id.desc(),)),
-        travail_en_cours=_travail_sortie(bd, en_cours) if en_cours is not None else None,
+        travail_en_cours=travail_sortie(bd, en_cours) if en_cours is not None else None,
         bandeau=_bandeau(bd), mois_reunion=affichage.mois_reunion_courant())
     bd.rollback()  # lecture seule : relâche un éventuel verrou d'essai (est_interrompu)
     return sortie

@@ -20,7 +20,6 @@ SEUIL_MAE = 30.0  # FCFA/kg : MAE glissante au-dessus de laquelle l'erreur du mo
 MOIS_AVANTAGE = 3  # mois de suivi consécutifs, avantage positif : le modèle fait moins bien que la référence
 COUVERTURE_MIN, COUVERTURE_MAX = 65.0, 95.0  # % : couverture de l'intervalle à 80 % hors de ces bornes = alerte
 SEUIL_DERIVE = 10.0  # % de lignes d'un mois hors de l'intervalle d'apprentissage
-RETARD_MAX = 5  # mois : retard de publication (horizon de la réunion) à partir duquel l'alerte est levée
 FENETRE = 3  # mois de suivi pris en compte
 
 LIBELLES_STATUT = {"ok": "Normal", "alerte": "Seuil franchi", "indisponible": "Pas encore mesurable"}
@@ -128,7 +127,7 @@ def _qualite(rapport: dict | None) -> Indicateur:
     """Reflète le dernier rapport (date de préparation de la dernière publication), pas la date de consultation.
 
     Le niveau « attention » du contrôle ``retard`` n'est atteint que pour un horizon d'au moins
-    ``RETARD_MAX`` mois (``controles_qualite.HORIZON_BLOQUE``) : le niveau tient lieu du seuil.
+    ``controles_qualite.HORIZON_BLOQUE`` mois (5) : le niveau tient lieu du seuil.
     """
     if rapport is None:
         return _indicateur("qualite_donnees", None, None, None, AUCUN_RAPPORT)

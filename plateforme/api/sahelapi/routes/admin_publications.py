@@ -45,7 +45,7 @@ def _comptes(bd: Session, ids) -> dict[int, Compte]:
     return {c.id: c for c in bd.execute(select(Compte).where(Compte.id.in_(ids))).scalars()}
 
 
-def _travail_sortie(bd: Session, travail: Travail) -> TravailSortie:
+def travail_sortie(bd: Session, travail: Travail) -> TravailSortie:
     """Travail tel qu'il est montré ; un travail interrompu (``est_interrompu``) est montré en échec,
     avec l'étape en cours en échec, sans que la base soit modifiée."""
     pp = _taches()
@@ -61,7 +61,7 @@ def _travail_sortie(bd: Session, travail: Travail) -> TravailSortie:
     )
 
 
-def _publications_admin(bd: Session, pubs: list[Publication]) -> list[PublicationAdmin]:
+def publications_admin(bd: Session, pubs: list[Publication]) -> list[PublicationAdmin]:
     comptes = _comptes(bd, [p.auteur_id for p in pubs] + [p.publiee_par for p in pubs])
     travaux = dict(bd.execute(
         select(Travail.publication_id, func.max(Travail.id))
@@ -122,7 +122,7 @@ def lancer_preparation(
     finally:
         if chemin is not None:  # lancer a copié le fichier dans le dossier du travail
             shutil.rmtree(chemin.parent, ignore_errors=True)
-    return _travail_sortie(bd, travail)
+    return travail_sortie(bd, travail)
 
 
 @routeur.get("/travaux/{travail_id}", response_model=TravailSortie)
@@ -130,7 +130,7 @@ def lire_travail(travail_id: int, bd: Session = Depends(session)) -> TravailSort
     travail = bd.get(Travail, travail_id)
     if travail is None:
         raise HTTPException(404, "Travail inconnu")
-    sortie = _travail_sortie(bd, travail)
+    sortie = travail_sortie(bd, travail)
     bd.rollback()  # relâche le verrou d'essai éventuellement pris par est_interrompu (lecture seule)
     return sortie
 
@@ -138,7 +138,7 @@ def lire_travail(travail_id: int, bd: Session = Depends(session)) -> TravailSort
 @routeur.get("/publications", response_model=list[PublicationAdmin])
 def lister_publications(bd: Session = Depends(session)) -> list[PublicationAdmin]:
     pubs = bd.execute(select(Publication).order_by(Publication.cree_le.desc(), Publication.id.desc())).scalars().all()
-    return _publications_admin(bd, list(pubs))
+    return publications_admin(bd, list(pubs))
 
 
 @routeur.get("/publications/{publication_id}", response_model=PublicationDetail)
@@ -149,8 +149,8 @@ def detail_publication(publication_id: int, bd: Session = Depends(session)) -> P
     refus = publications.motif_refus(bd, publication, travail, donnees, acquittement=None)
     rapport = publications.rapport_de(travail)
     detail = PublicationDetail(
-        publication=_publications_admin(bd, [publication])[0],
-        travail=_travail_sortie(bd, travail) if travail is not None else None,
+        publication=publications_admin(bd, [publication])[0],
+        travail=travail_sortie(bd, travail) if travail is not None else None,
         rapport=RapportQualite.model_validate(rapport) if rapport is not None else None,
         apercu_h3=affichage.grille_publication(bd, publication, 3),
         apercu_h4=affichage.grille_publication(bd, publication, 4),
@@ -167,7 +167,7 @@ def publier(
     ip: str = Depends(adresse_ip), bd: Session = Depends(session),
 ) -> PublicationAdmin:
     publication = publications.publier(bd, publication_id, acteur.id, corps.acquittement, ip)
-    return _publications_admin(bd, [publication])[0]
+    return publications_admin(bd, [publication])[0]
 
 
 @routeur.post("/publications/{publication_id}/abandonner", response_model=PublicationAdmin)
@@ -176,4 +176,4 @@ def abandonner(
     bd: Session = Depends(session),
 ) -> PublicationAdmin:
     publication = publications.abandonner(bd, publication_id, acteur.id, ip)
-    return _publications_admin(bd, [publication])[0]
+    return publications_admin(bd, [publication])[0]

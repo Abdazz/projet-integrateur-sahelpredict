@@ -517,6 +517,7 @@ class SurveillanceSortie(BaseModel):
     mois_reunion: str
     rapport: RapportQualite | None
     rapport_publication_id: int | None
+    cereales: dict[str, str]  # libellés des céréales (code → libellé) pour les détails du rapport
 
 
 class ApercuSortie(BaseModel):

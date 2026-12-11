@@ -28,7 +28,7 @@ export default async function PageSurveillance() {
       />
     );
   }
-  const { indicateurs, bandeau, rapport, rapport_publication_id: publicationId } = r.data;
+  const { indicateurs, bandeau, rapport, rapport_publication_id: publicationId, cereales } = r.data;
 
   return (
     <div className="space-y-8">
@@ -66,7 +66,7 @@ export default async function PageSurveillance() {
       <div className="space-y-4">
         {rapport ? (
           <>
-            <RapportQualite rapport={rapport} />
+            <RapportQualite rapport={rapport} cereales={cereales} />
             {publicationId ? (
               <p>
                 <Link href={`/admin/publications/${publicationId}`} className="font-bold text-marque underline underline-offset-4">
