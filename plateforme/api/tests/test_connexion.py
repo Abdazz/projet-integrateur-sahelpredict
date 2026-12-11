@@ -15,6 +15,7 @@ def test_connexion_ok_pose_cookie_httponly(client, bd):
     assert r.json() == {
         "courriel": "ana@ong.org", "nom": "Ana Test", "organisation": "ONG Test",
         "fonction": "Analyste", "role": "utilisateur", "theme": "systeme",
+        "notifications_publication": False,
     }
     cookie = r.headers["set-cookie"].lower()
     assert "sp_session=" in cookie and "httponly" in cookie

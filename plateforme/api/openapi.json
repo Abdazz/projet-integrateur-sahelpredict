@@ -383,6 +383,10 @@
             "title": "Nom",
             "type": "string"
           },
+          "notifications_publication": {
+            "title": "Notifications Publication",
+            "type": "boolean"
+          },
           "organisation": {
             "title": "Organisation",
             "type": "string"
@@ -402,7 +406,8 @@
           "organisation",
           "fonction",
           "role",
-          "theme"
+          "theme",
+          "notifications_publication"
         ],
         "title": "CompteSortie",
         "type": "object"
@@ -780,6 +785,40 @@
           "methode_intervalle"
         ],
         "title": "EtatSortie",
+        "type": "object"
+      },
+      "FavoriSortie": {
+        "properties": {
+          "cree_le": {
+            "format": "date-time",
+            "title": "Cree Le",
+            "type": "string"
+          },
+          "marche": {
+            "title": "Marche",
+            "type": "string"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "title": "Region Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "marche",
+          "region",
+          "region_libelle",
+          "cree_le"
+        ],
+        "title": "FavoriSortie",
         "type": "object"
       },
       "FicheMarche": {
@@ -1519,6 +1558,17 @@
               }
             ],
             "title": "Nom"
+          },
+          "notifications_publication": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notifications Publication"
           },
           "organisation": {
             "anyOf": [
@@ -3551,6 +3601,98 @@
           }
         },
         "summary": "Selection Xlsx"
+      }
+    },
+    "/api/v1/favoris": {
+      "get": {
+        "operationId": "lister_favoris_api_v1_favoris_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FavoriSortie"
+                  },
+                  "title": "Response Lister Favoris Api V1 Favoris Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lister Favoris"
+      }
+    },
+    "/api/v1/favoris/{market_id}": {
+      "delete": {
+        "operationId": "ne_plus_suivre_api_v1_favoris__market_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ne Plus Suivre"
+      },
+      "put": {
+        "description": "Suit le marché (idempotent : un second appel ne crée rien et garde la date d'origine).",
+        "operationId": "suivre_api_v1_favoris__market_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suivre"
       }
     },
     "/api/v1/marches": {

@@ -1,7 +1,7 @@
 """Fabrique de l'application FastAPI."""
 from fastapi import Depends, FastAPI
 
-from .routes import admin_comptes, admin_journal, admin_publications, admin_surveillance, auth, compte, exports, marches, meta, reunions, selections, suivi
+from .routes import admin_comptes, admin_journal, admin_publications, admin_surveillance, auth, compte, exports, favoris, marches, meta, reunions, selections, suivi
 from .securite import origine_controlee
 
 PREFIXE = "/api/v1"
@@ -16,6 +16,7 @@ def creer_app() -> FastAPI:
     app.include_router(reunions.routeur, prefix=PREFIXE)
     app.include_router(marches.routeur, prefix=PREFIXE)
     app.include_router(selections.routeur, prefix=PREFIXE)
+    app.include_router(favoris.routeur, prefix=PREFIXE)
     app.include_router(exports.routeur, prefix=PREFIXE)
     app.include_router(suivi.routeur, prefix=PREFIXE)
     app.include_router(admin_journal.routeur, prefix=PREFIXE)

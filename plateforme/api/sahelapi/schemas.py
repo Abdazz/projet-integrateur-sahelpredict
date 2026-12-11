@@ -28,6 +28,7 @@ class CompteSortie(BaseModel):
     fonction: str
     role: str
     theme: str
+    notifications_publication: bool
 
 
 def courriel_plausible(v: str) -> str:
@@ -54,6 +55,14 @@ class DemandeAccesEntree(BaseModel):
         return courriel_plausible(v)
 
 
+class FavoriSortie(BaseModel):
+    market_id: int
+    marche: str
+    region: str
+    region_libelle: str
+    cree_le: datetime
+
+
 class MessageSortie(BaseModel):
     message: str
 
@@ -74,6 +83,7 @@ class ProfilEntree(BaseModel):
     organisation: Texte200 | None = None
     fonction: Texte200 | None = None
     theme: Literal["systeme", "clair", "sombre"] | None = None
+    notifications_publication: bool | None = None
 
 
 class ChangementMotDePasseEntree(BaseModel):

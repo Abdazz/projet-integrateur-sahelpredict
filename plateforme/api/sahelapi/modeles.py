@@ -13,6 +13,7 @@ from .db import Base
 
 CEREALES = ("mil", "sorgho", "mais")
 STATUTS_PUBLICATION = ("brouillon", "publiee", "abandonnee")
+STATUTS_NOTIFICATION = ("en_attente", "envoyee", "echec", "ignoree")
 STATUTS_TRAVAIL = ("en_cours", "termine", "echec")
 ACTIONS_JOURNAL = (
     "connexion_reussie", "connexion_echouee", "deconnexion_partout", "demande_acces", "compte_valide",
@@ -66,6 +67,9 @@ class Compte(Base):
     role: Mapped[str] = mapped_column(String(20), default="utilisateur")
     statut: Mapped[str] = mapped_column(String(20), default="en_attente")
     theme: Mapped[str] = mapped_column(String(10), default="systeme", server_default="systeme")
+    # Désactivée par défaut : consentement explicite aux courriels de publication.
+    notifications_publication: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"))
     cree_le: Mapped[datetime] = _horodatage()
     valide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suppression_demandee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -231,6 +235,36 @@ class Selection(Base):
     cereale: Mapped[str] = mapped_column(String(10))
     note: Mapped[str] = mapped_column(String(500), default="", server_default="")
     ajoutee_le: Mapped[datetime] = _horodatage()
+
+
+class Favori(Base):
+    """Marché suivi par un compte (les trois céréales) ; supprimé avec le compte."""
+    __tablename__ = "favoris"
+
+    compte_id: Mapped[int] = mapped_column(ForeignKey("comptes.id", ondelete="CASCADE"), primary_key=True)
+    market_id: Mapped[int] = mapped_column(ForeignKey("marches.market_id"), primary_key=True)
+    cree_le: Mapped[datetime] = _horodatage()
+
+
+class Notification(Base):
+    """Journal d'envoi du courriel de publication (jamais le contenu du courriel)."""
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(_dans("statut", STATUTS_NOTIFICATION), name="ck_notifications_statut"),
+        UniqueConstraint("publication_id", "compte_id", name="uq_notifications_publication_compte"),
+        Index("ix_notifications_compte_id", "compte_id"),
+        Index("ix_notifications_statut", "statut"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    publication_id: Mapped[int] = mapped_column(ForeignKey("publications.id"))
+    compte_id: Mapped[int] = mapped_column(ForeignKey("comptes.id", ondelete="CASCADE"))
+    statut: Mapped[str] = mapped_column(String(12), default="en_attente", server_default="en_attente")
+    tentatives: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    cree_le: Mapped[datetime] = _horodatage()
+    envoyee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    erreur: Mapped[str | None] = mapped_column(String(100))
+    hash_jeton: Mapped[str | None] = mapped_column(String(64), unique=True)  # SHA-256 du jeton de désabonnement
 
 
 class Travail(Base):
