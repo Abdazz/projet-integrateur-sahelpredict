@@ -160,7 +160,7 @@ def test_donnees_trop_anciennes(client_connecte, base_archives):
 
 
 def test_mode_reference_exporte_la_grille_affichee(client_connecte, base_archives, monkeypatch):
-    monkeypatch.setattr(confiance, "etat_reunion", lambda bd, h: EtatConfiance(
+    monkeypatch.setattr(confiance, "etat_reunion", lambda bd, h, avant=None: EtatConfiance(
         "reference", "reference", confiance.MESSAGE_REFERENCE, False, None, None, 3))
     ws = load_workbook(io.BytesIO(client_connecte.get(f"{EX}/2026-12/liste.xlsx").content))["Liste"]
     entetes = [c.value for c in ws[1]]

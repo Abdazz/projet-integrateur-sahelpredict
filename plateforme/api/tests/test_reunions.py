@@ -72,7 +72,7 @@ def test_liste_des_reunions(client_connecte, base_archives):
 
 
 def test_mode_reference(client_connecte, base_archives, monkeypatch):
-    monkeypatch.setattr(confiance, "etat_reunion", lambda bd, h: EtatConfiance(
+    monkeypatch.setattr(confiance, "etat_reunion", lambda bd, h, avant=None: EtatConfiance(
         "reference", "reference", confiance.MESSAGE_REFERENCE, False, None, None, 3))
     r = client_connecte.get("/api/v1/reunions/2026-12").json()
     assert r["etat"]["etat"] == "reference"

@@ -61,6 +61,7 @@ def note_reunion(bd: Session, compte: Compte, mois_reunion: str) -> bytes:
         mois_reunion=mois_en_clair(ctx.mois_reunion), mois_cible=mois_en_clair(ctx.mois_cible),
         mois_origine=mois_en_clair(ctx.mois_origine) if ctx.mois_origine else None,
         horizon=ctx.horizon, bandeau=ctx.etat.message, methode=ctx.methode_affichee,
+        regle_alerte=ctx.regle_alerte, methode_intervalle=ctx.etat.methode_intervalle,
         sans_prevision_possible=ctx.sans_prevision_possible, lignes=lignes,
         alertes=sum(1 for l in ctx.choisies if l.alerte), nombre_choisies=len(ctx.choisies),
         aucune_selection=AUCUNE_SELECTION, aucune_prevision=AUCUNE_PREVISION,

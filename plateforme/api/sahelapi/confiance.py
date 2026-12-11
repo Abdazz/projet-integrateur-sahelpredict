@@ -5,6 +5,7 @@ corrigée de la saisonnalité, à 3 mois, sur les prévisions publiées AVANT l'
 """
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import datetime
 from statistics import mean
 
 from sqlalchemy import func, select
@@ -13,16 +14,21 @@ from sqlalchemy.orm import Session
 from .modeles import Prevision, Prix, Publication
 
 HORIZON_PRINCIPAL = 3
+# Premier mois cible du suivi (spec, section 7) : les prévisions archivées le 03/12/2026 visent
+# novembre 2026 à janvier 2027. Le lot final (cibles d'octobre 2026) est une évaluation unique :
+# il ne doit jamais entrer dans le bandeau, même si une publication le visait.
+DEBUT_SUIVI = "2026-11"
+NBSP = "\u00a0"  # espace insécable avant « : ; ! ? % » et avant « FCFA » (typographie française)
 MESSAGE_SUIVI_INSUFFISANT = (
     "Fiabilité récente en cours de mesure. Au premier contrôle (octobre 2026), le modèle a fait "
-    "légèrement moins bien que la référence : voir la page Méthode."
+    f"légèrement moins bien que la référence{NBSP}: voir la page Méthode."
 )
 MESSAGE_REFERENCE = (
-    "Le modèle fait moins bien que la règle de référence depuis 3 mois : "
+    f"Le modèle fait moins bien que la règle de référence depuis 3 mois{NBSP}: "
     "la plateforme affiche la référence."
 )
 MESSAGE_TROP_ANCIEN = (
-    "Les derniers prix publiés datent de trop longtemps : aucune prévision n'est affichée."
+    f"Les derniers prix publiés datent de trop longtemps{NBSP}: aucune prévision n'est affichée."
 )
 
 
@@ -35,6 +41,9 @@ class EtatConfiance:
     erreur_modele_3m: float | None
     erreur_reference_3m: float | None
     mois_de_suivi: int
+    # Règle d'affichage effective (complétée par etat_reunion) : seuil d'alerte en % et méthode de l'intervalle.
+    seuil_alerte_pct: float | None = None
+    methode_intervalle: str | None = None
 
 
 def _un_decimale(x: float) -> str:
@@ -46,8 +55,8 @@ def _message_modele(erreur_modele, erreur_reference, surveillance: bool) -> str:
     texte = "Prévisions du modèle SahelPredict."
     if erreur_modele is not None and erreur_reference is not None:
         texte += (
-            f" Erreur moyenne sur les 3 derniers mois : {_un_decimale(erreur_modele)} FCFA/kg"
-            f" (référence : {_un_decimale(erreur_reference)})."
+            f" Erreur moyenne sur les 3 derniers mois{NBSP}: {_un_decimale(erreur_modele)}{NBSP}FCFA/kg"
+            f" (référence{NBSP}: {_un_decimale(erreur_reference)})."
         )
     if surveillance:
         texte += " Modèle sous surveillance."
@@ -91,19 +100,29 @@ def etat_depuis_avantages(
                          surveillance, err_m, err_r, suivi)
 
 
-def avantages_mensuels(bd: Session) -> list[tuple[str, float, float, float]]:
-    """(mois cible, avantage, MAE modèle, MAE référence), chronologique.
-
-    Pour chaque mois cible dont des prix réalisés existent, on retient la dernière
-    publication « modele » à h = 3 publiée avant le plus ancien ``charge_le`` de ces prix
-    (une prévision n'est comptée que si elle précédait réellement les prix). La MAE porte
-    sur les couples (marché, céréale) ayant une prévision, une référence et un prix réalisé.
+def arrivees_des_mois(bd: Session, avant: datetime | None = None) -> list[tuple[str, datetime]]:
+    """(mois cible, arrivée) des mois suivis : l'arrivée d'un mois est le plus ancien ``charge_le`` de ses
+    prix non nuls. Seuls comptent les mois à partir de ``DEBUT_SUIVI`` et, si ``avant`` est donné,
+    arrivés strictement avant cette date. Règle commune au bandeau et aux prévisions passées.
     """
     arrivees = bd.execute(
-        select(Prix.mois, func.min(Prix.charge_le)).where(Prix.prix.is_not(None)).group_by(Prix.mois)
+        select(Prix.mois, func.min(Prix.charge_le)).where(Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI)
+        .group_by(Prix.mois)
     ).all()
+    return sorted((m, a) for m, a in arrivees if avant is None or a < avant)
+
+
+def avantages_mensuels(bd: Session, avant: datetime | None = None) -> list[tuple[str, float, float, float]]:
+    """(mois cible, avantage, MAE modèle, MAE référence), chronologique.
+
+    Pour chaque mois cible suivi (``arrivees_des_mois``), on retient la dernière publication
+    « modele » à h = 3 publiée avant l'arrivée de ses prix (une prévision n'est comptée que si
+    elle précédait réellement les prix). La MAE porte sur les couples (marché, céréale) ayant une
+    prévision, une référence et un prix réalisé. ``avant`` : date de la publication de la réunion,
+    pour que le bandeau d'une réunion passée reste celui de sa publication.
+    """
     resultats = []
-    for mois, arrivee in sorted(arrivees):
+    for mois, arrivee in arrivees_des_mois(bd, avant):
         publication_id = bd.execute(
             select(Publication.id)
             .join(Prevision, Prevision.publication_id == Publication.id)
@@ -129,10 +148,40 @@ def avantages_mensuels(bd: Session) -> list[tuple[str, float, float, float]]:
     return resultats
 
 
-def etat_reunion(bd: Session, horizon: int | None) -> EtatConfiance:
-    """État du bandeau pour une réunion ; horizon ≥ 5 ou ``None`` : aucune prévision affichée."""
-    suivi = avantages_mensuels(bd)
+def _pourcentage(fraction: float) -> float:
+    return round(100 * fraction, 1)
+
+
+def regle_affichage(grandeur: str, horizon: int) -> tuple[float | None, str | None]:
+    """(seuil d'alerte en %, méthode de l'intervalle) effectivement appliqués à la grandeur affichée.
+
+    Mode modèle : seuils de ``modeles/fiche_modele.json`` ; mode référence : calibration versionnée
+    de la naïve corrigée (``plateforme/donnees/reference_calibration.json``). Valeurs lues, jamais recalculées.
+    """
+    from . import affichage  # import local : affichage importe ce module
+
+    cle = f"h{horizon}"
+    if grandeur == "modele":
+        seuils = affichage.lire_fiche_modele()["alerte"]["seuils"]
+        return (_pourcentage(seuils.get(cle, seuils["h3"])),
+                f"quantiles à 10{NBSP}% et 90{NBSP}% des erreurs de validation du modèle, par céréale")
+    if grandeur == "reference":
+        calibration = affichage.lire_calibration()
+        return (_pourcentage((calibration.get(cle) or calibration["h3"])["seuil"]),
+                f"quantiles à 10{NBSP}% et 90{NBSP}% des erreurs de validation de la naïve corrigée, par céréale")
+    return None, None
+
+
+def etat_reunion(bd: Session, horizon: int | None, avant: datetime | None = None) -> EtatConfiance:
+    """État du bandeau pour une réunion ; horizon ≥ 5 ou ``None`` : aucune prévision affichée.
+
+    ``avant`` : date de publication des prévisions de la réunion ; seuls les mois de suivi arrivés
+    avant elle comptent (le bandeau d'une réunion passée ne change plus).
+    """
+    suivi = avantages_mensuels(bd, avant)
     if horizon is None or horizon >= 5:
         return EtatConfiance("donnees_trop_anciennes", "aucune", MESSAGE_TROP_ANCIEN,
                              False, None, None, len(suivi))
-    return etat_depuis_avantages([s[1] for s in suivi], [s[2] for s in suivi], [s[3] for s in suivi])
+    etat = etat_depuis_avantages([s[1] for s in suivi], [s[2] for s in suivi], [s[3] for s in suivi])
+    etat.seuil_alerte_pct, etat.methode_intervalle = regle_affichage(etat.grandeur, horizon)
+    return etat

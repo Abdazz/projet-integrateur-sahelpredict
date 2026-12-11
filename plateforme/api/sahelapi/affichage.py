@@ -21,6 +21,7 @@ from .schemas import LignePrevision, Qualite
 MOTIF_ABSENCE = "Pas de prix récent : aucune prévision pour ce marché et cette céréale."
 FENETRE_QUALITE = 24  # mois, jusqu'au dernier mois publié
 CALIBRATION = "plateforme/donnees/reference_calibration.json"
+FICHE_MODELE = "modeles/fiche_modele.json"
 
 
 def indice_mois(mois: str) -> int:
@@ -55,6 +56,11 @@ def dernier_mois_publie(bd: Session) -> str | None:
 def lire_calibration() -> dict:
     """Calibration de la référence : le fichier JSON versionné est l'unique source de vérité."""
     return json.loads((reglages().racine_depot / CALIBRATION).read_text(encoding="utf-8"))
+
+
+def lire_fiche_modele() -> dict:
+    """Fiche du modèle (seuils d'alerte et intervalle du mode modèle), lue sans importer ``predire``."""
+    return json.loads((reglages().racine_depot / FICHE_MODELE).read_text(encoding="utf-8"))
 
 
 def publication_de_reunion(bd: Session, mois_reunion: str) -> Publication | None:
@@ -105,7 +111,8 @@ def _ligne(marche: Marche, cereale: str, p: Prevision | None, h: int, mois_cible
         q10, q90 = calib["quantiles"][cereale]
         prevision, reference = p.naive_corrigee, p.prevision
         basse, haute = prevision * math.exp(q10), prevision * math.exp(q90)
-        alerte = (prevision / p.dernier_prix - 1) > calib["seuil"]
+        # Dernier prix nul ou absent : pas de variation calculable, donc pas d'alerte (jamais d'erreur 500).
+        alerte = bool(p.dernier_prix) and (prevision / p.dernier_prix - 1) > calib["seuil"]
         libelle = "modèle"
     else:
         prevision, reference = p.prevision, p.naive_corrigee
@@ -130,7 +137,7 @@ def lignes(bd: Session, mois_reunion: str, compte_id: int | None,
         return []
     h = horizon_de_publication(publication, mois_reunion)
     if etat is None:
-        etat = confiance.etat_reunion(bd, h)
+        etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
     choisies = set()
     if compte_id is not None:
         choisies = set(bd.execute(
@@ -152,7 +159,8 @@ def grille_reunion(bd: Session, mois_reunion: str, compte):
     if publication is None:
         raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion}")
     h = horizon_de_publication(publication, mois_reunion)
-    etat = confiance.etat_reunion(bd, h)
+    # Bandeau de la publication : seuls les mois de suivi connus à sa date comptent (spec, section 7).
+    etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
     return publication, h, etat, lignes(bd, mois_reunion, compte.id, etat)
 
 
@@ -167,7 +175,7 @@ def lignes_apercu(bd: Session, publication: Publication, mois_reunion: str) -> l
     h = indice_mois(cible) - indice_mois(publication.mois_origine)
     if dernier is None or h != 4:
         return []
-    etat = confiance.etat_reunion(bd, h)
+    etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
     return _grille(bd, publication, cible, h, etat, dernier, set(), horizon_prevision=h)
 
 

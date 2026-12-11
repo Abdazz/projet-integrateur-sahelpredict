@@ -82,7 +82,10 @@ def _informations(wb: Workbook, ctx: Contexte) -> None:
         ("Réunion de", mois_en_clair(ctx.mois_reunion)), ("Mois programmé", mois_en_clair(ctx.mois_cible)),
         ("Horizon (mois)", ctx.horizon), ("Dernier mois de prix utilisé", mois_en_clair(ctx.mois_origine) if ctx.mois_origine else ""),
         ("Grandeur affichée", "aucune prévision" if ctx.sans_prevision_possible else ctx.methode_affichee),
-        ("État du suivi", ctx.etat.message), ("Édité le", ctx.edite_le.strftime("%d/%m/%Y")),
+        ("État du suivi", ctx.etat.message),
+        ("Règle d'alerte", ctx.regle_alerte or "aucune prévision affichée"),
+        ("Intervalle à 80 %", ctx.etat.methode_intervalle or "aucune prévision affichée"),
+        ("Édité le", ctx.edite_le.strftime("%d/%m/%Y")),
         ("Avertissement", AVERTISSEMENT), ("Source", SOURCE),
     ]
     for cle, valeur in lignes:

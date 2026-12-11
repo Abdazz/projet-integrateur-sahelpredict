@@ -33,14 +33,14 @@ def test_grandeur_et_messages():
 def test_message_modele_avec_nombres_et_surveillance():
     e = etat_depuis_avantages([-1.0, -2.0, 0.5], [20.0, 21.0, 22.5], [21.0, 23.0, 22.0])
     assert e.message == (
-        "Prévisions du modèle SahelPredict. Erreur moyenne sur les 3 derniers mois : 21,2 FCFA/kg "
-        "(référence : 22,0). Modèle sous surveillance."
+        "Prévisions du modèle SahelPredict. Erreur moyenne sur les 3 derniers mois\u00a0: 21,2\u00a0FCFA/kg "
+        "(référence\u00a0: 22,0). Modèle sous surveillance."
     )
     assert (e.erreur_modele_3m, e.erreur_reference_3m) == pytest.approx((21.1666667, 22.0))
     calme = etat_depuis_avantages([-1.0, -2.0, -0.5], [20.0, 21.0, 22.0], [21.0, 23.0, 22.5])
     assert calme.message == (
-        "Prévisions du modèle SahelPredict. Erreur moyenne sur les 3 derniers mois : 21,0 FCFA/kg "
-        "(référence : 22,2)."
+        "Prévisions du modèle SahelPredict. Erreur moyenne sur les 3 derniers mois\u00a0: 21,0\u00a0FCFA/kg "
+        "(référence\u00a0: 22,2)."
     )
 
 
@@ -56,7 +56,7 @@ def test_horizon_trop_ancien(bd):
         e = etat_reunion(bd, horizon=h)
         assert (e.etat, e.grandeur) == ("donnees_trop_anciennes", "aucune")
         assert e.message == (
-            "Les derniers prix publiés datent de trop longtemps : aucune prévision n'est affichée."
+            "Les derniers prix publiés datent de trop longtemps\u00a0: aucune prévision n'est affichée."
         )
 
 

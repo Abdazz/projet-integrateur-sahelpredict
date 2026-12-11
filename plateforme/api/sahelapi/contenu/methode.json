@@ -45,7 +45,8 @@
       "titre": "Alerte « risque de hausse »",
       "paragraphes": [
         "Une alerte est émise lorsque la hausse prévue entre le dernier prix publié et le prix prévu dépasse 5,5 % à 3 mois (6,5 % à 4 mois). Ces seuils sont choisis en validation pour repérer les hausses réelles de plus de 20 % ; le libellé est « risque de hausse », jamais « hausse ».",
-        "Sur le test à 3 mois, l'alerte repère 45,5 % des hausses de plus de 20 % (20 sur 44) et 9,8 % des alertes sont justes (20 sur 205). L'alerte aide à trier les marchés, elle ne les désigne pas à coup sûr."
+        "Sur le test à 3 mois, l'alerte repère 45,5 % des hausses de plus de 20 % (20 sur 44) et 9,8 % des alertes sont justes (20 sur 205). L'alerte aide à trier les marchés, elle ne les désigne pas à coup sûr.",
+        "Si le bandeau indique que la plateforme affiche la règle de référence, l'alerte et l'intervalle sont ceux de la naïve corrigée de la saisonnalité, calibrés une fois sur ses prévisions de validation : risque de hausse au-delà d'une hausse prévue de 3,5 % (à 3 et à 4 mois), intervalle tiré des quantiles à 10 % et 90 % de ses erreurs. Le seuil appliqué est rappelé sur chaque page et dans les exports."
       ]
     },
     {

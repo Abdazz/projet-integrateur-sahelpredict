@@ -60,7 +60,7 @@ def fiche_marche(
         if publication is None:
             raise HTTPException(404, f"Aucune publication pour la réunion de {mois}")
         h = affichage.horizon_de_publication(publication, mois)
-        etat = confiance.etat_reunion(bd, h)
+        etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
         grille = affichage.lignes(bd, mois, compte.id, etat)
         apercu = affichage.lignes_apercu(bd, publication, mois)
 
@@ -108,17 +108,29 @@ def previsions_passees(
     market_id: Annotated[int, Path()], cereale: Annotated[Cereale, Query()],
     _: Compte = Depends(compte_courant), bd: Session = Depends(session),
 ) -> list[PrevisionPassee]:
-    """Prévisions du modèle à h = 3 dont le prix réalisé existe et est arrivé après la publication."""
+    """Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.
+
+    Même règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du
+    mois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
+    mois cible : l'archivée d'abord, la plus anciennement publiée.
+    """
     _marche(bd, market_id)
+    arrivees = dict(confiance.arrivees_des_mois(bd))
+    if not arrivees:
+        return []
     lignes = bd.execute(
-        select(Prevision.mois_cible, Publication.publiee_le, Prevision.prevision, Prix.prix)
+        select(Prevision.mois_cible, Publication.publiee_le, Publication.source, Prevision.prevision, Prix.prix)
         .join(Publication, Publication.id == Prevision.publication_id)
         .join(Prix, (Prix.market_id == Prevision.market_id) & (Prix.cereale == Prevision.cereale)
               & (Prix.mois == Prevision.mois_cible))
         .where(Prevision.market_id == market_id, Prevision.cereale == cereale,
                Prevision.horizon == HORIZON_SUIVI, Publication.methode == "modele",
-               Prix.prix.is_not(None), Publication.publiee_le < Prix.charge_le)
-        .order_by(Prevision.mois_cible, Publication.publiee_le)
+               Prix.prix.is_not(None), Prevision.mois_cible.in_(arrivees))
+        .order_by(Prevision.mois_cible, (Publication.source != "archive"), Publication.publiee_le,
+                  Publication.id)
     ).all()
-    return [PrevisionPassee(mois_cible=m, publiee_le=le, prevision=p, realise=r, erreur=p - r)
-            for m, le, p, r in lignes]
+    retenues: dict[str, PrevisionPassee] = {}
+    for m, le, _source, p, r in lignes:
+        if m not in retenues and le < arrivees[m]:
+            retenues[m] = PrevisionPassee(mois_cible=m, publiee_le=le, prevision=p, realise=r, erreur=p - r)
+    return list(retenues.values())

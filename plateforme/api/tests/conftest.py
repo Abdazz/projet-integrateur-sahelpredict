@@ -1,6 +1,7 @@
 """Fixtures communes : base de test PostgreSQL, client HTTP et session."""
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -9,6 +10,18 @@ URL_TEST = os.environ.get(
     "SAHELPREDICT_DATABASE_URL_TEST",
     "postgresql+psycopg://sahelpredict:sahelpredict@localhost:5434/sahelpredict_test",
 )
+
+
+def base_de_test_valide(url: str) -> bool:
+    """Vrai si le nom de la base finit par « _test » : les tests vident toutes les tables (TRUNCATE)."""
+    nom = urlsplit(url).path.rsplit("/", 1)[-1]
+    return nom.endswith("_test") and len(nom) > len("_test")
+
+
+if not base_de_test_valide(URL_TEST):
+    raise RuntimeError(
+        f"Base de test refusée : son nom doit finir par « _test » (les tests vident toutes les tables) : « {urlsplit(URL_TEST).path.rsplit('/', 1)[-1]} »"
+    )
 os.environ["SAHELPREDICT_DATABASE_URL"] = URL_TEST
 os.environ.setdefault("SAHELPREDICT_COOKIE_SECURISE", "false")
 

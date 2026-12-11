@@ -181,9 +181,31 @@
             "title": "Message",
             "type": "string"
           },
+          "methode_intervalle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Methode Intervalle"
+          },
           "mois_de_suivi": {
             "title": "Mois De Suivi",
             "type": "integer"
+          },
+          "seuil_alerte_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seuil Alerte Pct"
           },
           "sous_surveillance": {
             "title": "Sous Surveillance",
@@ -197,7 +219,9 @@
           "sous_surveillance",
           "erreur_modele_3m",
           "erreur_reference_3m",
-          "mois_de_suivi"
+          "mois_de_suivi",
+          "seuil_alerte_pct",
+          "methode_intervalle"
         ],
         "title": "EtatSortie",
         "type": "object"
@@ -1412,7 +1436,7 @@
     },
     "/api/v1/marches/{market_id}/previsions-passees": {
       "get": {
-        "description": "Prévisions du modèle à h = 3 dont le prix réalisé existe et est arrivé après la publication.",
+        "description": "Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.\n\nMême règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du\nmois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par\nmois cible : l'archivée d'abord, la plus anciennement publiée.",
         "operationId": "previsions_passees_api_v1_marches__market_id__previsions_passees_get",
         "parameters": [
           {
@@ -1903,7 +1927,7 @@
         "summary": "Supprimer"
       },
       "put": {
-        "description": "Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité).",
+        "description": "Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité).\n\nSeuls les mois de réunion ayant une publication peuvent recevoir une sélection (404 sinon).",
         "operationId": "ajouter_ou_modifier_api_v1_selections__mois_reunion___market_id___cereale__put",
         "parameters": [
           {

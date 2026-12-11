@@ -97,6 +97,14 @@ class Contexte:
         return "naïve corrigée de la saisonnalité" if self.etat.grandeur == "reference" else "modèle SahelPredict"
 
     @property
+    def regle_alerte(self) -> str | None:
+        """« Risque de hausse : hausse prévue de plus de X % », seuil effectif de la grandeur affichée."""
+        if self.etat.seuil_alerte_pct is None:
+            return None
+        return (f"Risque de hausse\u00a0: hausse prévue de plus de "
+                f"{nombre_fr(self.etat.seuil_alerte_pct, 1)}\u00a0%")
+
+    @property
     def sans_prevision_possible(self) -> bool:
         """Vrai quand aucune prévision n'est affichable (données trop anciennes)."""
         return self.etat.grandeur == "aucune"

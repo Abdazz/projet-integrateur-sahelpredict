@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import predire
 from sqlalchemy.orm import Session
 
+from sahelapi.affichage import dernier_mois_publie
 from sahelapi.config import reglages
 from sahelapi.modeles import Prevision, Publication
 
@@ -37,13 +38,22 @@ def _commit(racine) -> str | None:
 def publier(bd: Session, mois_origine: str | None = None) -> int:
     """Crée une publication source « calcul » (méthode « modele ») et renvoie son identifiant.
 
-    Lève ``predire.EntreeInvalide`` si l'origine est postérieure au dernier mois publié.
+    Lève ``predire.EntreeInvalide`` si l'origine est postérieure au dernier mois publié, ou
+    antérieure au dernier mois chargé en base : les origines passées ne sont jamais recalculées
+    (spec, section 12), sinon le lot final (origine 2026-07) deviendrait une « réunion ».
     """
     racine = reglages().racine_depot
-    origine = predire.mois_valide(mois_origine) if mois_origine else predire.dernier_mois_publie()
-    if origine > predire.dernier_mois_publie():
+    dernier_donnees = predire.dernier_mois_publie()
+    origine = predire.mois_valide(mois_origine) if mois_origine else dernier_donnees
+    if origine > dernier_donnees:
         raise predire.EntreeInvalide(
-            f"Mois d'origine {origine} postérieur au dernier mois publié ({predire.dernier_mois_publie()})"
+            f"Mois d'origine {origine} postérieur au dernier mois publié ({dernier_donnees})"
+        )
+    dernier_charge = dernier_mois_publie(bd) or dernier_donnees
+    if origine < dernier_charge:
+        raise predire.EntreeInvalide(
+            f"Mois d'origine {origine} antérieur au dernier mois publié ({dernier_charge}) : "
+            "une origine passée n'est jamais recalculée (seules les prévisions archivées la représentent)."
         )
     tableaux = {h: predire.tableau(h=h, mois_origine=origine) for h in predire.HORIZONS}
 
@@ -74,4 +84,7 @@ if __name__ == "__main__":
     from sahelapi import db
 
     with db.SessionLocal() as session:
-        print(publier(session, sys.argv[1] if len(sys.argv) > 1 else None))
+        try:
+            print(publier(session, sys.argv[1] if len(sys.argv) > 1 else None))
+        except predire.EntreeInvalide as erreur:
+            sys.exit(f"Publication refusée : {erreur}")

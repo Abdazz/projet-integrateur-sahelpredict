@@ -171,7 +171,7 @@ def test_apercu_en_mode_reference(client_connecte, bd, monkeypatch):
     publier.publier(bd, "2026-10")
     vu = []
 
-    def etat_reference(_bd, h):
+    def etat_reference(_bd, h, avant=None):
         vu.append(h)
         return EtatConfiance(etat="reference", grandeur="reference", message="test", sous_surveillance=True,
                              erreur_modele_3m=None, erreur_reference_3m=None, mois_de_suivi=0)

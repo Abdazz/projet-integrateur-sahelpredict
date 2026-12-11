@@ -124,6 +124,9 @@ class EtatSortie(BaseModel):
     erreur_modele_3m: float | None
     erreur_reference_3m: float | None
     mois_de_suivi: int
+    # Règle effective de la grandeur affichée : nulles quand aucune prévision n'est affichée.
+    seuil_alerte_pct: float | None
+    methode_intervalle: str | None
 
 
 class VariationMoyenne(BaseModel):

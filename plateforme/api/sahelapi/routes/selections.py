@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from .. import affichage
 from ..db import session
 from ..exports.contexte import CONTROLES
 from ..modeles import Compte, Marche, Selection
@@ -84,8 +85,13 @@ def ajouter_ou_modifier(
     cereale: Annotated[Cereale, Path()], entree: SelectionEntree,
     compte: Compte = Depends(compte_courant), bd: Session = Depends(session),
 ) -> dict:
-    """Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité)."""
+    """Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité).
+
+    Seuls les mois de réunion ayant une publication peuvent recevoir une sélection (404 sinon).
+    """
     marche = _marche(bd, market_id)
+    if affichage.publication_de_reunion(bd, mois_reunion) is None:
+        raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion} : sélection impossible.")
     requete = insert(Selection).values(
         compte_id=compte.id, mois_reunion=mois_reunion, market_id=market_id, cereale=cereale, note=entree.note)
     bd.execute(requete.on_conflict_do_update(constraint="uq_selections_element", set_={"note": entree.note}))
