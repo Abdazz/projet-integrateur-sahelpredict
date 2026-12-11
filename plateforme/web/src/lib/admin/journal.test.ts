@@ -36,7 +36,7 @@ describe("detailsLisibles", () => {
   test("libellés français, valeurs lisibles, clé inconnue conservée", () => {
     expect(detailsLisibles({ motif: "identifiants", acquittement: true, prix_nouveaux: 120, inconnue: "x" })).toEqual([
       { cle: "motif", libelle: "Motif", valeur: "identifiants incorrects" },
-      { cle: "acquittement", libelle: "Contrôles pris en connaissance", valeur: "oui" },
+      { cle: "acquittement", libelle: "Prise de connaissance des contrôles à examiner", valeur: "oui" },
       { cle: "prix_nouveaux", libelle: "Prix nouveaux", valeur: "120" },
       { cle: "inconnue", libelle: "inconnue", valeur: "x" },
     ]);
@@ -51,6 +51,13 @@ describe("page : borne et lecture stricte", () => {
   });
   test("page démesurée bornée", () => {
     expect(lire("page=99999999999999999999").page).toBe(10_000);
+  });
+});
+
+describe("detailsLisibles : origine", () => {
+  test("ligne de commande et purge automatique ont un libellé lisible", () => {
+    expect(detailsLisibles({ origine: "ligne_de_commande" })[0].valeur).toBe("ligne de commande");
+    expect(detailsLisibles({ origine: "purge" })[0].valeur).toBe("purge automatique");
   });
 });
 

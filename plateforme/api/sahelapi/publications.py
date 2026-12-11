@@ -25,6 +25,8 @@ ECART_PUBLICATION = timedelta(milliseconds=1)
 MSG_BLOQUANT = f"Contrôles bloquants{NBSP}: publication impossible."
 MSG_ACQUITTEMENT = "Cochez la case de prise de connaissance des contrôles à examiner avant de publier."
 MSG_PLUS_RECENTE = f"Une publication plus récente a été publiée entre-temps{NBSP}: préparez-en une nouvelle."
+MSG_SANS_RAPPORT = (f"Ce brouillon n'a pas de rapport de qualité conservé{NBSP}: publication impossible "
+                    "(préparez une nouvelle publication).")
 MSG_DONNEES = (f"Les données de travail ont changé depuis la préparation{NBSP}: "
                "préparez une nouvelle publication.")
 
@@ -68,12 +70,15 @@ def lire_donnees(travail: Travail | None) -> bytes | None:
 def motif_refus(bd: Session, publication: Publication, travail: Travail | None, donnees: bytes | None,
                 acquittement: bool | None) -> tuple[int, str] | None:
     """(code HTTP, message) qui interdit de publier, ou ``None``. Règle unique de ``publier`` et de la page
-    de détail, dans cet ordre : statut, contrôles bloquants, prise de connaissance (seulement si
-    ``acquittement`` n'est pas ``None``), origine dépassée, données de travail modifiées."""
+    de détail, dans cet ordre : statut, travail ou rapport de qualité absent, contrôles bloquants, prise de
+    connaissance (seulement si ``acquittement`` n'est pas ``None``), origine dépassée, données de travail
+    modifiées."""
     if publication.statut != "brouillon":
         return 409, message_statut(publication.statut)
     rapport = rapport_de(travail)
-    niveau = rapport["niveau"] if rapport else None
+    if rapport is None:  # aucun travail, ou contrôles de qualité jamais conservés : rien n'a été vérifié
+        return 409, MSG_SANS_RAPPORT
+    niveau = rapport["niveau"]
     if niveau == "bloquant":
         return 409, MSG_BLOQUANT
     if acquittement is not None and niveau == "attention" and not acquittement:
@@ -139,7 +144,7 @@ def publier(bd: Session, publication_id: int, acteur_id: int, acquittement: bool
         fin = publication.publiee_le.isoformat()
         relecture = "Relue par un administrateur."
         if (rapport_de(travail) or {}).get("niveau") == "attention":
-            relecture += " Contrôles à examiner pris en connaissance."
+            relecture += " Prise de connaissance des contrôles à examiner confirmée."
         _etapes(travail,
                 relecture={"statut": "ok", "message": relecture, "fin": fin},
                 publication={"statut": "ok", "debut": t.isoformat(), "fin": fin,

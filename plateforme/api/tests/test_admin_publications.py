@@ -392,6 +392,82 @@ def test_publication_plus_recente_entre_temps(client, base_archives, admin, tmp_
     assert r.status_code == 409 and r.json()["detail"] == attendu
 
 
+MSG_SANS_RAPPORT = (f"Ce brouillon n'a pas de rapport de qualité conservé{NBSP}: publication impossible "
+                    "(préparez une nouvelle publication).")
+
+
+def test_brouillon_sans_travail_refuse(client, base_archives, admin, tmp_path):
+    bd = base_archives
+    pub = brouillon_synthetique(bd, tmp_path)
+    bd.query(Travail).filter_by(publication_id=pub.id).delete()
+    bd.commit()
+    d = client.get(f"{URL}/publications/{pub.id}").json()
+    assert d["publiable"] is False and d["motif_non_publiable"] == MSG_SANS_RAPPORT
+    r = client.post(f"{URL}/publications/{pub.id}/publier", json={"acquittement": True})
+    assert r.status_code == 409 and r.json()["detail"] == MSG_SANS_RAPPORT
+    assert bd.query(func.max(Prix.mois)).scalar() == "2026-10"
+    assert entrees(bd, "publication_publiee") == []
+
+
+def test_brouillon_sans_rapport_refuse(client, base_archives, admin, tmp_path):
+    bd = base_archives
+    pub = brouillon_synthetique(bd, tmp_path)
+    travail = bd.query(Travail).filter_by(publication_id=pub.id).one()
+    travail.etapes = [{**e, "resultat": None} if e["code"] == "controles" else e for e in travail.etapes]
+    bd.commit()
+    r = client.post(f"{URL}/publications/{pub.id}/publier", json={"acquittement": True})
+    assert r.status_code == 409 and r.json()["detail"] == MSG_SANS_RAPPORT
+    bd.expire_all()
+    assert bd.get(Publication, pub.id).statut == "brouillon"
+    assert bd.query(func.max(Prix.mois)).scalar() == "2026-10"
+
+
+def test_publier_est_atomique(client, base_archives, admin, tmp_path, monkeypatch):
+    """Échec du journal après le chargement des prix : rien n'est validé (prix, statut, révisions, journal)."""
+    bd = base_archives
+    pub = brouillon_synthetique(bd, tmp_path)
+    travail = bd.query(Travail).filter_by(publication_id=pub.id).one()
+    etapes_avant = [dict(e) for e in travail.etapes]
+    journal_avant = bd.query(EntreeJournal).count()  # connexion de l'administrateur
+    from taches import charger_donnees as cd
+
+    fusions = []
+    vraie_fusion = cd.fusionner_prix
+
+    def fusion_espionnee(*args, **kwargs):
+        resultat = vraie_fusion(*args, **kwargs)
+        fusions.append(resultat)
+        return resultat
+
+    def journal_en_panne(*args, **kwargs):
+        assert fusions, "le journal doit être appelé après fusionner_prix"
+        raise RuntimeError("journal indisponible")
+
+    monkeypatch.setattr(cd, "fusionner_prix", fusion_espionnee)
+    monkeypatch.setattr(publications, "journaliser", journal_en_panne)
+    with pytest.raises(RuntimeError, match="journal indisponible"):
+        publications.publier(bd, pub.id, admin.id, acquittement=False, ip=None)
+    assert fusions and fusions[0].nouveaux == 120  # les prix avaient bien été fusionnés dans la transaction
+    bd.expire_all()
+    assert bd.get(Publication, pub.id).statut == "brouillon"
+    assert bd.get(Publication, pub.id).publiee_le is None
+    assert bd.query(Prix).filter_by(mois="2026-11").count() == 0
+    assert bd.query(RevisionPrix).count() == 0
+    assert bd.query(EntreeJournal).count() == journal_avant and entrees(bd, "publication_publiee") == []
+    assert bd.query(Travail).filter_by(publication_id=pub.id).one().etapes == etapes_avant
+
+
+def test_message_de_relecture_apres_prise_de_connaissance(client, base_archives, admin, tmp_path):
+    bd = base_archives
+    pub = brouillon_synthetique(bd, tmp_path, rapport_niveau="attention")
+    assert client.post(f"{URL}/publications/{pub.id}/publier", json={"acquittement": True}).status_code == 200
+    bd.expire_all()
+    travail = bd.query(Travail).filter_by(publication_id=pub.id).one()
+    message = next(e["message"] for e in travail.etapes if e["code"] == "relecture")
+    assert message == ("Relue par un administrateur. Prise de connaissance des contrôles à examiner "
+                       "confirmée.")
+
+
 def test_publier_inconnue(client, bd, admin):
     assert client.post(f"{URL}/publications/999/publier", json={"acquittement": True}).status_code == 404
     assert client.post(f"{URL}/publications/999/abandonner").status_code == 404

@@ -52,7 +52,7 @@ const CLES: Record<string, string> = {
   avant: "Rôle avant",
   apres: "Rôle après",
   mois_origine: "Mois d'origine",
-  acquittement: "Contrôles pris en connaissance",
+  acquittement: "Prise de connaissance des contrôles à examiner",
   prix_nouveaux: "Prix nouveaux",
   prix_revises: "Prix révisés",
   source: "Source des données",
@@ -60,7 +60,7 @@ const CLES: Record<string, string> = {
 
 const VALEURS: Record<string, Record<string, string>> = {
   motif: { identifiants: "identifiants incorrects", en_attente: "compte en attente", inactif: "compte inactif" },
-  origine: { ligne_de_commande: "ligne de commande" },
+  origine: { ligne_de_commande: "ligne de commande", purge: "purge automatique" },
   source: { hdx: "téléchargement depuis HDX", fichier: "fichier déposé" },
   role: { utilisateur: "utilisateur", administrateur: "administrateur" },
   avant: { utilisateur: "utilisateur", administrateur: "administrateur" },
