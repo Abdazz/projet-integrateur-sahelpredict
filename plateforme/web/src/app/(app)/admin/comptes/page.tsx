@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FiltresComptes } from "@/components/admin/comptes/FiltresComptes";
 import { PaginationComptes } from "@/components/admin/comptes/PaginationComptes";
 import { TableauComptes } from "@/components/admin/comptes/TableauComptes";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { exigerAdministrateur } from "@/lib/admin-serveur";
-import { lireParametres } from "@/lib/admin/comptes";
+import { adresseComptes, lireParametres } from "@/lib/admin/comptes";
 import { apiServeur, siIndisponible } from "@/lib/api/serveur";
 import { formatNombre } from "@/lib/format";
 
@@ -44,6 +45,8 @@ export default async function PageComptes({ searchParams }: Parametres) {
     );
   }
   const { elements, total, par_page, compteurs } = r.data;
+  const pages = Math.max(1, Math.ceil(total / par_page));
+  const horsLimite = parametres.page > pages;
 
   return (
     <div className="space-y-6">
@@ -55,8 +58,19 @@ export default async function PageComptes({ searchParams }: Parametres) {
       <p className="text-base">
         {formatNombre(total, 0)} {total > 1 ? "comptes" : "compte"}
       </p>
-      <TableauComptes comptes={elements} moiCourriel={moi.courriel} />
-      <PaginationComptes parametres={parametres} total={total} parPage={par_page} />
+      {horsLimite ? (
+        <p role="status" className="max-w-2xl text-base leading-7">
+          La page {parametres.page} n&apos;existe pas : il n&apos;y a que {pages} {pages > 1 ? "pages" : "page"}.{" "}
+          <Link href={adresseComptes({ ...parametres, page: pages })} className="font-bold text-marque underline underline-offset-4">
+            Aller à la dernière page
+          </Link>
+        </p>
+      ) : (
+        <>
+          <TableauComptes comptes={elements} moiCourriel={moi.courriel} />
+          <PaginationComptes parametres={parametres} total={total} parPage={par_page} />
+        </>
+      )}
     </div>
   );
 }

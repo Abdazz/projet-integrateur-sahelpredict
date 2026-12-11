@@ -88,6 +88,9 @@ describe("lireParametres", () => {
       suppression: true,
     });
   });
+  test("page plafonnée à 10 000", () => {
+    expect(lireParametres({ page: "99999999999" }).page).toBe(10000);
+  });
   test("recherche limitée à 200 caractères", () => {
     expect(lireParametres({ recherche: "a".repeat(300) }).recherche).toHaveLength(200);
   });

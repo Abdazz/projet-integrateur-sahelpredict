@@ -16,6 +16,7 @@ vi.mock("@/lib/api/client", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
+import { DialogueConfirmation } from "./DialogueConfirmation";
 import { DialogueRefus } from "./DialogueRefus";
 import { TableauComptes } from "./TableauComptes";
 
@@ -131,8 +132,7 @@ describe("TableauComptes", () => {
     expect(post).toHaveBeenCalledWith("/api/v1/admin/comptes/{compte_id}/valider", {
       params: { path: { compte_id: 7 } },
     });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Awa Ouedraogo"));
-    expect(screen.getByRole("status")).toHaveTextContent("Actif");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Demande de Awa Ouedraogo validée."));
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -200,7 +200,7 @@ describe("TableauComptes", () => {
       params: { path: { compte_id: 7 } },
       body: { role: "administrateur" },
     });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Administrateur"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/Awa Ouedraogo a maintenant le rôle.: Administrateur/));
   });
 
   test("refuser : motif obligatoire, puis POST avec le motif", async () => {
@@ -225,7 +225,7 @@ describe("TableauComptes", () => {
     expect(within(boite).getByText(/irréversible/)).toBeInTheDocument();
     await userEvent.click(within(boite).getByRole("button", { name: "Confirmer la suppression" }));
     expect(del).toHaveBeenCalledWith("/api/v1/admin/comptes/{compte_id}", { params: { path: { compte_id: 7 } } });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/supprimé/));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Compte de Awa Ouedraogo supprimé."));
   });
 
   test("panne réseau : message de connexion dans role=alert", async () => {
@@ -238,5 +238,67 @@ describe("TableauComptes", () => {
   test("liste vide", () => {
     render(<TableauComptes comptes={[]} moiCourriel="a@b.c" />);
     expect(screen.getByText("Aucun compte ne correspond à ces critères.")).toBeInTheDocument();
+  });
+
+  test("noms accessibles exacts des sept boutons", () => {
+    const NBSP = "\u00a0";
+    const en = compte({ id: 1, nom: "Ana", courriel: "1@x.org", statut: "en_attente" });
+    const actif = compte({ id: 2, nom: "Bob", courriel: "2@x.org" });
+    const admin = compte({ id: 3, nom: "Cléo", courriel: "3@x.org", role: "administrateur", suppression_demandee_le: "2026-12-05T08:00:00Z" });
+    const desactive = compte({ id: 4, nom: "Dan", courriel: "4@x.org", statut: "desactive" });
+    render(<TableauComptes comptes={[en, actif, admin, desactive]} moiCourriel="a@b.c" />);
+    const noms = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(noms).toEqual([
+      "Valider la demande de Ana",
+      "Refuser la demande de Ana",
+      "Désactiver le compte de Bob",
+      `Rendre administrateur${NBSP}: Bob`,
+      "Désactiver le compte de Cléo",
+      "Retirer le rôle d'administrateur à Cléo",
+      "Supprimer le compte de Cléo",
+      "Réactiver le compte de Dan",
+      "Supprimer le compte de Dan",
+    ]);
+  });
+
+  test("compte connecté absent de la page (moiId = -1) : toutes les actions du statut sont proposées", () => {
+    render(<TableauComptes comptes={[compte({ role: "administrateur", courriel: "autre@x.org" })]} moiCourriel="admin@x.org" />);
+    expect(screen.getByRole("button", { name: /^Désactiver/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Retirer le rôle/ })).toBeInTheDocument();
+  });
+
+  test("après une confirmation réussie, la boîte se ferme et le focus est sur la zone de résultat", async () => {
+    post.mockResolvedValue({ response: { ok: true, status: 200 }, data: compte({ statut: "desactive", statut_libelle: "Désactivé" }) });
+    render(<TableauComptes comptes={[compte()]} moiCourriel="a@b.c" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Désactiver/ }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirmer la désactivation" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
+    expect(screen.getByRole("status")).toHaveTextContent("Compte de Awa Ouedraogo désactivé.");
+  });
+
+  test("après une action directe réussie, le focus est sur la zone de résultat", async () => {
+    post.mockResolvedValue({ response: { ok: true, status: 200 }, data: compte() });
+    render(<TableauComptes comptes={[compte({ statut: "desactive", statut_libelle: "Désactivé" })]} moiCourriel="a@b.c" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Réactiver/ }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
+  });
+
+  test("après une erreur d'action directe, le focus est sur l'alerte", async () => {
+    post.mockResolvedValue({ response: { ok: false, status: 409 }, error: { detail: "Refusé par le serveur." } });
+    render(<TableauComptes comptes={[compte({ statut: "desactive", statut_libelle: "Désactivé" })]} moiCourriel="a@b.c" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Réactiver/ }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+  });
+});
+
+describe("DialogueConfirmation", () => {
+  test("Échap ferme la boîte", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <DialogueConfirmation open titre="Titre" description="Texte" libelleConfirmer="Confirmer" onOpenChange={onOpenChange} onConfirmer={vi.fn()} />,
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

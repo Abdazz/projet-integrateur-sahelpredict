@@ -16,6 +16,7 @@ export function DialogueConfirmation({
   description,
   libelleConfirmer,
   onOpenChange,
+  finalFocus,
   onConfirmer,
 }: {
   open: boolean;
@@ -23,6 +24,8 @@ export function DialogueConfirmation({
   description: string;
   libelleConfirmer: string;
   onOpenChange: (ouvert: boolean) => void;
+  /** Élément qui reçoit le focus à la fermeture (`true` : comportement par défaut, retour au déclencheur). */
+  finalFocus?: () => HTMLElement | boolean | null;
   onConfirmer: () => Promise<string | undefined> | string | undefined | void;
 }) {
   const [enCours, setEnCours] = useState(false);
@@ -48,6 +51,7 @@ export function DialogueConfirmation({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Popup
+          finalFocus={finalFocus}
           onKeyDown={piegerTabulation}
           className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-lg border border-bordure bg-fond p-6 text-texte shadow-xl"
         >

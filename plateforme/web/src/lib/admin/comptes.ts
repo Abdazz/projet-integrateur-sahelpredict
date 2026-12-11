@@ -73,14 +73,14 @@ export async function envoyerAction(action: Action, compte: CompteAdmin, motif?:
           reactiver: "/api/v1/admin/comptes/{compte_id}/reactiver",
         } as const;
         const { response, data, error } = await apiClient.POST(chemin[action], params);
-        return response.ok ? { ok: true, message: messageStatut(data ?? compte) } : { ok: false, message: messageApi(error) };
+        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageApi(error) };
       }
       case "refuser": {
         const { response, data, error } = await apiClient.POST("/api/v1/admin/comptes/{compte_id}/refuser", {
           ...params,
           body: { motif: motif ?? "" },
         });
-        return response.ok ? { ok: true, message: messageStatut(data ?? compte) } : { ok: false, message: messageApi(error) };
+        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageApi(error) };
       }
       case "promouvoir":
       case "retrograder": {
@@ -90,13 +90,13 @@ export async function envoyerAction(action: Action, compte: CompteAdmin, motif?:
         });
         const c = data ?? compte;
         return response.ok
-          ? { ok: true, message: `Compte de ${c.nom}${NBSP}: rôle ${c.role_libelle}.` }
+          ? { ok: true, message: messageAction(action, c) }
           : { ok: false, message: messageApi(error) };
       }
       case "supprimer": {
         const { response, error } = await apiClient.DELETE("/api/v1/admin/comptes/{compte_id}", params);
         return response.ok
-          ? { ok: true, message: `Le compte de ${compte.nom} est supprimé.` }
+          ? { ok: true, message: messageAction(action, compte) }
           : { ok: false, message: messageApi(error) };
       }
     }
@@ -105,9 +105,46 @@ export async function envoyerAction(action: Action, compte: CompteAdmin, motif?:
   }
 }
 
-function messageStatut(c: CompteAdmin): string {
-  return `Compte de ${c.nom}${NBSP}: ${c.statut_libelle}.`;
+/** Message de succès, court et homogène (l'API ne renvoie que le compte mis à jour). */
+export function messageAction(action: Action, c: CompteAdmin): string {
+  switch (action) {
+    case "valider":
+      return `Demande de ${c.nom} validée.`;
+    case "refuser":
+      return `Demande de ${c.nom} refusée.`;
+    case "desactiver":
+      return `Compte de ${c.nom} désactivé.`;
+    case "reactiver":
+      return `Compte de ${c.nom} réactivé.`;
+    case "promouvoir":
+      return `${c.nom} a maintenant le rôle${NBSP}: ${c.role_libelle}.`;
+    case "retrograder":
+      return `${c.nom} a maintenant le rôle${NBSP}: ${c.role_libelle}.`;
+    case "supprimer":
+      return `Compte de ${c.nom} supprimé.`;
+  }
 }
+
+/** Fin du nom accessible d'un bouton d'action, après son libellé visible (qui doit en rester le début). */
+export function suffixeNomAccessible(action: Action, nom: string): string {
+  switch (action) {
+    case "valider":
+    case "refuser":
+      return ` la demande de ${nom}`;
+    case "desactiver":
+    case "reactiver":
+      return ` le compte de ${nom}`;
+    case "promouvoir":
+      return `${NBSP}: ${nom}`;
+    case "retrograder":
+      return ` à ${nom}`;
+    case "supprimer":
+      return ` de ${nom}`;
+  }
+}
+
+/** Borne de `page` : au-delà, l'API répondrait 422. */
+const PAGE_MAX = 10_000;
 
 export const STATUTS = ["en_attente", "actif", "desactive", "refuse"] as const;
 export type Statut = (typeof STATUTS)[number];
@@ -132,7 +169,7 @@ export function lireParametres(brut: Brut): ParametresComptes {
   const statut = !suppression && (STATUTS as readonly string[]).includes(statutBrut ?? "") ? (statutBrut as Statut) : undefined;
   const recherche = (premier(brut.recherche) ?? "").trim().slice(0, 200);
   const n = Number.parseInt(premier(brut.page) ?? "", 10);
-  return { statut, suppression, recherche, page: Number.isInteger(n) && n >= 1 ? n : 1 };
+  return { statut, suppression, recherche, page: Number.isInteger(n) && n >= 1 ? Math.min(n, PAGE_MAX) : 1 };
 }
 
 /** Adresse de la page pour des paramètres donnés (page 1 omise). */

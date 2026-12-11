@@ -8,6 +8,7 @@ import {
   ACTIONS_CONFIRMEES,
   envoyerAction,
   LIBELLES_ACTIONS,
+  suffixeNomAccessible,
   type Action,
   type CompteAdmin,
 } from "@/lib/admin/comptes";
@@ -86,17 +87,30 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<string>();
   const [erreur, setErreur] = useState<string>();
+  // Le dialogue garde ses dernières valeurs pendant la transition de sortie : `ouvert` seul change à la fermeture.
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [ouvert, setOuvert] = useState(false);
   const zoneMessage = useRef<HTMLDivElement>(null);
+  const zoneErreur = useRef<HTMLParagraphElement>(null);
+  const [demandeFocus, setDemandeFocus] = useState<{ cible: "status" | "alerte"; n: number } | null>(null);
+  // Succès d'une action confirmée : le focus va au résultat à la fermeture de la boîte (finalFocus).
+  const focusApresDialogue = useRef(false);
   // Le compte connecté n'est pas identifié par un numéro dans /moi : on le retrouve par son courriel.
   const moiId = comptes.find((c) => c.courriel.toLowerCase() === moiCourriel.toLowerCase())?.id ?? -1;
 
   useEffect(() => {
     // Le bouton cliqué peut disparaître (statut changé, compte supprimé) : le focus passe au résultat.
-    if (message || erreur) zoneMessage.current?.focus();
-  }, [message, erreur]);
+    if (!demandeFocus) return;
+    (demandeFocus.cible === "status" ? zoneMessage.current : zoneErreur.current)?.focus();
+  }, [demandeFocus]);
 
-  async function executer(action: Action, compte: CompteAdmin, motif?: string): Promise<string | undefined> {
+  function focusFinal(): HTMLElement | boolean | null {
+    if (!focusApresDialogue.current) return true;
+    focusApresDialogue.current = false;
+    return zoneMessage.current;
+  }
+
+  async function executer(action: Action, compte: CompteAdmin, motif?: string, viaDialogue = false): Promise<string | undefined> {
     setEnCours(true);
     setMessage(undefined);
     setErreur(undefined);
@@ -104,6 +118,8 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
     setEnCours(false);
     if (r.ok) {
       setMessage(r.message);
+      if (viaDialogue) focusApresDialogue.current = true;
+      else setDemandeFocus((d) => ({ cible: "status", n: (d?.n ?? 0) + 1 }));
       routeur.refresh();
       return undefined;
     }
@@ -113,10 +129,14 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
   async function declencher(action: Action, compte: CompteAdmin) {
     if (action === "refuser" || ACTIONS_CONFIRMEES.includes(action)) {
       setDialogue({ action, compte });
+      setOuvert(true);
       return;
     }
     const e = await executer(action, compte);
-    if (e) setErreur(e);
+    if (e) {
+      setErreur(e);
+      setDemandeFocus((d) => ({ cible: "alerte", n: (d?.n ?? 0) + 1 }));
+    }
   }
 
   const actif = dialogue ? confirmation(dialogue.action, dialogue.compte.nom) : null;
@@ -127,7 +147,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
         {message ? <p className="rounded-lg border border-bordure border-l-[6px] border-l-donnee-stable bg-surface px-4 py-3 text-base">{message}</p> : null}
       </div>
       {erreur ? (
-        <p role="alert" className="rounded-lg border border-bordure border-l-[6px] border-l-donnee-alerte bg-surface px-4 py-3 text-base">
+        <p ref={zoneErreur} tabIndex={-1} role="alert" className="rounded-lg border border-bordure border-l-[6px] border-l-donnee-alerte bg-surface px-4 py-3 text-base">
           {erreur}
         </p>
       ) : null}
@@ -198,7 +218,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
                             className={a === "valider" ? BOUTON_PRINCIPAL : BOUTON_SECONDAIRE}
                           >
                             {LIBELLES_ACTIONS[a]}
-                            <span className="sr-only"> {a === "retrograder" ? "à" : "le compte de"} {c.nom}</span>
+                            <span className="sr-only">{suffixeNomAccessible(a, c.nom)}</span>
                           </button>
                         ))}
                       </div>
@@ -212,22 +232,24 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
       )}
 
       <DialogueRefus
-        open={dialogue?.action === "refuser"}
+        open={ouvert && dialogue?.action === "refuser"}
         nom={dialogue?.compte.nom ?? ""}
         onOpenChange={(o) => {
-          if (!o) setDialogue(null);
+          if (!o) setOuvert(false);
         }}
-        onEnvoyer={(motif) => (dialogue ? executer("refuser", dialogue.compte, motif) : undefined)}
+        finalFocus={focusFinal}
+        onEnvoyer={(motif) => (dialogue ? executer("refuser", dialogue.compte, motif, true) : undefined)}
       />
       <DialogueConfirmation
-        open={dialogue !== null && dialogue.action !== "refuser"}
+        open={ouvert && dialogue !== null && dialogue.action !== "refuser"}
         titre={actif?.titre ?? ""}
         description={actif?.description ?? ""}
         libelleConfirmer={actif?.libelle ?? ""}
         onOpenChange={(o) => {
-          if (!o) setDialogue(null);
+          if (!o) setOuvert(false);
         }}
-        onConfirmer={() => (dialogue ? executer(dialogue.action, dialogue.compte) : undefined)}
+        finalFocus={focusFinal}
+        onConfirmer={() => (dialogue ? executer(dialogue.action, dialogue.compte, undefined, true) : undefined)}
       />
     </div>
   );
