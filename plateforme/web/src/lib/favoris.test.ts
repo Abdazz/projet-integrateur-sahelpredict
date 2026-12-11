@@ -9,7 +9,7 @@ vi.mock("@/lib/api/client", () => ({
 
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
 import { MESSAGE_SERVEUR } from "@/lib/api/messages";
-import { changerSuivi, compterRisquesSuivis, idsSuivis, phraseRisquesSuivis } from "./favoris";
+import { changerSuivi, compterRisquesSuivis, phraseRisquesSuivis } from "./favoris";
 
 type Ligne = components["schemas"]["LignePrevision"];
 
@@ -71,10 +71,6 @@ describe("changerSuivi", () => {
 });
 
 describe("marchés suivis et risques de hausse", () => {
-  test("idsSuivis : identifiants des marchés suivis", () => {
-    expect([...idsSuivis([{ market_id: 3 }, { market_id: 7 }])]).toEqual([3, 7]);
-  });
-
   test("compterRisquesSuivis : seules les lignes en risque de hausse des marchés suivis", () => {
     const lignes = [ligne(1, true), ligne(1, true, "sorgho"), ligne(2, true), ligne(3, false)];
     expect(compterRisquesSuivis(lignes, new Set([1, 3]))).toBe(2);

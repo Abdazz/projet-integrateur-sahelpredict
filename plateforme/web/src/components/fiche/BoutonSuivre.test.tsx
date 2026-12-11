@@ -14,21 +14,29 @@ import { BoutonSuivre } from "./BoutonSuivre";
 
 const ok = (status = 200) => ({ response: { ok: true, status } });
 const chemin = { params: { path: { market_id: 12 } } };
+// Libellé d'action qui change : pas d'aria-pressed (APG : le nom d'un bouton bascule ne change pas) ; l'étoile pleine
+// signale visuellement l'état « suivi ».
+const etoilePleine = (b: HTMLElement) => (b.querySelector("svg")?.getAttribute("class") ?? "").split(/\s+/).includes("fill-current");
+function suivi(nom: "Suivre ce marché" | "Ne plus suivre ce marché") {
+  const b = screen.getByRole("button", { name: nom });
+  expect(b).not.toHaveAttribute("aria-pressed");
+  expect(etoilePleine(b)).toBe(nom === "Ne plus suivre ce marché");
+  return b;
+}
 
 beforeEach(() => {
   for (const f of [PUT, DELETE, refresh]) f.mockReset();
 });
 
 describe("BoutonSuivre", () => {
-  test("non suivi : « Suivre ce marché », aria-pressed faux", () => {
+  test("non suivi : « Suivre ce marché », étoile vide, sans aria-pressed", () => {
     render(<BoutonSuivre marketId={12} suivi={false} />);
-    const bouton = screen.getByRole("button", { name: "Suivre ce marché" });
-    expect(bouton).toHaveAttribute("aria-pressed", "false");
+    suivi("Suivre ce marché");
   });
 
-  test("suivi : « Ne plus suivre ce marché », aria-pressed vrai", () => {
+  test("suivi : « Ne plus suivre ce marché », étoile pleine, sans aria-pressed", () => {
     render(<BoutonSuivre marketId={12} suivi />);
-    expect(screen.getByRole("button", { name: "Ne plus suivre ce marché" })).toHaveAttribute("aria-pressed", "true");
+    suivi("Ne plus suivre ce marché");
   });
 
   test("PUT puis DELETE : état basculé, rafraîchissement après chaque succès", async () => {
@@ -38,13 +46,12 @@ describe("BoutonSuivre", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Suivre ce marché" }));
     expect(PUT).toHaveBeenCalledWith("/api/v1/favoris/{market_id}", chemin);
-    const suivi = screen.getByRole("button", { name: "Ne plus suivre ce marché" });
-    expect(suivi).toHaveAttribute("aria-pressed", "true");
+    const bouton = suivi("Ne plus suivre ce marché");
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
 
-    await userEvent.click(suivi);
+    await userEvent.click(bouton);
     expect(DELETE).toHaveBeenCalledWith("/api/v1/favoris/{market_id}", chemin);
-    expect(screen.getByRole("button", { name: "Suivre ce marché" })).toHaveAttribute("aria-pressed", "false");
+    suivi("Suivre ce marché");
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -56,11 +63,11 @@ describe("BoutonSuivre", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Suivre ce marché" }));
     // Optimiste : l'état change avant la réponse.
-    expect(screen.getByRole("button", { name: "Ne plus suivre ce marché" })).toHaveAttribute("aria-pressed", "true");
+    suivi("Ne plus suivre ce marché");
 
     resoudre({ response: { ok: false, status: 404 }, error: { detail: "Marché inconnu" } });
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Marché inconnu"));
-    expect(screen.getByRole("button", { name: "Suivre ce marché" })).toHaveAttribute("aria-pressed", "false");
+    suivi("Suivre ce marché");
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -69,7 +76,7 @@ describe("BoutonSuivre", () => {
     render(<BoutonSuivre marketId={12} suivi />);
     await userEvent.click(screen.getByRole("button", { name: "Ne plus suivre ce marché" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/Connexion impossible/));
-    expect(screen.getByRole("button", { name: "Ne plus suivre ce marché" })).toHaveAttribute("aria-pressed", "true");
+    suivi("Ne plus suivre ce marché");
   });
 
   test("un second clic pendant la requête est ignoré", async () => {
@@ -77,7 +84,8 @@ describe("BoutonSuivre", () => {
     render(<BoutonSuivre marketId={12} suivi={false} />);
     const bouton = screen.getByRole("button", { name: "Suivre ce marché" });
     await userEvent.click(bouton);
-    await userEvent.click(bouton);
+    expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(screen.getByRole("button"));
     expect(PUT).toHaveBeenCalledTimes(1);
     expect(DELETE).not.toHaveBeenCalled();
   });

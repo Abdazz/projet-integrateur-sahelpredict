@@ -86,6 +86,16 @@ describe("accueil, carte « Vos marchés suivis »", () => {
     expect(screen.getByRole("link", { name: "Recevoir un courriel à chaque publication" })).toBeInTheDocument();
   });
 
+  test("compte non lu (GET /moi en échec) : carte sans invitation au courriel", async () => {
+    const r = publiee();
+    r.api.GET.mockResolvedValue({ data: [] });
+    chargerReunion.mockResolvedValue(r);
+    chargerMoi.mockResolvedValue(null);
+    render(await Accueil({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("heading", { name: "Vos marchés suivis" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Recevoir un courriel à chaque publication" })).not.toBeInTheDocument();
+  });
+
   test("marchés suivis indisponibles : pas de carte", async () => {
     const r = publiee();
     r.api.GET.mockResolvedValue({ data: [] });

@@ -16,7 +16,7 @@ function phrase(nom: string, v: number): string {
 }
 
 /**
- * Chiffres clés de la réunion : risques de hausse (le chiffre qui compte), marchés suivis et
+ * Chiffres clés de la réunion : risques de hausse (le chiffre qui compte), marchés couverts et
  * variation moyenne prévue par céréale. Les libellés des céréales viennent des lignes de l'API.
  */
 export function ChiffresCles({ chiffres, lignes }: { chiffres: Chiffres; lignes: Ligne[] }) {
@@ -42,12 +42,12 @@ export function ChiffresCles({ chiffres, lignes }: { chiffres: Chiffres; lignes:
             <p className="text-5xl leading-none font-bold tabular-nums">
               <Compteur valeur={chiffres.marches_suivis} format="entier" />
             </p>
-            <p className="mt-2 text-sm text-texte-doux">marchés suivis</p>
+            <p className="mt-2 text-sm text-texte-doux">marchés couverts</p>
           </div>
         </div>
 
         <div className="p-5">
-          <p className="mb-3 text-sm text-texte-doux">Variation moyenne prévue sur les marchés suivis</p>
+          <p className="mb-3 text-sm text-texte-doux">Variation moyenne prévue sur les marchés couverts</p>
           <ul className="grid gap-y-3 sm:grid-cols-3 sm:gap-x-3">
             {CEREALES.map((cle) => {
               const v = chiffres.variation_moyenne_pct[cle];

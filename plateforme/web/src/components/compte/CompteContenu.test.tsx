@@ -104,6 +104,20 @@ describe("section « Notifications et marchés suivis »", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  test("retraits successifs vers le même voisin : le focus revient chaque fois sur lui (jamais sur body)", async () => {
+    DELETE.mockResolvedValue({ response: { ok: true, status: 204 } });
+    const trois: Favori[] = [
+      { market_id: 3, marche: "Boromo", region: "Boucle du Mouhoun", region_libelle: "Boucle du Mouhoun", cree_le: "2026-12-01T10:00:00Z" },
+      ...FAVORIS,
+    ];
+    monter({}, trois);
+    await userEvent.click(screen.getByRole("button", { name: "Ne plus suivre Boromo" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ne plus suivre Dori" })).toHaveFocus());
+    await userEvent.click(screen.getByRole("button", { name: "Ne plus suivre Kaya" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Kaya" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ne plus suivre Dori" })).toHaveFocus());
+  });
+
   test("« Ne plus suivre » en échec : la ligne reste, message en alerte", async () => {
     DELETE.mockResolvedValue({ response: { ok: false, status: 404 }, error: { detail: "Marché inconnu" } });
     monter();

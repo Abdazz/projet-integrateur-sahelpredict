@@ -22,11 +22,6 @@ export async function changerSuivi(marketId: number, suivre: boolean): Promise<s
   }
 }
 
-/** Identifiants des marchés suivis (réponse de `GET /favoris`). */
-export function idsSuivis(favoris: readonly { market_id: number }[]): Set<number> {
-  return new Set(favoris.map((f) => f.market_id));
-}
-
 /** Nombre de lignes (marché, céréale) en risque de hausse sur les marchés suivis. */
 export function compterRisquesSuivis(lignes: readonly Ligne[], suivis: ReadonlySet<number>): number {
   return lignes.filter((l) => l.alerte && suivis.has(l.market_id)).length;

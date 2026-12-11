@@ -12,14 +12,17 @@ export const metadata = { title: "Liste des prévisions" };
 type Parametres = { searchParams: Promise<{ reunion?: string | string[] }> };
 
 export default async function PageMarches({ searchParams }: Parametres) {
-  const resultat = await chargerReunion((await searchParams).reunion, "/marches");
+  // Marchés suivis (étoile et filtre `suivis=1`) demandés en même temps que la réunion ; `null` si l'API ne répond pas.
+  const [resultat, favorisCharges] = await Promise.all([
+    chargerReunion((await searchParams).reunion, "/marches"),
+    chargerFavoris(),
+  ]);
   if (resultat.statut === "message") {
     return <MessageEtat titre={resultat.titre} texte={resultat.texte} lien={resultat.lien} />;
   }
   const { data } = resultat;
   const ancien = data.etat.etat === "donnees_trop_anciennes";
-  // Marchés suivis (étoile et filtre `suivis=1`) ; `null` si l'API ne répond pas.
-  const favoris = ancien ? null : await chargerFavoris();
+  const favoris = ancien ? null : favorisCharges;
 
   return (
     <div className="space-y-6">

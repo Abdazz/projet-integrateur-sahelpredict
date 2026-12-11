@@ -65,7 +65,8 @@ export default async function Accueil({ searchParams }: Parametres) {
             <CarteMarchesSuivis
               lignes={data.lignes}
               suivis={favoris.map((m) => m.market_id)}
-              notifications={moi?.notifications_publication ?? false}
+              // Compte non lu (`null`) : pas d'invitation au courriel, faute de connaître la préférence.
+              notifications={moi?.notifications_publication ?? true}
               hrefListe={avecReunion("/marches?suivis=1", reunionPortee)}
             />
           ) : null}

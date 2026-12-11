@@ -261,13 +261,14 @@ function ListeMarchesSuivis({ favoris }: { favoris: Favori[] | null }) {
   const [annonce, setAnnonce] = useState<string>();
   const [enCours, setEnCours] = useState<number | null>(null);
   // Après un retrait, le focus passe au marché suivant (ou précédent), sinon au titre de la liste.
-  const [cible, setCible] = useState<number | "titre" | null>(null);
+  // `n` : compteur, pour que deux retraits successifs vers le même voisin redonnent le focus à chaque fois.
+  const [cible, setCible] = useState<{ id: number | "titre"; n: number } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const boutons = useRef(new Map<number, HTMLButtonElement>());
 
   useEffect(() => {
     if (cible === null) return;
-    (cible === "titre" ? titre.current : boutons.current.get(cible))?.focus();
+    (cible.id === "titre" ? titre.current : boutons.current.get(cible.id))?.focus();
   }, [cible]);
 
   async function retirer(f: Favori) {
@@ -281,7 +282,7 @@ function ListeMarchesSuivis({ favoris }: { favoris: Favori[] | null }) {
       const voisin = liste[rang + 1] ?? liste[rang - 1];
       setListe(liste.filter((m) => m.market_id !== f.market_id));
       setAnnonce(`${f.marche} n'est plus suivi.`);
-      setCible(voisin ? voisin.market_id : "titre");
+      setCible((c) => ({ id: voisin ? voisin.market_id : "titre", n: (c?.n ?? 0) + 1 }));
       routeur.refresh();
     } else {
       setErreur(message);

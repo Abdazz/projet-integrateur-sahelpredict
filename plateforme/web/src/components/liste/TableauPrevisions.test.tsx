@@ -260,3 +260,29 @@ describe("marchés suivis", () => {
     expect(screen.queryByText(/marchés suivis/)).not.toBeInTheDocument();
   });
 });
+
+describe("lien vers la fiche du marché", () => {
+  test("le nom du marché mène à sa fiche (tableau et carte mobile), réunion conservée", () => {
+    render(<TableauPrevisions lignes={LIGNES} etat="modele" moisReunion="2026-11" reunion="2026-11" suivis={[2]} />);
+    const tableau = screen.getAllByRole("table")[0];
+    expect(within(tableau).getByRole("link", { name: "Kaya" })).toHaveAttribute("href", "/marches/1?reunion=2026-11");
+    // L'étoile reste hors du lien ; l'en-tête de ligne garde « (suivi) ».
+    expect(within(tableau).getByRole("link", { name: "Dori" })).toHaveAttribute("href", "/marches/2?reunion=2026-11");
+    expect(within(tableau).getByRole("rowheader", { name: "Dori (suivi)" })).toBeInTheDocument();
+    const cartes = screen.getByRole("list", { name: "Prévisions par marché et par céréale" });
+    expect(within(cartes).getByRole("link", { name: "Titao" })).toHaveAttribute("href", "/marches/3?reunion=2026-11");
+  });
+
+  test("réunion par défaut : lien sans ?reunion= ; la case « Ma sélection » est inchangée", async () => {
+    PUT.mockResolvedValue({ response: { ok: true, status: 200 } });
+    monter();
+    expect(within(screen.getAllByRole("table")[0]).getByRole("link", { name: "Kaya" })).toHaveAttribute("href", "/marches/1");
+    await userEvent.click(caseDe(/Kaya/));
+    expect(PUT).toHaveBeenCalledTimes(1);
+  });
+
+  test("aperçu d'un brouillon (sansSelection) : pas de lien, la fiche montrerait la réunion publiée", () => {
+    render(<TableauPrevisions lignes={LIGNES} etat="modele" moisReunion="2026-12" reunion={null} sansSelection />);
+    expect(screen.queryByRole("link", { name: "Kaya" })).not.toBeInTheDocument();
+  });
+});

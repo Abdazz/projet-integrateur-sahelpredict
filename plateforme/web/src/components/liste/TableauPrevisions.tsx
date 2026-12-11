@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Star } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { BadgeVariation } from "@/components/reunion/BadgeVariation";
 import { EtiquetteReference } from "@/components/reunion/DetailPrevision";
 import type { components } from "@/lib/api/types";
 import { formatNombre } from "@/lib/format";
+import { avecReunion } from "@/lib/reunion";
 import { cleLigne as cle, useSelection } from "@/lib/use-selection";
 import {
   filtrerEtTrier,
@@ -175,6 +177,16 @@ export function TableauPrevisions({
     params.alertesSeules ||
     filtreSuivis ||
     params.recherche.trim() !== "";
+  // Le nom mène à la fiche (bouton « Suivre ce marché »), réunion conservée ; pas dans l'aperçu d'un brouillon, dont
+  // la fiche montrerait la réunion publiée et non le brouillon.
+  const nomDe = (l: Ligne) =>
+    sansSelection ? (
+      l.marche
+    ) : (
+      <Link href={avecReunion(`/marches/${l.market_id}`, reunion)} className="text-marque underline underline-offset-4">
+        {l.marche}
+      </Link>
+    );
   const suiviDe = (l: Ligne) => (ensembleSuivis?.has(l.market_id) ? <MarqueSuivi /> : null);
   const reference = etat === "reference";
 
@@ -281,7 +293,7 @@ export function TableauPrevisions({
                 {visibles.map((l) => (
                   <tr key={cle(l)} className={selectionnee(l) ? "bg-marque/[0.07]" : "hover:bg-surface/60"}>
                     <th scope="row" className="px-3 py-2 font-bold">
-                      {l.marche}
+                      {nomDe(l)}
                       {suiviDe(l)}
                     </th>
                     <td className="px-3 py-2">{l.region_libelle}</td>
@@ -336,7 +348,7 @@ export function TableauPrevisions({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-base font-bold">
-                      {l.marche}
+                      {nomDe(l)}
                       {suiviDe(l)}
                     </p>
                     <p className="text-sm text-texte-doux">
