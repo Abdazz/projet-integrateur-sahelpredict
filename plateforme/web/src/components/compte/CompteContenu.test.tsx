@@ -50,6 +50,20 @@ function monter(compte: Partial<Compte> = {}, favoris: Favori[] | null = FAVORIS
   return render(<CompteContenu compte={{ ...COMPTE, ...compte }} favoris={favoris} />);
 }
 
+describe("courriels non en service", () => {
+  const AVIS = "Les courriels ne sont pas encore en service\u00a0: votre choix s'appliquera aux publications qui suivront leur mise en service.";
+  test("avis dans la section notifications, case toujours utilisable", () => {
+    const { container } = render(<CompteContenu compte={COMPTE} favoris={FAVORIS} courrielsActifs={false} />);
+    const section = container.querySelector("section#notifications") as HTMLElement;
+    expect(within(section).getByText((_, el) => el?.tagName === "P" && el.textContent === AVIS)).toBeInTheDocument();
+    expect(within(section).getByRole("checkbox", { name: CASE })).toBeEnabled();
+  });
+  test("courriels en service (ou état inconnu) : aucun avis", () => {
+    monter();
+    expect(screen.queryByText(/pas encore en service/)).toBeNull();
+  });
+});
+
 describe("section « Notifications et marchés suivis »", () => {
   test("section id=notifications ; case décochée par défaut, décrite (contenu, fréquence, désabonnement)", () => {
     const { container } = monter();

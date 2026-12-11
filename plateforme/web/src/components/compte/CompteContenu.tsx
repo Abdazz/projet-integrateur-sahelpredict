@@ -184,7 +184,7 @@ function ChoixTheme() {
  * Préférence « courriel à chaque publication » (désactivée par défaut : consentement explicite) : bascule optimiste,
  * annulée si l'API refuse (message de l'API en alerte).
  */
-function PreferenceNotifications({ compte }: { compte: Compte }) {
+function PreferenceNotifications({ compte, courrielsActifs }: { compte: Compte; courrielsActifs: boolean }) {
   const routeur = useRouter();
   const id = useId();
   const [active, setActive] = useState(compte.notifications_publication);
@@ -240,6 +240,11 @@ function PreferenceNotifications({ compte }: { compte: Compte }) {
       <p id={`${id}-aide`} className="text-sm leading-6 text-texte-doux">
         {`Un courriel est envoyé à ${compte.courriel} à chaque publication des prévisions, en général une fois par mois${NBSP}: la réunion concernée, le message de confiance de la réunion et les risques de hausse sur vos marchés suivis. Chaque courriel contient un lien pour vous désabonner en un clic. Cette option est désactivée tant que vous ne l'avez pas cochée.`}
       </p>
+      {courrielsActifs ? null : (
+        <p role="status" className="text-sm leading-6 font-medium">
+          Les courriels ne sont pas encore en service{NBSP}: votre choix s&apos;appliquera aux publications qui suivront leur mise en service.
+        </p>
+      )}
       <MessageErreur>{erreur}</MessageErreur>
       <div role="status" aria-live="polite">
         {confirmation ? <p className="text-sm font-medium">{confirmation}</p> : null}
@@ -338,10 +343,10 @@ function ListeMarchesSuivis({ favoris }: { favoris: Favori[] | null }) {
   );
 }
 
-function Notifications({ compte, favoris }: { compte: Compte; favoris: Favori[] | null }) {
+function Notifications({ compte, favoris, courrielsActifs }: { compte: Compte; favoris: Favori[] | null; courrielsActifs: boolean }) {
   return (
     <Bloc id="titre-notifications" ancre="notifications" titre="Notifications et marchés suivis">
-      <PreferenceNotifications compte={compte} />
+      <PreferenceNotifications compte={compte} courrielsActifs={courrielsActifs} />
       <ListeMarchesSuivis favoris={favoris} />
     </Bloc>
   );
@@ -488,13 +493,24 @@ function Suppression() {
   );
 }
 
-/** `favoris` : marchés suivis (`GET /favoris`) ; `null` si l'API ne les a pas fournis. */
-export function CompteContenu({ compte, favoris }: { compte: Compte; favoris: Favori[] | null }) {
+/**
+ * `favoris` : marchés suivis (`GET /favoris`) ; `null` si l'API ne les a pas fournis.
+ * `courrielsActifs` : faux tant que les courriels ne sont pas en service (`GET /configuration`).
+ */
+export function CompteContenu({
+  compte,
+  favoris,
+  courrielsActifs = true,
+}: {
+  compte: Compte;
+  favoris: Favori[] | null;
+  courrielsActifs?: boolean;
+}) {
   return (
     <div className="space-y-6">
       <FormulaireProfil compte={compte} />
       <ChoixTheme />
-      <Notifications compte={compte} favoris={favoris} />
+      <Notifications compte={compte} favoris={favoris} courrielsActifs={courrielsActifs} />
       <FormulaireMotDePasse />
       <Sessions />
       <Suppression />

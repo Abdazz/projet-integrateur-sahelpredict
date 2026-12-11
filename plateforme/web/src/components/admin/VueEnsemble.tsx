@@ -101,9 +101,18 @@ const STATUTS = ["envoyees", "en_attente", "echec", "ignorees"] as const satisfi
  * que s'il reste des courriels relançables (en attente, ou en échec à moins de 3 tentatives) ; des échecs qui ne le
  * sont plus reçoivent une note.
  */
-function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere_publication"] }) {
+function CarteCourriels({
+  decompte,
+  actifs,
+  message,
+}: {
+  decompte: Apercu["notifications_derniere_publication"];
+  actifs: boolean;
+  message: string | null;
+}) {
   return (
     <Carte id="carte-courriels" titre="Courriels de la dernière publication">
+      {!actifs && message ? <p role="status">{message}</p> : null}
       {decompte ? (
         <>
           <dl>
@@ -113,7 +122,7 @@ function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere
               </Ligne>
             ))}
           </dl>
-          {decompte.relancables > 0 ? (
+          {!actifs ? null : decompte.relancables > 0 ? (
             <p className="text-sm">
               Relance{NBSP}: <code className="break-words">python -m taches.envoyer_notifications</code>{" "}(3 tentatives au plus par courriel)
             </p>
@@ -121,9 +130,9 @@ function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere
             <p className="text-sm">Échecs définitifs après 3 tentatives (aucune relance possible).</p>
           ) : null}
         </>
-      ) : (
+      ) : actifs || !message ? (
         <p>Aucun courriel pour la dernière publication.</p>
-      )}
+      ) : null}
     </Carte>
   );
 }
@@ -178,7 +187,11 @@ export function VueEnsemble({ apercu }: { apercu: Apercu }) {
 
         <CartePreparation brouillon={apercu.brouillon} travail={apercu.travail_en_cours} />
 
-        <CarteCourriels decompte={apercu.notifications_derniere_publication} />
+        <CarteCourriels
+          decompte={apercu.notifications_derniere_publication}
+          actifs={apercu.courriels_actifs}
+          message={apercu.message_courriels}
+        />
       </div>
 
       <section aria-labelledby="titre-bandeau" className="space-y-3">

@@ -231,6 +231,34 @@ describe("VueEnsemble", () => {
     expect(texte).not.toContain("définitifs");
   });
 
+  test("courriels désactivés : message de l'API dans la carte, commande de relance masquée", () => {
+    render(
+      <VueEnsemble
+        apercu={apercu({
+          courriels_actifs: false,
+          message_courriels: "Message de l'API : courriels non en service.",
+          notifications_derniere_publication: decompte({ envoyees: 10, en_attente: 2, echec: 1, relancables: 3 }),
+        })}
+      />,
+    );
+    const c = carte("Courriels de la dernière publication");
+    expect(within(c).getByRole("status")).toHaveTextContent("Message de l'API : courriels non en service.");
+    expect(c.textContent).not.toContain("taches.envoyer_notifications");
+    expect(c.textContent).not.toContain("définitifs");
+  });
+
+  test("courriels désactivés, aucune publication notifiée : le message remplace « Aucun courriel »", () => {
+    render(<VueEnsemble apercu={apercu({ courriels_actifs: false, message_courriels: "Message de l'API." })} />);
+    const c = carte("Courriels de la dernière publication");
+    expect(c).toHaveTextContent("Message de l'API.");
+    expect(c).not.toHaveTextContent("Aucun courriel pour la dernière publication.");
+  });
+
+  test("courriels en service : aucun message d'état", () => {
+    render(<VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 1 }) })} />);
+    expect(within(carte("Courriels de la dernière publication")).queryByRole("status")).toBeNull();
+  });
+
   test("courriels : aucune donnée pour la dernière publication", () => {
     render(<VueEnsemble apercu={apercu()} />);
     expect(carte("Courriels de la dernière publication")).toHaveTextContent("Aucun courriel pour la dernière publication.");
