@@ -1,4 +1,5 @@
 """Données communes aux exports : exactement la grille affichée, la sélection du compte et les textes figés."""
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -9,6 +10,14 @@ from .. import affichage
 from ..confiance import EtatConfiance
 from ..modeles import Compte, Marche, Selection
 from ..schemas import LignePrevision
+
+CONTROLES = re.compile(r"[\x00-\x08\x0b-\x1f]")  # C0 sauf tabulation (\t) et retour à la ligne (\n)
+
+
+def nettoyer(texte: str) -> str:
+    """Retire les caractères de contrôle (invalides en XML, donc en Excel et en HTML)."""
+    return CONTROLES.sub("", texte)
+
 
 AVERTISSEMENT = "Aide à la décision : ne remplace ni l'avis de l'analyste ni les enquêtes de terrain."
 SOURCE = "Source : PAM, Burkina Faso - Food Prices (HDX), licence CC BY-IGO"
@@ -59,9 +68,14 @@ def sens(l: LignePrevision) -> str:
 
 
 def symbole(l: LignePrevision) -> str:
-    """▲ hausse (ou alerte), ▼ baisse, ▶ stable."""
-    classe = sens(l)
-    return {"alerte": "▲", "hausse": "▲", "baisse": "▼", "stable": "▶"}.get(classe, "")
+    """Direction d'après le signe de la variation : ▲ au-dessus de +2 %, ▼ en dessous de -2 %, ● sinon.
+
+    L'alerte ne commande que la couleur et le texte « risque de hausse », jamais la flèche.
+    """
+    v = l.variation_pct
+    if v is None:
+        return ""
+    return "▲" if v > SEUIL_STABLE else "▼" if v < -SEUIL_STABLE else "●"
 
 
 @dataclass
@@ -90,11 +104,9 @@ class Contexte:
 
 def preparer(bd: Session, compte: Compte, mois_reunion: str) -> Contexte:
     """Même grille et mêmes règles de 404 que la réunion ; sélection du compte uniquement."""
-    from ..routes.reunions import _grille  # règles de la réunion : 404 sans publication, h >= 5 sans lignes
-
-    publication, h, etat, grille = _grille(bd, mois_reunion, compte)
+    publication, h, etat, grille = affichage.grille_reunion(bd, mois_reunion, compte)
     dernier = affichage.dernier_mois_publie(bd)
-    notes = {(m, c): n for m, c, n in bd.execute(
+    notes = {(m, c): nettoyer(n) for m, c, n in bd.execute(
         select(Selection.market_id, Selection.cereale, Selection.note)
         .where(Selection.compte_id == compte.id, Selection.mois_reunion == mois_reunion)).all()}
     if publication is None and dernier:

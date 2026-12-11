@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 
 from ..modeles import Marche
 from ..schemas import LignePrevision
-from .contexte import sens
+from .contexte import sens, symbole
 
 LARGEUR, HAUTEUR, MARGE = 600, 520, 18
 BAS = 74  # hauteur réservée à la légende, en bas du cadre
@@ -56,13 +56,19 @@ def _projeteur(points: list[tuple[float, float]]):
     return projeter
 
 
-def _gravite_marche(lignes: list[LignePrevision]) -> str:
-    """Classe la plus forte parmi les céréales du marché (alerte > hausse > stable > baisse > aucune)."""
-    return max((sens(l) for l in lignes), key=lambda c: GRAVITE[c], default="aucune")
+def _ligne_marquante(lignes: list[LignePrevision]) -> LignePrevision | None:
+    """Ligne la plus forte parmi les céréales du marché (alerte > hausse > stable > baisse), sans prévision exclue."""
+    avec = [l for l in lignes if l.prevision is not None]
+    return max(avec, key=lambda l: GRAVITE[sens(l)], default=None)
 
 
 def dessiner(lignes: list[LignePrevision], contour: dict, marches: list[Marche]) -> str:
-    """SVG de la carte ; ``lignes`` : grille affichée, ``marches`` : coordonnées des marchés."""
+    """SVG de la carte ; ``lignes`` : grille affichée, ``marches`` : coordonnées des marchés.
+
+    Un marqueur (``class="marqueur"``) par marché ayant une prévision, avec un glyphe de direction
+    (▲ ▼ ●, ``class="sens"``) : la couleur ne porte jamais seule la direction. Un anneau
+    (``class="anneau"``) entoure les marchés en alerte ; les marchés sans prévision sont des cercles vides.
+    """
     anneaux = _anneaux(contour)
     points = [(p[0], p[1]) for a in anneaux for p in a] or [(m.longitude, m.latitude) for m in marches]
     if not points:
@@ -82,24 +88,28 @@ def dessiner(lignes: list[LignePrevision], contour: dict, marches: list[Marche])
     etiquettes = []
     for m in sorted(marches, key=lambda m: -m.latitude):
         ls = par_marche.get(m.market_id, [])
-        classe = _gravite_marche(ls)
+        marquante = _ligne_marquante(ls)
         x, y = projeter(m.longitude, m.latitude)
         choisi = any(l.selectionnee for l in ls)
         rayon = 11 if choisi else 6.5
-        if classe == "aucune":
-            f.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rayon}" fill="#FFFFFF" stroke="#8A949B" '
-                     f'stroke-width="1.5" stroke-dasharray="2 2"/>')
+        if marquante is None:
+            f.append(f'<circle class="vide" data-marche="{m.market_id}" cx="{x:.1f}" cy="{y:.1f}" r="{rayon}" '
+                     f'fill="#FFFFFF" stroke="#8A949B" stroke-width="1.5" stroke-dasharray="2 2"/>')
         else:
+            classe = sens(marquante)
             if classe == "alerte":
-                f.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rayon + 3.5}" fill="none" '
-                         f'stroke="{COULEURS["alerte"]}" stroke-width="2"/>')
+                f.append(f'<circle class="anneau" data-marche="{m.market_id}" cx="{x:.1f}" cy="{y:.1f}" '
+                         f'r="{rayon + 3.5}" fill="none" stroke="{COULEURS["alerte"]}" stroke-width="2"/>')
             contour_choix = TEXTE if choisi else "#FFFFFF"
-            f.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rayon}" fill="{COULEURS[classe]}" '
-                     f'stroke="{contour_choix}" stroke-width="{2 if choisi else 1}"/>')
+            f.append(f'<circle class="marqueur" data-marche="{m.market_id}" cx="{x:.1f}" cy="{y:.1f}" r="{rayon}" '
+                     f'fill="{COULEURS[classe]}" stroke="{contour_choix}" stroke-width="{2 if choisi else 1}"/>')
+            haut = y - rayon - (8 if classe == "alerte" else 3)
+            f.append(f'<text class="sens" data-marche="{m.market_id}" x="{x:.1f}" y="{haut:.1f}" font-size="15" '
+                     f'text-anchor="middle" font-family="SahelSymboles" fill="{TEXTE}">{symbole(marquante)}</text>')
         if choisi:
-            etiquettes.append((x, y, m.nom))
-    for x, y, nom in etiquettes:
-        ancre, dx = ("end", -13) if x > LARGEUR * 0.62 else ("start", 13)
+            etiquettes.append((x, y, m.nom, rayon))
+    for x, y, nom, rayon in etiquettes:
+        ancre, dx = ("end", -(rayon + 6)) if x > LARGEUR * 0.62 else ("start", rayon + 6)
         base = f'x="{x + dx:.1f}" y="{y + 6:.1f}" font-size="19" font-weight="bold" text-anchor="{ancre}"'
         # Halo blanc dessiné d'abord (WeasyPrint ignore paint-order), puis le texte.
         f.append(f'<text {base} fill="#FFFFFF" stroke="#FFFFFF" stroke-width="5">{escape(nom)}</text>')
@@ -112,8 +122,8 @@ def dessiner(lignes: list[LignePrevision], contour: dict, marches: list[Marche])
 def _legende() -> str:
     """Légende en bas du cadre (deux rangées), avec la mention du Sahel non couvert."""
     sortie = []
-    elements = [("baisse", "baisse", MARGE, HAUTEUR - 62), ("stable", "stable", 150, HAUTEUR - 62),
-                ("hausse", "hausse", 270, HAUTEUR - 62), ("alerte", "risque de hausse", 395, HAUTEUR - 62),
+    elements = [("baisse", "▼ baisse", MARGE, HAUTEUR - 62), ("stable", "● stable", 150, HAUTEUR - 62),
+                ("hausse", "▲ hausse", 270, HAUTEUR - 62), ("alerte", "risque de hausse", 395, HAUTEUR - 62),
                 ("aucune", "pas de prévision", MARGE, HAUTEUR - 36)]
     for classe, texte, x, y in elements:
         if classe == "aucune":
@@ -123,7 +133,8 @@ def _legende() -> str:
             if classe == "alerte":
                 sortie.append(f'<circle cx="{x + 8}" cy="{y}" r="11.5" fill="none" stroke="{COULEURS[classe]}" stroke-width="2.5"/>')
             sortie.append(f'<circle cx="{x + 8}" cy="{y}" r="7" fill="{COULEURS[classe]}"/>')
-        sortie.append(f'<text x="{x + 26}" y="{y + 6}" font-size="17" fill="{TEXTE}">{escape(texte)}</text>')
+        sortie.append(f'<text x="{x + 26}" y="{y + 6}" font-size="17" fill="{TEXTE}" '
+                      f'font-family="SahelNoto, SahelSymboles, sans-serif">{escape(texte)}</text>')
     sortie.append(f'<circle cx="{200}" cy="{HAUTEUR - 36}" r="10.5" fill="#C9CED2" stroke="{TEXTE}" stroke-width="2"/>')
     sortie.append(f'<text x="218" y="{HAUTEUR - 30}" font-size="17" fill="{TEXTE}">marché sélectionné</text>')
     sortie.append(f'<text x="{MARGE}" y="{HAUTEUR - 8}" font-size="15" fill="#4A5160">'

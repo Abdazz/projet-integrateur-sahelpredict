@@ -1,11 +1,11 @@
 """Réunions du mois : liste, grille des prévisions affichées et synthèse régionale."""
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import affichage, confiance
+from .. import affichage
 from ..db import session
 from ..modeles import Compte, Prevision, Publication
 from ..schemas import (
@@ -35,25 +35,12 @@ def lister_reunions(
     return resultat
 
 
-def _grille(bd: Session, mois_reunion: str, compte: Compte):
-    """(publication, horizon, état, lignes) ; publication nulle si h ≥ 5 ; 404 sans publication."""
-    dernier = affichage.dernier_mois_publie(bd)
-    if dernier is None or affichage.horizon(mois_reunion, dernier) >= 5:
-        return None, None, confiance.etat_reunion(bd, None), []
-    publication = affichage.publication_de_reunion(bd, mois_reunion)
-    if publication is None:
-        raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion}")
-    h = affichage.horizon_de_publication(publication, mois_reunion)
-    etat = confiance.etat_reunion(bd, h)
-    return publication, h, etat, affichage.lignes(bd, mois_reunion, compte.id, etat)
-
-
 @routeur.get("/reunions/{mois_reunion}", response_model=Reunion)
 def reunion(
     mois_reunion: Annotated[MoisReunion, Path()],
     compte: Compte = Depends(compte_courant), bd: Session = Depends(session),
 ) -> Reunion:
-    publication, h, etat, grille = _grille(bd, mois_reunion, compte)
+    publication, h, etat, grille = affichage.grille_reunion(bd, mois_reunion, compte)
     dernier = affichage.dernier_mois_publie(bd)
     cible = affichage.mois_suivant(mois_reunion)
     if publication is None:
@@ -72,4 +59,4 @@ def synthese_regions(
 ) -> list[dict]:
     """Alertes et variation moyenne par région et céréale (mois courant par défaut)."""
     mois = mois_reunion or affichage.mois_reunion_courant()
-    return affichage.synthese(_grille(bd, mois, compte)[3])
+    return affichage.synthese(affichage.grille_reunion(bd, mois, compte)[3])

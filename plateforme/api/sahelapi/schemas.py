@@ -2,7 +2,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field, field_validator
+
+from . import libelles
 
 LONGUEUR_MIN_MDP = 12
 
@@ -101,6 +103,16 @@ class LignePrevision(BaseModel):
     qualite: Qualite
     selectionnee: bool
 
+    @computed_field
+    @property
+    def cereale_libelle(self) -> str:
+        return libelles.libelle_cereale(self.cereale)
+
+    @computed_field
+    @property
+    def region_libelle(self) -> str:
+        return libelles.libelle_region(self.region)
+
 
 class EtatSortie(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -151,6 +163,11 @@ class SyntheseRegion(BaseModel):
     variation_moyenne_pct: float | None
     marches_en_alerte: list[str]
 
+    @computed_field
+    @property
+    def region_libelle(self) -> str:
+        return libelles.libelle_region(self.region)
+
 
 # --- Marchés, séries et fiche ---
 
@@ -163,6 +180,11 @@ class MarcheSortie(BaseModel):
     region: str
     latitude: float
     longitude: float
+
+    @computed_field
+    @property
+    def region_libelle(self) -> str:
+        return libelles.libelle_region(self.region)
 
 
 class Voisin(MarcheSortie):

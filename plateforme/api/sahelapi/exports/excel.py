@@ -6,19 +6,21 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from ..libelles import libelle_cereale, libelle_region
 from ..schemas import LignePrevision
 from .contexte import (
     AUCUNE_PREVISION, AUCUNE_SELECTION, AVERTISSEMENT, RISQUE, SANS_PREVISION, SOURCE, Contexte, mois_en_clair,
+    nettoyer,
 )
 
 ENTETES = (
     "Marché", "Région", "Céréale", "Mois cible", "Dernier prix (FCFA/kg)", "Prévision (FCFA/kg)",
-    "Intervalle à 80 % : borne basse (FCFA/kg)", "Intervalle à 80 % : borne haute (FCFA/kg)",
+    "Intervalle à 80 % : borne basse (FCFA/kg)", "Intervalle à 80 % : borne haute (FCFA/kg)",
     "Variation prévue (%)", "Risque de hausse", "Valeur de l'autre méthode (FCFA/kg)", "Autre méthode",
     "Observation",
 )
-NUMERIQUES = {"Dernier prix (FCFA/kg)", "Prévision (FCFA/kg)", "Intervalle à 80 % : borne basse (FCFA/kg)",
-              "Intervalle à 80 % : borne haute (FCFA/kg)", "Variation prévue (%)",
+NUMERIQUES = {"Dernier prix (FCFA/kg)", "Prévision (FCFA/kg)", "Intervalle à 80 % : borne basse (FCFA/kg)",
+              "Intervalle à 80 % : borne haute (FCFA/kg)", "Variation prévue (%)",
               "Valeur de l'autre méthode (FCFA/kg)"}
 CARACTERES_DE_FORMULE = ("=", "+", "-", "@", "\t", "\r")
 
@@ -29,6 +31,7 @@ def _texte(cellule, valeur: str) -> None:
     Une valeur commençant par =, +, - ou @ serait exécutée par Excel : on la force en type texte
     (« s ») et on active le préfixe d'apostrophe du style, pour qu'elle reste affichée telle quelle.
     """
+    valeur = nettoyer(valeur)  # les caractères de contrôle sont illégaux dans un classeur
     cellule.value = valeur
     if valeur.startswith(CARACTERES_DE_FORMULE):
         cellule.data_type = "s"
@@ -37,9 +40,9 @@ def _texte(cellule, valeur: str) -> None:
 
 def _lignes_de_donnees(l: LignePrevision) -> list:
     if l.prevision is None:
-        return [l.marche, l.region, l.cereale, l.mois_cible, l.dernier_prix, None, None, None, None, "", None, "",
+        return [l.marche, libelle_region(l.region), libelle_cereale(l.cereale), mois_en_clair(l.mois_cible), l.dernier_prix, None, None, None, None, "", None, "",
                 SANS_PREVISION]
-    return [l.marche, l.region, l.cereale, l.mois_cible, l.dernier_prix, l.prevision, l.borne_basse,
+    return [l.marche, libelle_region(l.region), libelle_cereale(l.cereale), mois_en_clair(l.mois_cible), l.dernier_prix, l.prevision, l.borne_basse,
             l.borne_haute, l.variation_pct, RISQUE if l.alerte else "", l.reference, l.libelle_reference, ""]
 
 
@@ -60,7 +63,7 @@ def _feuille_donnees(wb: Workbook, titre: str, lignes: list[LignePrevision], mes
         for i, nom in enumerate(entetes, start=1):
             c = ws.cell(ligne, i)
             if nom in NUMERIQUES and c.value is not None:
-                c.number_format = "0.0" if nom.startswith("Variation") else "#,##0.0"
+                c.number_format = "+0.0;-0.0;0.0" if nom.startswith("Variation") else "#,##0.0"
         if notes is not None:
             _texte(ws.cell(ligne, len(entetes)), notes.get((l.market_id, l.cereale), ""))
     ws.append([SOURCE])
@@ -77,7 +80,7 @@ def _informations(wb: Workbook, ctx: Contexte) -> None:
     ws = wb.create_sheet("Informations")
     lignes = [
         ("Réunion de", mois_en_clair(ctx.mois_reunion)), ("Mois programmé", mois_en_clair(ctx.mois_cible)),
-        ("Horizon (mois)", ctx.horizon), ("Dernier mois de prix utilisé", ctx.mois_origine or ""),
+        ("Horizon (mois)", ctx.horizon), ("Dernier mois de prix utilisé", mois_en_clair(ctx.mois_origine) if ctx.mois_origine else ""),
         ("Grandeur affichée", "aucune prévision" if ctx.sans_prevision_possible else ctx.methode_affichee),
         ("État du suivi", ctx.etat.message), ("Édité le", ctx.edite_le.strftime("%d/%m/%Y")),
         ("Avertissement", AVERTISSEMENT), ("Source", SOURCE),

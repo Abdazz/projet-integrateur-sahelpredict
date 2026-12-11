@@ -3,12 +3,13 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from ..db import session
+from ..exports.contexte import CONTROLES
 from ..modeles import Compte, Marche, Selection
 from ..schemas import Cereale, MoisReunion
 from ..securite import compte_courant
@@ -32,6 +33,14 @@ class SelectionSortie(BaseModel):
 
 class SelectionEntree(BaseModel):
     note: Annotated[str, StringConstraints(max_length=500)] = ""
+
+    @field_validator("note")
+    @classmethod
+    def _sans_controle(cls, v: str) -> str:
+        """Refuse les caractères de contrôle C0 (sauf \\n et \\t) : ils cassent HTML, PDF et Excel."""
+        if CONTROLES.search(v):
+            raise ValueError("la note contient des caractères de contrôle")
+        return v
 
 
 def _marche(bd: Session, market_id: int) -> Marche:

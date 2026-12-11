@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from weasyprint import HTML
 
 from ..config import reglages
+from ..libelles import libelle_cereale, libelle_region
 from ..modeles import Compte
 from . import carte_svg
 from .contexte import (
@@ -37,11 +38,11 @@ def _contour() -> dict:
 def _ligne_vue(l, note: str) -> dict:
     """Ligne du tableau, déjà mise en forme (nombres français, ▲ ▼, textes figés)."""
     if l.prevision is None:
-        return {"marche": l.marche, "region": l.region, "cereale": l.cereale, "classe": "aucune",
+        return {"marche": l.marche, "region": libelle_region(l.region), "cereale": libelle_cereale(l.cereale), "classe": "aucune",
                 "dernier_prix": nombre_fr(l.dernier_prix), "prevision": "", "intervalle": "", "variation": "",
                 "symbole": "", "risque": "", "reference": "", "libelle_reference": "", "note": note,
                 "observation": SANS_PREVISION, "motif": l.motif_absence or ""}
-    return {"marche": l.marche, "region": l.region, "cereale": l.cereale, "classe": sens(l),
+    return {"marche": l.marche, "region": libelle_region(l.region), "cereale": libelle_cereale(l.cereale), "classe": sens(l),
             "dernier_prix": nombre_fr(l.dernier_prix), "prevision": nombre_fr(l.prevision),
             "intervalle": f"{nombre_fr(l.borne_basse)} à {nombre_fr(l.borne_haute)}",
             "variation": variation_fr(l.variation_pct), "symbole": symbole(l),

@@ -29,7 +29,7 @@ def _haversine(a, b):
 def test_quarante_marches(client_connecte, base_archives):
     r = client_connecte.get("/api/v1/marches").json()
     assert len(r) == 40
-    assert set(r[0]) == {"market_id", "nom", "region", "latitude", "longitude"}
+    assert set(r[0]) == {"market_id", "nom", "region", "region_libelle", "latitude", "longitude"}
     assert "Dori" not in {m["nom"] for m in r}
 
 

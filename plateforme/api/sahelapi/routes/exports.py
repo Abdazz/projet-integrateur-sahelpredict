@@ -20,7 +20,10 @@ MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 def _reponse(contenu: bytes, mime: str, type_: str, mois: str, extension: str) -> Response:
     # Nom de fichier construit uniquement à partir de valeurs validées (type fixe, mois au format AAAA-MM).
     nom = f"SahelPredict_{type_}_{mois}.{extension}"
-    return Response(contenu, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+    return Response(contenu, media_type=mime, headers={
+        "Content-Disposition": f'attachment; filename="{nom}"',
+        "Cache-Control": "no-store",  # documents personnels : jamais mis en cache
+    })
 
 
 @routeur.get("/exports/{mois_reunion}/note.pdf")

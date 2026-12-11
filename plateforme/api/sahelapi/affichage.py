@@ -9,6 +9,7 @@ import math
 from datetime import date
 from statistics import mean
 
+from fastapi import HTTPException
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -137,6 +138,22 @@ def lignes(bd: Session, mois_reunion: str, compte_id: int | None,
             .where(Selection.compte_id == compte_id, Selection.mois_reunion == mois_reunion)
         ).all())
     return _grille(bd, publication, mois_suivant(mois_reunion), h, etat, dernier, choisies)
+
+
+def grille_reunion(bd: Session, mois_reunion: str, compte):
+    """(publication, horizon, état, lignes) de la réunion ; publication nulle si h ≥ 5 ; 404 sans publication.
+
+    Point d'entrée commun de la route de réunion et des exports : mêmes règles, même grille.
+    """
+    dernier = dernier_mois_publie(bd)
+    if dernier is None or horizon(mois_reunion, dernier) >= 5:
+        return None, None, confiance.etat_reunion(bd, None), []
+    publication = publication_de_reunion(bd, mois_reunion)
+    if publication is None:
+        raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion}")
+    h = horizon_de_publication(publication, mois_reunion)
+    etat = confiance.etat_reunion(bd, h)
+    return publication, h, etat, lignes(bd, mois_reunion, compte.id, etat)
 
 
 def lignes_apercu(bd: Session, publication: Publication, mois_reunion: str) -> list[LignePrevision]:

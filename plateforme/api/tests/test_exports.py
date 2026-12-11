@@ -1,5 +1,6 @@
 """Tests des exports : note de réunion PDF, sélection et liste Excel, carte SVG."""
 import io
+import re
 
 import pytest
 from openpyxl import load_workbook
@@ -19,7 +20,7 @@ XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def texte_pdf(contenu: bytes) -> str:
-    return " ".join(p.extract_text() for p in PdfReader(io.BytesIO(contenu)).pages).replace("\xa0", " ")
+    return " ".join(p.extract_text() for p in PdfReader(io.BytesIO(contenu)).pages)
 
 
 def cellules(contenu: bytes) -> str:
@@ -61,9 +62,9 @@ def test_pdf_contenu(client_connecte, base_archives):
     assert r.content.startswith(b"%PDF")
     t = texte_pdf(r.content)
     for attendu in ("Note de réunion", "Boromo", "risque de hausse", "CC BY-IGO", "pas de prévision",
-                    "intervalle à 80", "décembre 2026", "janvier 2027", "FCFA/kg", AVERTISSEMENT, SOURCE):
+                    "Intervalle à 80\xa0%", "décembre 2026", "janvier 2027", "FCFA/kg", AVERTISSEMENT, SOURCE):
         assert attendu in t, attendu
-    assert "▲" in t and "▼" in t
+    assert "▼" in t and "●" in t and "▶" not in t   # la flèche suit le signe de la variation
     assert "dont 1 avec risque de hausse" in t
 
 
@@ -197,9 +198,21 @@ def test_carte_svg_contour_de_repli():
     assert svg.startswith("<svg") and 'viewBox="0 0 600 520"' in svg
     for couleur in ("#8A949B", "#C9CED2", "#EBCB8B", "#A63A1E"):
         assert couleur in svg
-    assert svg.count("<circle") >= 5 + 1          # un cercle par marché, plus l'anneau de l'alerte
-    assert "Sahel non couvert" in svg
-    assert "<path" in svg                          # contour
+    assert "Sahel non couvert" in svg and "<path" in svg
+    # un marqueur par marché ayant une prévision (identifié par son numéro), aucun pour le marché sans prévision
+    assert sorted(re.findall(r'class="marqueur" data-marche="(\d+)"', svg)) == ["1", "2", "3", "4"]
+    # l'anneau n'existe que pour l'alerte (marché 4)
+    assert re.findall(r'class="anneau" data-marche="(\d+)"', svg) == ["4"]
+    # un glyphe de direction par marqueur : ▼ pour -5 %, ● pour +0,5 %, ▲ pour +4 % et +9 %
+    glyphes = dict(re.findall(r'class="sens" data-marche="(\d+)"[^>]*>([^<]+)<', svg))
+    assert glyphes == {"1": "▼", "2": "●", "3": "▲", "4": "▲"}
+    assert "font-family=\"SahelSymboles\"" in svg
+
+
+def test_carte_sans_marqueur_echoue_au_test():
+    """Garde-fou : une carte sans marché ne contient aucun marqueur (le test ci-dessus la rejetterait)."""
+    svg = carte_svg.dessiner([], carte_svg.CONTOUR_REPLI, [])
+    assert 'class="marqueur"' not in svg
 
 
 def test_carte_svg_echappe_les_noms():

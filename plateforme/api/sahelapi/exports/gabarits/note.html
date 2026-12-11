@@ -59,17 +59,17 @@
       <tr><th>Mois programmé</th><td>{{ mois_cible }}</td></tr>
       <tr><th>Horizon de la prévision</th><td>{% if horizon %}{{ horizon }} mois{% if mois_origine %} (derniers prix publiés : {{ mois_origine }}){% endif %}{% else %}non disponible{% endif %}</td></tr>
       <tr><th>Grandeur affichée</th><td>{% if sans_prevision_possible %}aucune prévision{% else %}{{ methode }}{% endif %}</td></tr>
-      <tr><th>Marchés sélectionnés</th><td>{{ nombre_choisies }}{% if alertes %}, dont {{ alertes }} avec risque de hausse{% endif %}</td></tr>
+      <tr><th>Marchés et céréales sélectionnés</th><td>{{ nombre_choisies }}{% if alertes %}, dont {{ alertes }} avec risque de hausse{% endif %}</td></tr>
       <tr><th>Édité le</th><td>{{ edite_le }}</td></tr>
     </table>
     <div class="bandeau">{{ bandeau }}</div>
-    <p class="methode">Les prévisions sont en FCFA/kg, prix de détail. L'intervalle à 80 % indique où le prix devrait se situer huit fois sur dix.
-      Direction : ▲ hausse, ▼ baisse, ▶ stable (moins de 2 % d'écart) ; le risque de hausse est signalé en toutes lettres. La valeur de l'autre méthode sert de point de comparaison.</p>
+    <p class="methode">Les prévisions sont en FCFA/kg, prix de détail. L'intervalle à 80 % indique où le prix devrait se situer huit fois sur dix.
+      Direction : ▲ hausse, ▼ baisse, ● stable (moins de 2 % d'écart) ; le risque de hausse est signalé en toutes lettres. La valeur de l'autre méthode sert de point de comparaison.</p>
   </div>
   <div class="carte">{{ carte }}</div>
 </div>
 
-<h2>Marchés sélectionnés</h2>
+<h2>Marchés et céréales sélectionnés</h2>
 {% if sans_prevision_possible %}
   <div class="vide">{{ aucune_prevision }}</div>
 {% elif not lignes %}
@@ -79,7 +79,7 @@
   <thead><tr>
     <th>Marché</th><th>Région</th><th>Céréale</th>
     <th class="num">Dernier prix<br>(FCFA/kg)</th><th class="num">Prévision<br>(FCFA/kg)</th>
-    <th class="num">Intervalle à 80 %<br>(FCFA/kg)</th><th class="num">Variation</th>
+    <th class="num">Intervalle à 80 %<br>(FCFA/kg)</th><th class="num">Variation</th>
     <th>Risque de hausse</th><th class="num">Autre méthode<br>(FCFA/kg)</th><th>Note</th>
   </tr></thead>
   <tbody>
