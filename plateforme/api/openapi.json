@@ -42,6 +42,73 @@
         "title": "AlertesSuivi",
         "type": "object"
       },
+      "ApercuSortie": {
+        "properties": {
+          "bandeau": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtatSortie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brouillon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationAdmin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "demandes_en_attente": {
+            "title": "Demandes En Attente",
+            "type": "integer"
+          },
+          "derniere_publication": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationAdmin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mois_reunion": {
+            "title": "Mois Reunion",
+            "type": "string"
+          },
+          "suppressions_demandees": {
+            "title": "Suppressions Demandees",
+            "type": "integer"
+          },
+          "travail_en_cours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TravailSortie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "demandes_en_attente",
+          "suppressions_demandees",
+          "derniere_publication",
+          "brouillon",
+          "travail_en_cours",
+          "bandeau",
+          "mois_reunion"
+        ],
+        "title": "ApercuSortie",
+        "type": "object"
+      },
       "Body_lancer_preparation_api_v1_admin_publications_preparations_post": {
         "properties": {
           "fichier": {
@@ -789,6 +856,66 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IndicateurSortie": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "calcul": {
+            "title": "Calcul",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "seuil": {
+            "title": "Seuil",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "statut_libelle": {
+            "title": "Statut Libelle",
+            "type": "string"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valeur"
+          },
+          "valeur_texte": {
+            "title": "Valeur Texte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "nom",
+          "calcul",
+          "seuil",
+          "valeur",
+          "valeur_texte",
+          "statut",
+          "statut_libelle",
+          "action"
+        ],
+        "title": "IndicateurSortie",
         "type": "object"
       },
       "LignePrevision": {
@@ -2035,6 +2162,61 @@
         "title": "SuiviSortie",
         "type": "object"
       },
+      "SurveillanceSortie": {
+        "properties": {
+          "bandeau": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtatSortie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "indicateurs": {
+            "items": {
+              "$ref": "#/components/schemas/IndicateurSortie"
+            },
+            "title": "Indicateurs",
+            "type": "array"
+          },
+          "mois_reunion": {
+            "title": "Mois Reunion",
+            "type": "string"
+          },
+          "rapport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RapportQualite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rapport_publication_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rapport Publication Id"
+          }
+        },
+        "required": [
+          "indicateurs",
+          "bandeau",
+          "mois_reunion",
+          "rapport",
+          "rapport_publication_id"
+        ],
+        "title": "SurveillanceSortie",
+        "type": "object"
+      },
       "SyntheseRegion": {
         "properties": {
           "alertes": {
@@ -2312,6 +2494,25 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/apercu": {
+      "get": {
+        "description": "Demandes en attente, dernière publication, brouillon, travail en cours et état du bandeau.",
+        "operationId": "apercu_api_v1_admin_apercu_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Apercu"
+      }
+    },
     "/api/v1/admin/comptes": {
       "get": {
         "operationId": "lister_comptes_api_v1_admin_comptes_get",
@@ -2959,6 +3160,25 @@
           }
         },
         "summary": "Publier"
+      }
+    },
+    "/api/v1/admin/surveillance": {
+      "get": {
+        "description": "Cinq indicateurs (suivi à 3 mois et dernier rapport de qualité) et état courant du bandeau.",
+        "operationId": "surveillance_modele_api_v1_admin_surveillance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveillanceSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Surveillance Modele"
       }
     },
     "/api/v1/admin/travaux/{travail_id}": {

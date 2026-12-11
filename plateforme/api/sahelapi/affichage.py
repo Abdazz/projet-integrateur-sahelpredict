@@ -148,21 +148,38 @@ def lignes(bd: Session, mois_reunion: str, compte_id: int | None,
     return _grille(bd, publication, mois_suivant(mois_reunion), h, etat.grandeur, dernier, choisies)
 
 
+def _reunion(bd: Session, mois_reunion: str):
+    """(publication, horizon, état) de la réunion ; publication nulle si h ≥ 5 ou sans publication.
+
+    Source unique de la règle du bandeau : mêmes règles pour la grille, les exports et l'administration.
+    """
+    dernier = dernier_mois_publie(bd)
+    if dernier is None or horizon(mois_reunion, dernier) >= 5:
+        return None, None, confiance.etat_reunion(bd, None)
+    publication = publication_de_reunion(bd, mois_reunion)
+    if publication is None:
+        return None, horizon(mois_reunion, dernier), None
+    h = horizon_de_publication(publication, mois_reunion)
+    # Bandeau de la publication : seuls les mois de suivi connus à sa date comptent (spec, section 7).
+    return publication, h, confiance.etat_reunion(bd, h, avant=publication.publiee_le)
+
+
 def grille_reunion(bd: Session, mois_reunion: str, compte):
     """(publication, horizon, état, lignes) de la réunion ; publication nulle si h ≥ 5 ; 404 sans publication.
 
     Point d'entrée commun de la route de réunion et des exports : mêmes règles, même grille.
     """
-    dernier = dernier_mois_publie(bd)
-    if dernier is None or horizon(mois_reunion, dernier) >= 5:
-        return None, None, confiance.etat_reunion(bd, None), []
-    publication = publication_de_reunion(bd, mois_reunion)
-    if publication is None:
+    publication, h, etat = _reunion(bd, mois_reunion)
+    if publication is None and etat is None:
         raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion}")
-    h = horizon_de_publication(publication, mois_reunion)
-    # Bandeau de la publication : seuls les mois de suivi connus à sa date comptent (spec, section 7).
-    etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
+    if publication is None:
+        return None, None, etat, []
     return publication, h, etat, lignes(bd, mois_reunion, compte.id, etat)
+
+
+def etat_reunion_courante(bd: Session) -> confiance.EtatConfiance | None:
+    """État du bandeau de la réunion du mois courant ; ``None`` sans publication pour cette réunion (h ≤ 4)."""
+    return _reunion(bd, mois_reunion_courant())[2]
 
 
 def lignes_apercu(bd: Session, publication: Publication, mois_reunion: str) -> list[LignePrevision]:

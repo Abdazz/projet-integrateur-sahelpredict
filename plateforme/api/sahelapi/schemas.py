@@ -466,3 +466,37 @@ class SuiviSortie(BaseModel):
     message_vide: str | None
     message_lot_final: str
     lien_lot_final: str
+
+
+# --- Surveillance et vue d'ensemble de l'administration ---
+
+class IndicateurSortie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    nom: str
+    calcul: str
+    seuil: str
+    valeur: float | None
+    valeur_texte: str
+    statut: str  # ok | alerte | indisponible
+    statut_libelle: str
+    action: str
+
+
+class SurveillanceSortie(BaseModel):
+    indicateurs: list[IndicateurSortie]
+    bandeau: EtatSortie | None
+    mois_reunion: str
+    rapport: RapportQualite | None
+    rapport_publication_id: int | None
+
+
+class ApercuSortie(BaseModel):
+    demandes_en_attente: int
+    suppressions_demandees: int
+    derniere_publication: PublicationAdmin | None
+    brouillon: PublicationAdmin | None
+    travail_en_cours: TravailSortie | None
+    bandeau: EtatSortie | None
+    mois_reunion: str
