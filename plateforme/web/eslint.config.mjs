@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Copies produites par scripts/copier-contour.mjs (worker de MapLibre).
+    "public/carte/**",
   ]),
 ]);
 

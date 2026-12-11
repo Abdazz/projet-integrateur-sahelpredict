@@ -1,111 +1,31 @@
-import Link from "next/link";
-import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { ApercuCarte } from "@/components/reunion/ApercuCarte";
+import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { ChiffresCles } from "@/components/reunion/ChiffresCles";
 import { ListeASurveiller } from "@/components/reunion/ListeASurveiller";
-import { apiServeur } from "@/lib/api/serveur";
+import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { formatMois } from "@/lib/format";
-import { avecReunion, moisParDefaut, reunionValide } from "@/lib/reunion";
+import { avecReunion } from "@/lib/reunion";
+import { chargerReunion } from "@/lib/reunion-serveur";
 
 export const metadata = { title: "Ma réunion du mois" };
 
-const ESPACE = " ";
+const ESPACE = " ";
 
 type Parametres = { searchParams: Promise<{ reunion?: string | string[] }> };
 
-function Message({
-  titre,
-  texte,
-  lien,
-}: {
-  titre: string;
-  texte: string;
-  lien?: { href: string; libelle: string };
-}) {
-  return (
-    <div role="alert" className="max-w-2xl space-y-3 rounded-lg border border-bordure border-l-[6px] border-l-donnee-alerte bg-surface p-5">
-      <h1 className="text-2xl font-bold">{titre}</h1>
-      <p className="text-base leading-7">{texte}</p>
-      {lien ? (
-        <p>
-          <Link href={lien.href} className="font-bold text-marque underline underline-offset-4">
-            {lien.libelle}
-          </Link>
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 export default async function Accueil({ searchParams }: Parametres) {
-  const brut = (await searchParams).reunion;
-  const demande = Array.isArray(brut) ? brut[0] : brut;
-  const api = await apiServeur();
-
-  const liste = await api
-    .GET("/api/v1/reunions")
-    .then((r) => r.data)
-    .catch(() => undefined);
-  if (!liste) {
-    return (
-      <Message
-        titre="Service momentanément indisponible"
-        texte="Service momentanément indisponible, réessayez."
-      />
-    );
+  const resultat = await chargerReunion((await searchParams).reunion);
+  if (resultat.statut === "message") {
+    return <MessageEtat titre={resultat.titre} texte={resultat.texte} lien={resultat.lien} />;
   }
-  const mois = liste.map((r) => r.mois_reunion);
-  const parDefaut = moisParDefaut(mois, new Date());
-
-  if (parDefaut === null) {
-    return (
-      <Message
-        titre="Aucune réunion publiée"
-        texte="Aucune prévision n'a encore été publiée. Revenez après la prochaine publication des prix."
-      />
-    );
-  }
-
-  const retour = {
-    href: "/",
-    libelle: `Revenir à la réunion de ${formatMois(parDefaut)}`,
-  };
-
-  if (demande !== undefined && !reunionValide(demande)) {
-    return (
-      <Message
-        titre="Réunion introuvable"
-        texte="Le mois demandé n'est pas valide : indiquez-le sous la forme AAAA-MM, ou choisissez une réunion dans la liste de l'en-tête."
-        lien={retour}
-      />
-    );
-  }
-
-  const reunion = demande ?? parDefaut;
-  const resultat = await api
-    .GET("/api/v1/reunions/{mois_reunion}", { params: { path: { mois_reunion: reunion } } })
-    .catch(() => null);
-  const data = resultat?.data;
-
-  if (!data) {
-    const absente = resultat?.response.status === 404;
-    return (
-      <Message
-        titre="Réunion introuvable"
-        texte={
-          absente
-            ? `Aucune prévision n'a été publiée pour la réunion de ${formatMois(reunion)}. Choisissez une autre réunion dans la liste de l'en-tête.`
-            : "Service momentanément indisponible, réessayez."
-        }
-        lien={retour}
-      />
-    );
-  }
-
+  const { data, api } = resultat;
   const mois_reunion = formatMois(data.mois_reunion);
   const mois_cible = formatMois(data.mois_cible);
   const ancien = data.etat.etat === "donnees_trop_anciennes";
-  const reunionPortee = demande ?? null;
+  const reunionPortee = resultat.demande;
+  const marches = ancien
+    ? []
+    : ((await api.GET("/api/v1/marches").catch(() => null))?.data ?? []);
 
   return (
     <div className="space-y-8">
@@ -138,7 +58,13 @@ export default async function Accueil({ searchParams }: Parametres) {
               hrefTout={avecReunion("/marches", reunionPortee)}
               etat={data.etat.etat}
             />
-            <ApercuCarte href={avecReunion("/carte", reunionPortee)} marches={data.chiffres.marches_suivis} />
+            <ApercuCarte
+              href={avecReunion("/carte", reunionPortee)}
+              lignes={data.lignes}
+              marches={marches}
+              etat={data.etat.etat}
+              reunion={reunionPortee}
+            />
           </div>
         </>
       )}

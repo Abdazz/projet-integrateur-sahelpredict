@@ -1,10 +1,29 @@
 import Link from "next/link";
+import { CarteMarchesChargee } from "@/components/carte/CarteMarchesChargee";
+import { capitaliser, cerealesDisponibles, entitesMarches, type Ligne, type Marche } from "@/lib/carte";
 
 /**
- * Emplacement de l'aperçu de la carte. Tâche 15 : ce composant sera remplacé par la carte des marchés
- * (même nom, mêmes propriétés) ; seul le cadre et le lien « Ouvrir la carte » sont définitifs.
+ * Aperçu compact de la carte (accueil) : mil, sans interaction ; toute la carte mène à la carte complète.
+ * Le lien du titre est l'accès au clavier ; le recouvrement est pour la souris et le toucher.
  */
-export function ApercuCarte({ href, marches }: { href: string; marches: number }) {
+export function ApercuCarte({
+  href,
+  lignes,
+  marches,
+  etat,
+  reunion,
+}: {
+  href: string;
+  lignes: Ligne[];
+  marches: Marche[];
+  etat: string;
+  reunion: string | null;
+}) {
+  const cereales = cerealesDisponibles(lignes);
+  const cereale = cereales[0];
+  const entites = cereale ? entitesMarches(marches, lignes, cereale.code) : [];
+  const risques = entites.filter((e) => e.alerte).length;
+
   return (
     <section
       aria-labelledby="titre-carte"
@@ -18,12 +37,25 @@ export function ApercuCarte({ href, marches }: { href: string; marches: number }
           Ouvrir la carte
         </Link>
       </div>
-      <div
-        data-emplacement="apercu-carte"
-        className="m-5 flex min-h-64 flex-1 items-center justify-center rounded-md border border-dashed border-bordure-forte px-4 text-center text-sm text-texte-doux"
-      >
-        {marches} marchés colorés selon la variation prévue : la carte s&apos;ouvre en plein écran.
-      </div>
+      {cereale && entites.length > 0 ? (
+        <>
+          <p className="px-5 pt-1 text-sm text-texte-doux">
+            {capitaliser(cereale.libelle)}&nbsp;: {risques === 0 ? "aucun risque de hausse" : risques === 1 ? "1 risque de hausse" : `${risques} risques de hausse`}.
+          </p>
+          <div className="relative m-5 h-72 min-h-72">
+            <CarteMarchesChargee
+              entites={entites}
+              libelleCereale={cereale.libelle}
+              reunion={reunion}
+              etat={etat}
+              compacte
+            />
+            <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-10 rounded-lg" />
+          </div>
+        </>
+      ) : (
+        <p className="m-5 text-sm text-texte-doux">La carte n&apos;est pas disponible pour le moment.</p>
+      )}
     </section>
   );
 }

@@ -19,7 +19,7 @@ from .contexte import (
 
 DOSSIER = Path(__file__).resolve().parent
 GABARITS = DOSSIER / "gabarits"
-CONTOUR_REEL = "plateforme/web/public/carte/burkina.geojson"  # fourni par la tâche de la carte web
+CONTOUR_REEL = "plateforme/donnees/burkina.geojson"  # produit par taches/preparer_carte.py
 _env = Environment(loader=FileSystemLoader(GABARITS), autoescape=select_autoescape(["html"]))
 
 

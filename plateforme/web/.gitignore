@@ -48,3 +48,6 @@ next-env.d.ts
 
 # fichier regénéré par `next dev` (contient des tirets cadratins interdits par la charte)
 /AGENTS.md
+
+# copies produites par scripts/copier-contour.mjs : contour du Burkina (plateforme/donnees) et worker de MapLibre
+/public/carte/

@@ -1,34 +1,12 @@
 import Link from "next/link";
 import type { components } from "@/lib/api/types";
-import { formatNombre } from "@/lib/format";
 import { introASurveiller, trierASurveiller } from "@/lib/reunion";
 import { BadgeVariation } from "./BadgeVariation";
+import { DetailPrevision, EtiquetteReference } from "./DetailPrevision";
 
 type Ligne = components["schemas"]["LignePrevision"];
 
 const NOMBRE_AFFICHE = 8;
-
-const prix = (n: number) => formatNombre(n, 0);
-
-function Detail({ ligne }: { ligne: Ligne }) {
-  if (ligne.prevision === null) {
-    return <span>{ligne.motif_absence ?? "Prévision indisponible"}</span>;
-  }
-  const intervalle =
-    ligne.borne_basse !== null && ligne.borne_haute !== null
-      ? ` (intervalle à 80\u00a0%\u00a0: ${prix(ligne.borne_basse)} à ${prix(ligne.borne_haute)})`
-      : "";
-  const autre =
-    ligne.reference !== null
-      ? `, autre méthode (${ligne.libelle_reference})\u00a0: ${prix(ligne.reference)}`
-      : "";
-  return (
-    <span>
-      Prévu {prix(ligne.prevision)} FCFA/kg{intervalle}
-      {autre}
-    </span>
-  );
-}
 
 /**
  * Les 8 premières lignes à surveiller : risques de hausse d'abord, puis variation décroissante.
@@ -66,13 +44,11 @@ export function ListeASurveiller({
               <p className="text-base font-bold">
                 {l.marche} <span className="font-normal text-texte-doux">· {l.cereale_libelle}</span>
                 {etat === "reference" ? (
-                  <span className="ml-2 inline-block rounded border border-bordure-forte px-1.5 py-0.5 align-middle text-xs font-normal text-texte-doux">
-                    règle de référence
-                  </span>
+                  <EtiquetteReference className="ml-2" />
                 ) : null}
               </p>
               <p className="text-sm text-texte-doux">
-                {l.region_libelle} · <Detail ligne={l} />
+                {l.region_libelle} · <DetailPrevision ligne={l} />
               </p>
             </div>
           </li>
