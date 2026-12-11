@@ -19,6 +19,29 @@
         "title": "ActionJournal",
         "type": "object"
       },
+      "AlertesSuivi": {
+        "properties": {
+          "fausses": {
+            "title": "Fausses",
+            "type": "integer"
+          },
+          "justes": {
+            "title": "Justes",
+            "type": "integer"
+          },
+          "manquees": {
+            "title": "Manquees",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "justes",
+          "manquees",
+          "fausses"
+        ],
+        "title": "AlertesSuivi",
+        "type": "object"
+      },
       "Body_lancer_preparation_api_v1_admin_publications_preparations_post": {
         "properties": {
           "fichier": {
@@ -37,6 +60,81 @@
           }
         },
         "title": "Body_lancer_preparation_api_v1_admin_publications_preparations_post",
+        "type": "object"
+      },
+      "CerealeSuivie": {
+        "properties": {
+          "alertes": {
+            "$ref": "#/components/schemas/AlertesSuivi"
+          },
+          "avantage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avantage"
+          },
+          "cas": {
+            "title": "Cas",
+            "type": "integer"
+          },
+          "cereale": {
+            "title": "Cereale",
+            "type": "string"
+          },
+          "cereale_libelle": {
+            "title": "Cereale Libelle",
+            "type": "string"
+          },
+          "couverture_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Couverture Pct"
+          },
+          "mae_modele": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Modele"
+          },
+          "mae_reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Reference"
+          }
+        },
+        "required": [
+          "cas",
+          "mae_modele",
+          "mae_reference",
+          "avantage",
+          "couverture_pct",
+          "alertes",
+          "cereale",
+          "cereale_libelle"
+        ],
+        "title": "CerealeSuivie",
         "type": "object"
       },
       "ChangementMotDePasseEntree": {
@@ -903,6 +1001,163 @@
         "title": "MessageSortie",
         "type": "object"
       },
+      "MesuresSuivi": {
+        "description": "Mesures d'un ensemble de prévisions suivies (erreurs en FCFA/kg ; avantage < 0 : le modèle fait mieux).",
+        "properties": {
+          "alertes": {
+            "$ref": "#/components/schemas/AlertesSuivi"
+          },
+          "avantage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avantage"
+          },
+          "cas": {
+            "title": "Cas",
+            "type": "integer"
+          },
+          "couverture_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Couverture Pct"
+          },
+          "mae_modele": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Modele"
+          },
+          "mae_reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Reference"
+          }
+        },
+        "required": [
+          "cas",
+          "mae_modele",
+          "mae_reference",
+          "avantage",
+          "couverture_pct",
+          "alertes"
+        ],
+        "title": "MesuresSuivi",
+        "type": "object"
+      },
+      "MoisSuiviSortie": {
+        "properties": {
+          "alertes": {
+            "$ref": "#/components/schemas/AlertesSuivi"
+          },
+          "avantage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avantage"
+          },
+          "cas": {
+            "title": "Cas",
+            "type": "integer"
+          },
+          "couverture_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Couverture Pct"
+          },
+          "mae_modele": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Modele"
+          },
+          "mae_reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Reference"
+          },
+          "mois_cible": {
+            "title": "Mois Cible",
+            "type": "string"
+          },
+          "mois_origine": {
+            "title": "Mois Origine",
+            "type": "string"
+          },
+          "prix_revises": {
+            "title": "Prix Revises",
+            "type": "integer"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "integer"
+          },
+          "publiee_le": {
+            "format": "date-time",
+            "title": "Publiee Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cas",
+          "mae_modele",
+          "mae_reference",
+          "avantage",
+          "couverture_pct",
+          "alertes",
+          "mois_cible",
+          "publication_id",
+          "mois_origine",
+          "publiee_le",
+          "prix_revises"
+        ],
+        "title": "MoisSuiviSortie",
+        "type": "object"
+      },
       "NombreSelection": {
         "properties": {
           "mois_reunion": {
@@ -1449,6 +1704,81 @@
         "title": "RefusEntree",
         "type": "object"
       },
+      "RegionSuivie": {
+        "properties": {
+          "alertes": {
+            "$ref": "#/components/schemas/AlertesSuivi"
+          },
+          "avantage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avantage"
+          },
+          "cas": {
+            "title": "Cas",
+            "type": "integer"
+          },
+          "couverture_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Couverture Pct"
+          },
+          "mae_modele": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Modele"
+          },
+          "mae_reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Reference"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "title": "Region Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cas",
+          "mae_modele",
+          "mae_reference",
+          "avantage",
+          "couverture_pct",
+          "alertes",
+          "region",
+          "region_libelle"
+        ],
+        "title": "RegionSuivie",
+        "type": "object"
+      },
       "ReinitialisationEntree": {
         "properties": {
           "jeton": {
@@ -1628,6 +1958,81 @@
           "ajoutee_le"
         ],
         "title": "SelectionSortie",
+        "type": "object"
+      },
+      "SuiviSortie": {
+        "properties": {
+          "cumul": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MesuresSuivi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "debut_suivi": {
+            "title": "Debut Suivi",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "lien_lot_final": {
+            "title": "Lien Lot Final",
+            "type": "string"
+          },
+          "message_lot_final": {
+            "title": "Message Lot Final",
+            "type": "string"
+          },
+          "message_vide": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Vide"
+          },
+          "mois": {
+            "items": {
+              "$ref": "#/components/schemas/MoisSuiviSortie"
+            },
+            "title": "Mois",
+            "type": "array"
+          },
+          "par_cereale": {
+            "items": {
+              "$ref": "#/components/schemas/CerealeSuivie"
+            },
+            "title": "Par Cereale",
+            "type": "array"
+          },
+          "par_region": {
+            "items": {
+              "$ref": "#/components/schemas/RegionSuivie"
+            },
+            "title": "Par Region",
+            "type": "array"
+          }
+        },
+        "required": [
+          "horizon",
+          "debut_suivi",
+          "mois",
+          "par_region",
+          "par_cereale",
+          "cumul",
+          "message_vide",
+          "message_lot_final",
+          "lien_lot_final"
+        ],
+        "title": "SuiviSortie",
         "type": "object"
       },
       "SyntheseRegion": {
@@ -3521,6 +3926,49 @@
           }
         },
         "summary": "Ajouter Ou Modifier"
+      }
+    },
+    "/api/v1/suivi": {
+      "get": {
+        "description": "Erreurs du modèle et de la référence, couverture de l'intervalle et alertes, par mois cible depuis novembre 2026.",
+        "operationId": "suivi_api_v1_suivi_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 4,
+              "minimum": 3,
+              "title": "Horizon",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiviSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suivi"
       }
     }
   }

@@ -420,3 +420,49 @@ class PublicationDetail(BaseModel):
 
 class PublierEntree(BaseModel):
     acquittement: bool = False
+
+
+class AlertesSuivi(BaseModel):
+    justes: int
+    manquees: int
+    fausses: int
+
+
+class MesuresSuivi(BaseModel):
+    """Mesures d'un ensemble de prévisions suivies (erreurs en FCFA/kg ; avantage < 0 : le modèle fait mieux)."""
+    cas: int
+    mae_modele: float | None
+    mae_reference: float | None
+    avantage: float | None
+    couverture_pct: float | None
+    alertes: AlertesSuivi
+
+
+class MoisSuiviSortie(MesuresSuivi):
+    mois_cible: str
+    publication_id: int
+    mois_origine: str
+    publiee_le: datetime
+    prix_revises: int
+
+
+class RegionSuivie(MesuresSuivi):
+    region: str
+    region_libelle: str
+
+
+class CerealeSuivie(MesuresSuivi):
+    cereale: str
+    cereale_libelle: str
+
+
+class SuiviSortie(BaseModel):
+    horizon: int
+    debut_suivi: str
+    mois: list[MoisSuiviSortie]
+    par_region: list[RegionSuivie]
+    par_cereale: list[CerealeSuivie]
+    cumul: MesuresSuivi | None
+    message_vide: str | None
+    message_lot_final: str
+    lien_lot_final: str
