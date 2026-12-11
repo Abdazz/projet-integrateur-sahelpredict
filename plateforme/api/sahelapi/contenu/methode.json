@@ -1,0 +1,78 @@
+{
+  "titre": "Méthode",
+  "sections": [
+    {
+      "titre": "Ce que SahelPredict prévoit",
+      "paragraphes": [
+        "SahelPredict prévoit le prix de détail du mil, du sorgho (blanc) et du maïs (blanc), en FCFA par kilogramme, sur 40 marchés du Burkina Faso répartis dans 12 des 13 anciennes régions.",
+        "La région du Sahel n'est pas couverte : les relevés de ses marchés (par exemple Dori, aux prix répétés d'un mois à l'autre) sont trop interrompus ou trop figés pour être utilisés. Les zones d'insécurité sont donc sous-représentées.",
+        "L'outil aide à préparer la réunion mensuelle de programmation : pour chaque marché, inscrire ou non le marché dans la programmation du mois suivant (vente à prix social, transferts monétaires). Il ne remplace pas le jugement de l'analyste. Diffusion réservée aux acteurs humanitaires."
+      ]
+    },
+    {
+      "titre": "Données et délai de publication",
+      "paragraphes": [
+        "Les prix viennent du PAM (Programme alimentaire mondial), jeu « Burkina Faso - Food Prices », publié sur HDX sous licence CC BY-IGO. Source : PAM, Burkina Faso - Food Prices (HDX), licence CC BY-IGO.",
+        "Les prix d'un mois apparaissent en général plus d'un mois après le relevé du 15, avec des interruptions ponctuelles. Une réunion tenue au mois M programme le mois M + 1 alors que le dernier prix publié date souvent de M - 2 : l'horizon utile est donc de 3 mois.",
+        "Règle d'horizon : à 3 mois, la prévision est calculée par le modèle à 3 mois ; à 4 mois (publication en retard), par le modèle à 4 mois ; à 5 mois ou plus, aucune prévision n'est affichée (« données trop anciennes »).",
+        "Les valeurs répétées à l'identique pendant 4 mois ou plus (prix probablement figés) sont neutralisées avant l'apprentissage, hors première valeur de la suite."
+      ]
+    },
+    {
+      "titre": "Le modèle",
+      "paragraphes": [
+        "Le modèle est la moyenne, à poids égaux fixés à l'avance, de deux prévisions : un Gradient Boosting qui apprend l'écart à la règle de référence (version « résiduelle », avec les prix récents, les prix des marchés voisins, la saison et la région) et la naïve corrigée de la saisonnalité.",
+        "La règle de référence, la naïve corrigée de la saisonnalité, reprend le dernier prix publié et lui applique l'évolution saisonnière moyenne apprise avant la période évaluée.",
+        "Chaque prévision est toujours accompagnée de la valeur de l'autre méthode, pour que l'analyste puisse comparer."
+      ]
+    },
+    {
+      "titre": "Validation et test",
+      "paragraphes": [
+        "Validation chronologique en 7 plis annuels (2018-2019 à 2024-2025, avec embargo de la durée de l'horizon) : à 3 mois, erreur moyenne absolue (MAE) de 23,68 FCFA/kg pour le modèle contre 24,09 pour la naïve corrigée, avec un avantage dans 6 plis sur 7 ; à 4 mois, 27,57 contre 28,10.",
+        "Test d'octobre 2025 à septembre 2026 (période de test utilisée deux fois, ce qui est déclaré) : à 3 mois, MAE de 21,67 FCFA/kg (IC 95 % [17,8 ; 26,88]) contre 22,91 pour la naïve corrigée et 24,43 pour la naïve ; gain de 1,24 FCFA/kg (IC 95 % [0,42 ; 2,13]). À 4 mois, 26,75 contre 28,19.",
+        "Le critère technique initial du projet (MAE au plus 0,85 fois celle de la naïve, soit 20,77 FCFA/kg) n'est pas atteint. Un critère complémentaire, fixé avant le dernier essai (battre la naïve corrigée en validation, en moyenne et sur au moins 4 plis sur 7), l'est."
+      ]
+    },
+    {
+      "titre": "Intervalle à 80 %",
+      "paragraphes": [
+        "L'intervalle est calculé à partir des quantiles à 10 % et à 90 % des erreurs relatives de validation, par céréale et par horizon. Il doit contenir le prix réel environ 8 fois sur 10.",
+        "Sur le test, la couverture à 3 mois est de 81,7 % et la largeur moyenne de 79,3 FCFA/kg : l'incertitude est large, à prendre en compte dans la décision."
+      ]
+    },
+    {
+      "titre": "Alerte « risque de hausse »",
+      "paragraphes": [
+        "Une alerte est émise lorsque la hausse prévue entre le dernier prix publié et le prix prévu dépasse 5,5 % à 3 mois (6,5 % à 4 mois). Ces seuils sont choisis en validation pour repérer les hausses réelles de plus de 20 % ; le libellé est « risque de hausse », jamais « hausse ».",
+        "Sur le test à 3 mois, l'alerte repère 45,5 % des hausses de plus de 20 % (20 sur 44) et 9,8 % des alertes sont justes (20 sur 205). L'alerte aide à trier les marchés, elle ne les désigne pas à coup sûr."
+      ]
+    },
+    {
+      "titre": "Bandeau de confiance",
+      "paragraphes": [
+        "Le bandeau est calculé à chaque publication en comparant, mois cible par mois cible, l'erreur du modèle à celle de la naïve corrigée, à 3 mois, sur des prévisions archivées avant l'arrivée des prix. Le suivi commence avec les prévisions archivées le 03/12/2026 (cibles de novembre 2026 à janvier 2027).",
+        "Moins de 3 mois de suivi : « fiabilité récente en cours de mesure », prévisions du modèle. Au moins 3 mois de suivi : prévisions du modèle avec l'erreur moyenne des 3 derniers mois, « sous surveillance » si le dernier mois ou les deux derniers sont défavorables.",
+        "Si le modèle fait moins bien que la naïve corrigée 3 mois de suite, la plateforme affiche la naïve corrigée ; elle revient au modèle après 3 mois favorables consécutifs ou après un réentraînement validé. À 5 mois de retard ou plus : aucune prévision."
+      ]
+    },
+    {
+      "titre": "Résultat du lot final (évaluation unique)",
+      "paragraphes": [
+        "Le lot final (cibles d'octobre 2026, origines de juin et juillet 2026) a été lu une seule fois, le 10/12/2026 à 19 h 29. Le résultat est négatif.",
+        "À 3 mois (112 cas) : MAE de 43,22 FCFA/kg pour le modèle contre 42,81 pour la naïve corrigée et 39,17 pour la naïve ; gain sur la naïve corrigée de -0,42 FCFA/kg (IC 95 % [-1,55 ; 0,63]), non significatif. À 4 mois : 41,71 contre 40,55.",
+        "Les prix de juillet à octobre 2026 ont augmenté de 17,5 % en moyenne (mil de 251 à 306 FCFA/kg) : le modèle a sous-estimé la hausse (biais moyen d'environ -40 FCFA/kg). Parmi les 44 hausses réelles de plus de 20 %, aucune alerte n'a été émise, et l'intervalle à 80 % n'a couvert que 44,6 % des prix réels.",
+        "Ce résultat est publié tel quel : sur ce lot, le modèle ne fait pas mieux que la règle de référence. Il ne compte pas dans le suivi du bandeau."
+      ]
+    },
+    {
+      "titre": "Limites",
+      "paragraphes": [
+        "40 marchés seulement ; le Sahel n'est pas couvert, et les marchés d'insécurité sont sous-représentés.",
+        "Les chocs (comme 2022) et les baisses de récolte précoces sont mal anticipés ; l'intervalle est large (environ 80 FCFA/kg).",
+        "Le gain du modèle sur la règle de référence est faible (environ 1 FCFA/kg sur le test) et n'a pas été confirmé sur le lot final.",
+        "Les prix sont ceux du PAM, relevés le 15 de chaque mois : ils ne reflètent ni les variations dans le mois ni les marchés non suivis. La plateforme ne fait que de la prévision, jamais de recommandation automatique."
+      ]
+    }
+  ]
+}

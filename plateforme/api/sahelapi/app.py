@@ -18,3 +18,7 @@ def creer_app() -> FastAPI:
     app.include_router(selections.routeur, prefix=PREFIXE)
     app.include_router(exports.routeur, prefix=PREFIXE)
     return app
+
+
+# Instance servie par uvicorn : uvicorn sahelapi.app:app
+app = creer_app()

@@ -23,5 +23,22 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  api:
+    build:
+      context: ..
+      dockerfile: plateforme/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SAHELPREDICT_DATABASE_URL: postgresql+psycopg://sahelpredict:sahelpredict@db:5432/sahelpredict
+      SAHELPREDICT_COOKIE_SECURISE: "false"
+      SAHELPREDICT_SMTP_HOTE: mailpit
+      SAHELPREDICT_SMTP_PORT: "1025"
+      SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
+      SAHELPREDICT_URL_WEB: http://localhost:3000
+    ports:
+      - "127.0.0.1:8000:8000"
+
 volumes:
   sahelpredict_pgdata:

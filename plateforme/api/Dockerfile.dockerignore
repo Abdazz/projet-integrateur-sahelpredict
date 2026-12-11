@@ -1,0 +1,23 @@
+# Ignorés pour l'image de l'API (contexte : racine du dépôt). Ce fichier remplace le .dockerignore
+# de la racine, réservé à l'image du prototype J7, pour cette seule construction.
+# On exclut tout, puis on rouvre ce dont l'API a besoin.
+*
+!src
+!modeles
+!data/processed
+!reports/previsions_prospectives
+!requirements-prototype.txt
+!plateforme/api
+!plateforme/taches
+!plateforme/donnees
+
+# Même à l'intérieur des dossiers rouverts
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+plateforme/api/tests
+plateforme/api/Dockerfile*
+**/.venv
+**/venv
+**/node_modules
+**/.git

@@ -1,0 +1,1971 @@
+{
+  "components": {
+    "schemas": {
+      "ChangementMotDePasseEntree": {
+        "properties": {
+          "actuel": {
+            "maxLength": 1024,
+            "title": "Actuel",
+            "type": "string"
+          },
+          "nouveau": {
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Nouveau",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actuel",
+          "nouveau"
+        ],
+        "title": "ChangementMotDePasseEntree",
+        "type": "object"
+      },
+      "Chiffres": {
+        "properties": {
+          "alertes": {
+            "title": "Alertes",
+            "type": "integer"
+          },
+          "marches_suivis": {
+            "title": "Marches Suivis",
+            "type": "integer"
+          },
+          "variation_moyenne_pct": {
+            "$ref": "#/components/schemas/VariationMoyenne"
+          }
+        },
+        "required": [
+          "alertes",
+          "marches_suivis",
+          "variation_moyenne_pct"
+        ],
+        "title": "Chiffres",
+        "type": "object"
+      },
+      "CompteSortie": {
+        "properties": {
+          "courriel": {
+            "title": "Courriel",
+            "type": "string"
+          },
+          "fonction": {
+            "title": "Fonction",
+            "type": "string"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "organisation": {
+            "title": "Organisation",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "theme": {
+            "title": "Theme",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courriel",
+          "nom",
+          "organisation",
+          "fonction",
+          "role",
+          "theme"
+        ],
+        "title": "CompteSortie",
+        "type": "object"
+      },
+      "ConnexionEntree": {
+        "properties": {
+          "courriel": {
+            "maxLength": 254,
+            "title": "Courriel",
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "maxLength": 1024,
+            "title": "Mot De Passe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courriel",
+          "mot_de_passe"
+        ],
+        "title": "ConnexionEntree",
+        "type": "object"
+      },
+      "DemandeAccesEntree": {
+        "properties": {
+          "courriel": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Courriel",
+            "type": "string"
+          },
+          "fonction": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Fonction",
+            "type": "string"
+          },
+          "motif": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Motif",
+            "type": "string"
+          },
+          "nom": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nom",
+            "type": "string"
+          },
+          "organisation": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Organisation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nom",
+          "organisation",
+          "fonction",
+          "courriel",
+          "motif"
+        ],
+        "title": "DemandeAccesEntree",
+        "type": "object"
+      },
+      "EtatSortie": {
+        "properties": {
+          "erreur_modele_3m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur Modele 3M"
+          },
+          "erreur_reference_3m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur Reference 3M"
+          },
+          "etat": {
+            "title": "Etat",
+            "type": "string"
+          },
+          "grandeur": {
+            "title": "Grandeur",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "mois_de_suivi": {
+            "title": "Mois De Suivi",
+            "type": "integer"
+          },
+          "sous_surveillance": {
+            "title": "Sous Surveillance",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "etat",
+          "grandeur",
+          "message",
+          "sous_surveillance",
+          "erreur_modele_3m",
+          "erreur_reference_3m",
+          "mois_de_suivi"
+        ],
+        "title": "EtatSortie",
+        "type": "object"
+      },
+      "FicheMarche": {
+        "properties": {
+          "apercu_mois_suivant": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Apercu Mois Suivant",
+            "type": "array"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "qualite": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Qualite"
+            },
+            "title": "Qualite",
+            "type": "object"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "readOnly": true,
+            "title": "Region Libelle",
+            "type": "string"
+          },
+          "voisins": {
+            "items": {
+              "$ref": "#/components/schemas/Voisin"
+            },
+            "title": "Voisins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "market_id",
+          "nom",
+          "region",
+          "latitude",
+          "longitude",
+          "voisins",
+          "lignes",
+          "apercu_mois_suivant",
+          "qualite",
+          "region_libelle"
+        ],
+        "title": "FicheMarche",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LignePrevision": {
+        "properties": {
+          "alerte": {
+            "title": "Alerte",
+            "type": "boolean"
+          },
+          "borne_basse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borne Basse"
+          },
+          "borne_haute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borne Haute"
+          },
+          "cereale": {
+            "title": "Cereale",
+            "type": "string"
+          },
+          "cereale_libelle": {
+            "readOnly": true,
+            "title": "Cereale Libelle",
+            "type": "string"
+          },
+          "dernier_prix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Prix"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "libelle_reference": {
+            "title": "Libelle Reference",
+            "type": "string"
+          },
+          "marche": {
+            "title": "Marche",
+            "type": "string"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "mois_cible": {
+            "title": "Mois Cible",
+            "type": "string"
+          },
+          "mois_origine": {
+            "title": "Mois Origine",
+            "type": "string"
+          },
+          "motif_absence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Absence"
+          },
+          "prevision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prevision"
+          },
+          "qualite": {
+            "$ref": "#/components/schemas/Qualite"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "readOnly": true,
+            "title": "Region Libelle",
+            "type": "string"
+          },
+          "selectionnee": {
+            "title": "Selectionnee",
+            "type": "boolean"
+          },
+          "variation_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variation Pct"
+          }
+        },
+        "required": [
+          "market_id",
+          "marche",
+          "region",
+          "cereale",
+          "mois_origine",
+          "mois_cible",
+          "horizon",
+          "dernier_prix",
+          "prevision",
+          "borne_basse",
+          "borne_haute",
+          "variation_pct",
+          "alerte",
+          "reference",
+          "libelle_reference",
+          "motif_absence",
+          "qualite",
+          "selectionnee",
+          "cereale_libelle",
+          "region_libelle"
+        ],
+        "title": "LignePrevision",
+        "type": "object"
+      },
+      "MarcheSortie": {
+        "properties": {
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "readOnly": true,
+            "title": "Region Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "nom",
+          "region",
+          "latitude",
+          "longitude",
+          "region_libelle"
+        ],
+        "title": "MarcheSortie",
+        "type": "object"
+      },
+      "MessageSortie": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "MessageSortie",
+        "type": "object"
+      },
+      "NombreSelection": {
+        "properties": {
+          "mois_reunion": {
+            "title": "Mois Reunion",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mois_reunion",
+          "nombre"
+        ],
+        "title": "NombreSelection",
+        "type": "object"
+      },
+      "OubliEntree": {
+        "properties": {
+          "courriel": {
+            "maxLength": 254,
+            "title": "Courriel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courriel"
+        ],
+        "title": "OubliEntree",
+        "type": "object"
+      },
+      "PointSerie": {
+        "properties": {
+          "fige": {
+            "title": "Fige",
+            "type": "boolean"
+          },
+          "mois": {
+            "title": "Mois",
+            "type": "string"
+          },
+          "prix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix"
+          },
+          "suspect": {
+            "title": "Suspect",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mois",
+          "prix",
+          "fige",
+          "suspect"
+        ],
+        "title": "PointSerie",
+        "type": "object"
+      },
+      "PrevisionPassee": {
+        "properties": {
+          "erreur": {
+            "title": "Erreur",
+            "type": "number"
+          },
+          "mois_cible": {
+            "title": "Mois Cible",
+            "type": "string"
+          },
+          "prevision": {
+            "title": "Prevision",
+            "type": "number"
+          },
+          "publiee_le": {
+            "format": "date-time",
+            "title": "Publiee Le",
+            "type": "string"
+          },
+          "realise": {
+            "title": "Realise",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mois_cible",
+          "publiee_le",
+          "prevision",
+          "realise",
+          "erreur"
+        ],
+        "title": "PrevisionPassee",
+        "type": "object"
+      },
+      "ProfilEntree": {
+        "description": "Champs modifiables du profil ; les champs absents ou nuls restent inchangés.",
+        "properties": {
+          "fonction": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonction"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "organisation": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisation"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "systeme",
+                  "clair",
+                  "sombre"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "title": "ProfilEntree",
+        "type": "object"
+      },
+      "Qualite": {
+        "properties": {
+          "figees_24m": {
+            "title": "Figees 24M",
+            "type": "integer"
+          },
+          "manquants_24m": {
+            "title": "Manquants 24M",
+            "type": "integer"
+          },
+          "suspects_24m": {
+            "title": "Suspects 24M",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "figees_24m",
+          "manquants_24m",
+          "suspects_24m"
+        ],
+        "title": "Qualite",
+        "type": "object"
+      },
+      "ReinitialisationEntree": {
+        "properties": {
+          "jeton": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Jeton",
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Mot De Passe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jeton",
+          "mot_de_passe"
+        ],
+        "title": "ReinitialisationEntree",
+        "type": "object"
+      },
+      "Reunion": {
+        "properties": {
+          "chiffres": {
+            "$ref": "#/components/schemas/Chiffres"
+          },
+          "dernier_mois_publie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Mois Publie"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatSortie"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "mois_cible": {
+            "title": "Mois Cible",
+            "type": "string"
+          },
+          "mois_origine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mois Origine"
+          },
+          "mois_reunion": {
+            "title": "Mois Reunion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mois_reunion",
+          "mois_cible",
+          "mois_origine",
+          "dernier_mois_publie",
+          "horizon",
+          "etat",
+          "chiffres",
+          "lignes"
+        ],
+        "title": "Reunion",
+        "type": "object"
+      },
+      "ReunionDisponible": {
+        "properties": {
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "mois_cible": {
+            "title": "Mois Cible",
+            "type": "string"
+          },
+          "mois_origine": {
+            "title": "Mois Origine",
+            "type": "string"
+          },
+          "mois_reunion": {
+            "title": "Mois Reunion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mois_reunion",
+          "mois_cible",
+          "mois_origine",
+          "horizon"
+        ],
+        "title": "ReunionDisponible",
+        "type": "object"
+      },
+      "SelectionEntree": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "SelectionEntree",
+        "type": "object"
+      },
+      "SelectionSortie": {
+        "properties": {
+          "ajoutee_le": {
+            "format": "date-time",
+            "title": "Ajoutee Le",
+            "type": "string"
+          },
+          "cereale": {
+            "title": "Cereale",
+            "type": "string"
+          },
+          "marche": {
+            "title": "Marche",
+            "type": "string"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "marche",
+          "region",
+          "cereale",
+          "note",
+          "ajoutee_le"
+        ],
+        "title": "SelectionSortie",
+        "type": "object"
+      },
+      "SyntheseRegion": {
+        "properties": {
+          "alertes": {
+            "title": "Alertes",
+            "type": "integer"
+          },
+          "cereale": {
+            "title": "Cereale",
+            "type": "string"
+          },
+          "marches_en_alerte": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marches En Alerte",
+            "type": "array"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "readOnly": true,
+            "title": "Region Libelle",
+            "type": "string"
+          },
+          "variation_moyenne_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variation Moyenne Pct"
+          }
+        },
+        "required": [
+          "region",
+          "cereale",
+          "alertes",
+          "variation_moyenne_pct",
+          "marches_en_alerte",
+          "region_libelle"
+        ],
+        "title": "SyntheseRegion",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VariationMoyenne": {
+        "properties": {
+          "mais": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mais"
+          },
+          "mil": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mil"
+          },
+          "sorgho": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sorgho"
+          }
+        },
+        "required": [
+          "mil",
+          "sorgho",
+          "mais"
+        ],
+        "title": "VariationMoyenne",
+        "type": "object"
+      },
+      "Voisin": {
+        "properties": {
+          "distance_km": {
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "region_libelle": {
+            "readOnly": true,
+            "title": "Region Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "nom",
+          "region",
+          "latitude",
+          "longitude",
+          "distance_km",
+          "lignes",
+          "region_libelle"
+        ],
+        "title": "Voisin",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "SahelPredict",
+    "version": "1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/auth/connexion": {
+      "post": {
+        "operationId": "connexion_api_v1_auth_connexion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnexionEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connexion"
+      }
+    },
+    "/api/v1/auth/deconnexion": {
+      "post": {
+        "operationId": "deconnexion_api_v1_auth_deconnexion_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Deconnexion"
+      }
+    },
+    "/api/v1/auth/deconnexion-partout": {
+      "post": {
+        "operationId": "deconnexion_partout_api_v1_auth_deconnexion_partout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Deconnexion Partout"
+      }
+    },
+    "/api/v1/auth/demande-acces": {
+      "post": {
+        "description": "Crée un compte « en attente ». La réponse est identique si le courriel existe déjà.",
+        "operationId": "demande_acces_api_v1_auth_demande_acces_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeAccesEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Demande Acces"
+      }
+    },
+    "/api/v1/auth/mot-de-passe-oublie": {
+      "post": {
+        "description": "Envoie un lien à usage unique si le compte est actif ; la réponse ne dépend pas du compte.\n\nL'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai\nde la réponse ne distinguent un courriel connu d'un courriel inconnu.",
+        "operationId": "mot_de_passe_oublie_api_v1_auth_mot_de_passe_oublie_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OubliEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mot De Passe Oublie"
+      }
+    },
+    "/api/v1/auth/reinitialiser": {
+      "post": {
+        "description": "Change le mot de passe avec un jeton à usage unique et ferme toutes les sessions du compte.",
+        "operationId": "reinitialiser_api_v1_auth_reinitialiser_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinitialisationEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reinitialiser"
+      }
+    },
+    "/api/v1/exports/{mois_reunion}/liste.xlsx": {
+      "get": {
+        "operationId": "liste_xlsx_api_v1_exports__mois_reunion__liste_xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Liste Xlsx"
+      }
+    },
+    "/api/v1/exports/{mois_reunion}/note.pdf": {
+      "get": {
+        "operationId": "note_pdf_api_v1_exports__mois_reunion__note_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Note Pdf"
+      }
+    },
+    "/api/v1/exports/{mois_reunion}/selection.xlsx": {
+      "get": {
+        "operationId": "selection_xlsx_api_v1_exports__mois_reunion__selection_xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Selection Xlsx"
+      }
+    },
+    "/api/v1/marches": {
+      "get": {
+        "operationId": "lister_marches_api_v1_marches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarcheSortie"
+                  },
+                  "title": "Response Lister Marches Api V1 Marches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lister Marches"
+      }
+    },
+    "/api/v1/marches/{market_id}": {
+      "get": {
+        "description": "Fiche du marché pour la réunion : mêmes lignes que la grille de réunion, filtrées par marché.",
+        "operationId": "fiche_marche_api_v1_marches__market_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mois_reunion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mois Reunion"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FicheMarche"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fiche Marche"
+      }
+    },
+    "/api/v1/marches/{market_id}/previsions-passees": {
+      "get": {
+        "description": "Prévisions du modèle à h = 3 dont le prix réalisé existe et est arrivé après la publication.",
+        "operationId": "previsions_passees_api_v1_marches__market_id__previsions_passees_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cereale",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mil",
+                "sorgho",
+                "mais"
+              ],
+              "title": "Cereale",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PrevisionPassee"
+                  },
+                  "title": "Response Previsions Passees Api V1 Marches  Market Id  Previsions Passees Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previsions Passees"
+      }
+    },
+    "/api/v1/marches/{market_id}/series": {
+      "get": {
+        "description": "Un point par mois de 2015-01 au dernier mois chargé pour ce marché ; prix nul si manquant.",
+        "operationId": "serie_api_v1_marches__market_id__series_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cereale",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mil",
+                "sorgho",
+                "mais"
+              ],
+              "title": "Cereale",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PointSerie"
+                  },
+                  "title": "Response Serie Api V1 Marches  Market Id  Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Serie"
+      }
+    },
+    "/api/v1/methode": {
+      "get": {
+        "description": "Page Méthode : texte rédigé (sections) enrichi des chiffres de la fiche du modèle.",
+        "operationId": "methode_api_v1_methode_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Methode Api V1 Methode Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Methode"
+      }
+    },
+    "/api/v1/moi": {
+      "get": {
+        "operationId": "moi_api_v1_moi_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Moi"
+      },
+      "patch": {
+        "operationId": "modifier_profil_api_v1_moi_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Modifier Profil"
+      }
+    },
+    "/api/v1/moi/demande-suppression": {
+      "post": {
+        "description": "Enregistre la demande ; l'administrateur supprime le compte hors ligne.",
+        "operationId": "demander_suppression_api_v1_moi_demande_suppression_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demander Suppression"
+      }
+    },
+    "/api/v1/moi/mot-de-passe": {
+      "post": {
+        "description": "Change le mot de passe ; la session courante est conservée, les autres sont fermées.\n\nLes essais du mot de passe actuel sont limités comme les connexions (mêmes compteurs).",
+        "operationId": "changer_mot_de_passe_api_v1_moi_mot_de_passe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangementMotDePasseEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Changer Mot De Passe"
+      }
+    },
+    "/api/v1/regions/synthese": {
+      "get": {
+        "description": "Alertes et variation moyenne par région et céréale (mois courant par défaut).",
+        "operationId": "synthese_regions_api_v1_regions_synthese_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mois_reunion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mois Reunion"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SyntheseRegion"
+                  },
+                  "title": "Response Synthese Regions Api V1 Regions Synthese Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Synthese Regions"
+      }
+    },
+    "/api/v1/reunions": {
+      "get": {
+        "description": "Mois de réunion ayant une publication du modèle, du plus récent au plus ancien.",
+        "operationId": "lister_reunions_api_v1_reunions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReunionDisponible"
+                  },
+                  "title": "Response Lister Reunions Api V1 Reunions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lister Reunions"
+      }
+    },
+    "/api/v1/reunions/{mois_reunion}": {
+      "get": {
+        "operationId": "reunion_api_v1_reunions__mois_reunion__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reunion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reunion"
+      }
+    },
+    "/api/v1/sante": {
+      "get": {
+        "operationId": "sante_api_v1_sante_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sante Api V1 Sante Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sante"
+      }
+    },
+    "/api/v1/selections": {
+      "get": {
+        "description": "Mois de réunion pour lesquels le compte a une sélection, du plus récent au plus ancien.",
+        "operationId": "lister_selections_api_v1_selections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NombreSelection"
+                  },
+                  "title": "Response Lister Selections Api V1 Selections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lister Selections"
+      }
+    },
+    "/api/v1/selections/{mois_reunion}": {
+      "get": {
+        "operationId": "lire_selection_api_v1_selections__mois_reunion__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SelectionSortie"
+                  },
+                  "title": "Response Lire Selection Api V1 Selections  Mois Reunion  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lire Selection"
+      }
+    },
+    "/api/v1/selections/{mois_reunion}/{market_id}/{cereale}": {
+      "delete": {
+        "operationId": "supprimer_api_v1_selections__mois_reunion___market_id___cereale__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cereale",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mil",
+                "sorgho",
+                "mais"
+              ],
+              "title": "Cereale",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Supprimer"
+      },
+      "put": {
+        "description": "Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité).",
+        "operationId": "ajouter_ou_modifier_api_v1_selections__mois_reunion___market_id___cereale__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cereale",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mil",
+                "sorgho",
+                "mais"
+              ],
+              "title": "Cereale",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectionSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ajouter Ou Modifier"
+      }
+    }
+  }
+}
