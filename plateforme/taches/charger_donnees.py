@@ -3,6 +3,7 @@
 Exécution : ``python -m taches.charger_donnees`` (depuis plateforme/).
 """
 import math
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -45,13 +46,34 @@ def _charger_marches(bd: Session) -> int:
     return len(lignes)
 
 
-def _charger_prix(bd: Session) -> int:
-    df = pd.read_csv(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
-    maintenant = datetime.now(timezone.utc)
+@dataclass
+class Revision:
+    """Prix déjà chargé (non nul) dont la valeur change."""
+    market_id: int
+    cereale: str
+    mois: str
+    ancien: float | None
+    nouveau: float | None
+
+
+@dataclass
+class Fusion:
+    nouveaux: int  # lignes absentes, ou dont le prix passe de nul à non nul
+    revises: list[Revision] = field(default_factory=list)
+    inchanges: int = 0
+
+
+def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusion:
+    """Fusionne un CSV préparé dans ``prix`` sans valider la transaction.
+
+    Règle : ``charge_le = maintenant`` pour une ligne nouvelle ou dont le prix change, inchangé sinon
+    (le bandeau de confiance s'appuie sur cette date : voir ``confiance.lignes_suivies``).
+    """
     existants = {
         (p.market_id, p.cereale, p.mois): p.prix
         for p in bd.execute(select(Prix.market_id, Prix.cereale, Prix.mois, Prix.prix))
     }
+    fusion = Fusion(nouveaux=0)
     lignes = []
     for r in df.itertuples():
         cle = (int(r.market_id), r.cereale, r.mois)
@@ -61,9 +83,18 @@ def _charger_prix(bd: Session) -> int:
             "prix_brut": _val(r.prix_brut), "prix": prix,
             "fige": bool(r.fige), "suspect": bool(r.suspect), "interpole": bool(r.interpole),
         }
-        # charge_le : maintenant pour une ligne nouvelle ou dont le prix change, sinon inchangé.
-        if cle not in existants or existants[cle] != prix:
+        if cle not in existants:
+            fusion.nouveaux += 1
             ligne["charge_le"] = maintenant
+        elif existants[cle] != prix:
+            ancien = existants[cle]
+            if ancien is None:
+                fusion.nouveaux += 1
+            else:
+                fusion.revises.append(Revision(cle[0], cle[1], cle[2], ancien, prix))
+            ligne["charge_le"] = maintenant
+        else:
+            fusion.inchanges += 1
         lignes.append(ligne)
     for i in range(0, len(lignes), TAILLE_LOT):
         lot = lignes[i:i + TAILLE_LOT]
@@ -80,7 +111,13 @@ def _charger_prix(bd: Session) -> int:
                 index_elements=["market_id", "cereale", "mois"],
                 set_={c: ins.excluded[c] for c in champs},
             ), sous)
-    return len(lignes)
+    return fusion
+
+
+def _charger_prix(bd: Session) -> int:
+    df = pd.read_csv(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
+    fusionner_prix(bd, df, datetime.now(timezone.utc))
+    return len(df)
 
 
 def charger(bd: Session) -> dict[str, int]:

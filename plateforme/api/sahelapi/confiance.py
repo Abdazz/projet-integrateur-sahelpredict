@@ -11,7 +11,7 @@ from statistics import mean
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .modeles import Prevision, Prix, Publication
+from .modeles import Marche, Prevision, Prix, Publication
 
 HORIZON_PRINCIPAL = 3
 # Premier mois cible du suivi (spec, section 7) : les prévisions archivées le 03/12/2026 visent
@@ -103,47 +103,88 @@ def etat_depuis_avantages(
 def arrivees_des_mois(bd: Session, avant: datetime | None = None) -> list[tuple[str, datetime]]:
     """(mois cible, arrivée) des mois suivis : l'arrivée d'un mois est le plus ancien ``charge_le`` de ses
     prix non nuls. Seuls comptent les mois à partir de ``DEBUT_SUIVI`` et, si ``avant`` est donné,
-    arrivés strictement avant cette date. Règle commune au bandeau et aux prévisions passées.
+    les prix chargés strictement avant cette date (gel ligne à ligne). Règle commune au bandeau et
+    aux prévisions passées.
     """
-    arrivees = bd.execute(
-        select(Prix.mois, func.min(Prix.charge_le)).where(Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI)
-        .group_by(Prix.mois)
-    ).all()
-    return sorted((m, a) for m, a in arrivees if avant is None or a < avant)
+    requete = select(Prix.mois, func.min(Prix.charge_le)).where(Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI)
+    if avant is not None:
+        requete = requete.where(Prix.charge_le < avant)
+    return sorted(bd.execute(requete.group_by(Prix.mois)).all())
+
+
+@dataclass
+class LigneSuivie:
+    """Une prévision publiée avant l'arrivée des prix, avec le prix réalisé (valeur courante) et sa date de chargement."""
+    market_id: int
+    region: str
+    cereale: str
+    prevision: float
+    naive_corrigee: float | None
+    borne_basse: float | None
+    borne_haute: float | None
+    alerte: bool | None
+    dernier_prix: float
+    realise: float
+    charge_le: datetime
+
+
+def publication_suivie(bd: Session, mois: str, arrivee: datetime, horizon: int) -> int | None:
+    """Dernière publication « modele » publiée à cet ``horizon``, visant ``mois``, publiée strictement
+    avant ``arrivee`` : une prévision n'est comptée que si elle précédait réellement les prix."""
+    return bd.execute(
+        select(Publication.id)
+        .join(Prevision, Prevision.publication_id == Publication.id)
+        .where(Publication.methode == "modele", Publication.visible(), Publication.publiee_le < arrivee,
+               Prevision.horizon == horizon, Prevision.mois_cible == mois)
+        .order_by(Publication.publiee_le.desc(), Publication.id.desc()).limit(1)
+    ).scalar()
+
+
+def lignes_suivies(bd: Session, publication_id: int, mois: str, horizon: int,
+                   avant: datetime | None = None) -> list[LigneSuivie]:
+    """Prévisions de la publication pour ``mois`` à ``horizon`` ayant un prix réalisé non nul.
+
+    ``avant`` : seuls comptent les prix chargés strictement avant cette date (gel ligne à ligne :
+    un prix révisé après la publication de la réunion n'entre pas dans son bandeau).
+    """
+    requete = (
+        select(Prevision, Marche.region, Prix.prix, Prix.charge_le)
+        .join(Prix, (Prix.market_id == Prevision.market_id) & (Prix.cereale == Prevision.cereale)
+              & (Prix.mois == Prevision.mois_cible))
+        .join(Marche, Marche.market_id == Prevision.market_id)
+        .where(Prevision.publication_id == publication_id, Prevision.horizon == horizon,
+               Prevision.mois_cible == mois, Prix.prix.is_not(None))
+        .order_by(Prevision.market_id, Prevision.cereale)
+    )
+    if avant is not None:
+        requete = requete.where(Prix.charge_le < avant)
+    return [
+        LigneSuivie(p.market_id, region, p.cereale, p.prevision, p.naive_corrigee, p.borne_basse,
+                    p.borne_haute, p.alerte, p.dernier_prix, realise, charge_le)
+        for p, region, realise, charge_le in bd.execute(requete).all()
+    ]
 
 
 def avantages_mensuels(bd: Session, avant: datetime | None = None) -> list[tuple[str, float, float, float]]:
     """(mois cible, avantage, MAE modèle, MAE référence), chronologique.
 
     Pour chaque mois cible suivi (``arrivees_des_mois``), on retient la dernière publication
-    « modele » à h = 3 publiée avant l'arrivée de ses prix (une prévision n'est comptée que si
-    elle précédait réellement les prix). La MAE porte sur les couples (marché, céréale) ayant une
-    prévision, une référence et un prix réalisé. ``avant`` : date de la publication de la réunion,
-    pour que le bandeau d'une réunion passée reste celui de sa publication.
+    « modele » à h = 3 publiée avant l'arrivée de ses prix (``publication_suivie``). La MAE porte sur
+    les couples (marché, céréale) ayant une prévision, une référence et un prix réalisé
+    (``lignes_suivies``). ``avant`` : date de la publication de la réunion ; seuls comptent les prix
+    chargés avant elle, ligne à ligne, pour que le bandeau d'une réunion passée reste celui de sa publication.
     """
     resultats = []
     for mois, arrivee in arrivees_des_mois(bd, avant):
-        publication_id = bd.execute(
-            select(Publication.id)
-            .join(Prevision, Prevision.publication_id == Publication.id)
-            .where(Publication.methode == "modele", Publication.visible(), Publication.publiee_le < arrivee,
-                   Prevision.horizon == HORIZON_PRINCIPAL, Prevision.mois_cible == mois)
-            .order_by(Publication.publiee_le.desc(), Publication.id.desc()).limit(1)
-        ).scalar()
+        publication_id = publication_suivie(bd, mois, arrivee, HORIZON_PRINCIPAL)
         if publication_id is None:
             continue
-        lignes = bd.execute(
-            select(Prevision.prevision, Prevision.naive_corrigee, Prix.prix)
-            .join(Prix, (Prix.market_id == Prevision.market_id) & (Prix.cereale == Prevision.cereale)
-                  & (Prix.mois == Prevision.mois_cible))
-            .where(Prevision.publication_id == publication_id, Prevision.horizon == HORIZON_PRINCIPAL,
-                   Prevision.mois_cible == mois, Prix.prix.is_not(None),
-                   Prevision.naive_corrigee.is_not(None))
-        ).all()
+        lignes = [l for l in lignes_suivies(bd, publication_id, mois, HORIZON_PRINCIPAL, avant)
+                  if l.naive_corrigee is not None]
         if not lignes:
             continue
-        mae_m = mean(abs(p - r) for p, _, r in lignes)
-        mae_r = mean(abs(n - r) for _, n, r in lignes)
+        mae_m = mean(abs(l.prevision - l.realise) for l in lignes)
+        mae_r = mean(abs(l.naive_corrigee - l.realise) for l in lignes)
         resultats.append((mois, mae_m - mae_r, mae_m, mae_r))
     return resultats
 
