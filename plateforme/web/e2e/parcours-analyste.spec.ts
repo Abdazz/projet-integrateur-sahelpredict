@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { COURRIEL, ID_BOROMO, ouvrirSession, motDePasse, retirerBoromo } from "./aides";
+import { formatMois } from "../src/lib/format";
+import { COURRIEL, ID_BOROMO, moisReunionParDefaut, moisSuivant, ouvrirSession, motDePasse, retirerBoromo } from "./aides";
 
 // Parcours complet d'un analyste, dans l'ordre d'une réunion : connexion, accueil, carte, fiche,
 // sélection avec note, export PDF, thème, déconnexion. Le test commence sans session.
@@ -22,9 +23,11 @@ test("parcours de l'analyste, de la connexion à la déconnexion", async ({ page
   await page.locator('input[name="mot_de_passe"]').fill(motDePasse());
   await page.getByRole("button", { name: "Se connecter" }).click();
 
-  // Accueil : réunion de décembre 2026 et bandeau de fiabilité.
+  // Accueil : réunion par défaut (mois courant si servi, sinon la plus récente) et bandeau de fiabilité.
+  await expect(page).not.toHaveURL(/\/connexion/);
+  const mois = await moisReunionParDefaut(page.context());
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    /Réunion de décembre 2026\s*:\s*prévisions pour janvier 2027/,
+    new RegExp(`Réunion de ${formatMois(mois)}\\s*:\\s*prévisions pour ${formatMois(moisSuivant(mois))}`),
   );
   await expect(page.getByRole("status", { name: "Fiabilité des prévisions" })).toContainText(
     "Fiabilité récente en cours de mesure",
@@ -59,7 +62,7 @@ test("parcours de l'analyste, de la connexion à la déconnexion", async ({ page
     page.waitForEvent("download"),
     page.getByRole("link", { name: /Télécharger la note \(PDF\)/ }).click(),
   ]);
-  expect(telechargement.suggestedFilename()).toBe("SahelPredict_note_2026-12.pdf");
+  expect(telechargement.suggestedFilename()).toBe(`SahelPredict_note_${mois}.pdf`);
   const chemin = await telechargement.path();
   expect(statSync(chemin).size).toBeGreaterThan(10 * 1024);
 

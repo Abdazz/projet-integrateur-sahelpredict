@@ -22,7 +22,10 @@ export default function Confidentialite() {
           <li>Votre nom, votre organisation et votre fonction, saisis dans la demande d&apos;accès.</li>
           <li>Votre adresse de courriel, qui sert d&apos;identifiant de connexion.</li>
           <li>Le motif de votre demande d&apos;accès.</li>
-          <li>Le journal des connexions (date, adresse IP, résultat), utilisé pour limiter les tentatives abusives.</li>
+          <li>
+            Le journal des tentatives de connexion, de demande d&apos;accès et de réinitialisation du mot de passe
+            (date, adresse IP de votre appareil, courriel saisi, résultat), utilisé pour limiter les tentatives abusives.
+          </li>
           <li>Vos sélections de marchés et vos notes, visibles de vous seul.</li>
         </ul>
         <p>Votre mot de passe n&apos;est jamais conservé en clair : seule une empreinte calculée est stockée.</p>
@@ -43,7 +46,10 @@ export default function Confidentialite() {
             demande de suppression.
           </li>
           <li>Demande d&apos;accès refusée : données supprimées dans les 30 jours suivant le refus.</li>
-          <li>Journal des connexions : conservé 12 mois.</li>
+          <li>
+            Journal des tentatives : 12 mois au plus. Une tâche de purge supprime les entrées plus anciennes et les
+            sessions expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
+          </li>
         </ul>
         <p className="font-bold">Ces durées sont une proposition de l&apos;équipe, à valider.</p>
       </SectionTexte>

@@ -1,16 +1,51 @@
 import { describe, expect, test } from "vitest";
-import { introASurveiller, moisParDefaut, reunionValide, trierASurveiller, type LigneTri } from "./reunion";
+import {
+  introASurveiller,
+  moisCourant,
+  moisParDefaut,
+  optionsReunion,
+  reunionValide,
+  trierASurveiller,
+  type LigneTri,
+} from "./reunion";
 
 describe("moisParDefaut", () => {
-  const mois = ["2027-01", "2026-12", "2026-11"];
-  test("le mois courant s'il a une publication", () => {
-    expect(moisParDefaut(mois, new Date("2026-12-11T10:00:00Z"))).toBe("2026-12");
+  const publiees = ["2026-12", "2026-11", "2026-10"];
+  test("le mois courant dès que l'API le sert (publié)", () => {
+    expect(moisParDefaut(publiees, new Date("2026-12-11T10:00:00Z"), true)).toBe("2026-12");
   });
-  test("sinon la plus récente", () => {
-    expect(moisParDefaut(mois, new Date("2027-05-01T10:00:00Z"))).toBe("2027-01");
+  test("le mois courant même sans publication, si l'API le sert (« données trop anciennes »)", () => {
+    expect(moisParDefaut(publiees, new Date("2027-05-01T10:00:00Z"), true)).toBe("2027-05");
   });
-  test("liste vide : null", () => {
-    expect(moisParDefaut([], new Date())).toBeNull();
+  test("repli sur la plus récente publiée seulement si le mois courant répond 404", () => {
+    expect(moisParDefaut(publiees, new Date("2027-05-01T10:00:00Z"), false)).toBe("2026-12");
+  });
+  test("aucune publication et mois courant absent : null", () => {
+    expect(moisParDefaut([], new Date(), false)).toBeNull();
+  });
+});
+
+describe("moisCourant", () => {
+  test("mois UTC (heure de Ouagadougou)", () => {
+    expect(moisCourant(new Date("2026-12-31T23:30:00Z"))).toBe("2026-12");
+    expect(moisCourant(new Date("2027-01-01T00:10:00Z"))).toBe("2027-01");
+  });
+});
+
+describe("optionsReunion", () => {
+  test("le mois courant d'abord, « (mois en cours) », puis les réunions publiées sans doublon", () => {
+    expect(optionsReunion(["2026-12", "2026-11"], "2027-05")).toEqual([
+      { valeur: "2027-05", libelle: "mai 2027 (mois en cours)" },
+      { valeur: "2026-12", libelle: "décembre 2026" },
+      { valeur: "2026-11", libelle: "novembre 2026" },
+    ]);
+    expect(optionsReunion(["2026-12", "2026-11"], "2026-12").map((o) => o.libelle)).toEqual([
+      "décembre 2026 (mois en cours)",
+      "novembre 2026",
+    ]);
+  });
+  test("mois courant indisponible : seulement les réunions publiées", () => {
+    expect(optionsReunion(["2026-12"], null)).toEqual([{ valeur: "2026-12", libelle: "décembre 2026" }]);
   });
 });
 

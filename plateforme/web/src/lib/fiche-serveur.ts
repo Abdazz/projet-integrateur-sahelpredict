@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { apiServeur } from "@/lib/api/serveur";
+import { apiServeur, siIndisponible } from "@/lib/api/serveur";
 import type { components } from "@/lib/api/types";
 
 export type ReponseFiche =
@@ -17,7 +17,7 @@ export const chargerFiche = cache(async (marketId: number, moisReunion: string):
   const api = await apiServeur();
   const r = await api
     .GET("/api/v1/marches/{market_id}", { params: { path: { market_id: marketId }, query: { mois_reunion: moisReunion } } })
-    .catch(() => null);
+    .catch(siIndisponible);
   if (!r) return { statut: "indisponible" };
   if (r.data) return { statut: "ok", fiche: r.data };
   if (r.response.status === 404) {

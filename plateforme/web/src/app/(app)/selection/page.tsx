@@ -1,3 +1,4 @@
+import { siIndisponible } from "@/lib/api/serveur";
 import Link from "next/link";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
@@ -15,13 +16,14 @@ export default async function PageSelection({ searchParams }: Parametres) {
     return <MessageEtat titre={resultat.titre} texte={resultat.texte} lien={resultat.lien} />;
   }
   const { data, api, demande } = resultat;
+  const ancien = data.etat.etat === "donnees_trop_anciennes";
   const [selection, historique] = await Promise.all([
     api
       .GET("/api/v1/selections/{mois_reunion}", { params: { path: { mois_reunion: data.mois_reunion } } })
-      .catch(() => null),
-    api.GET("/api/v1/selections").catch(() => null),
+      .catch(siIndisponible),
+    api.GET("/api/v1/selections").catch(siIndisponible),
   ]);
-  if (!selection?.data) {
+  if (!ancien && !selection?.data) {
     return (
       <MessageEtat
         titre="Sélection indisponible"
@@ -44,15 +46,22 @@ export default async function PageSelection({ searchParams }: Parametres) {
 
       <BandeauConfiance etat={data.etat} />
 
-      <SelectionMois
-        key={data.mois_reunion}
-        moisReunion={data.mois_reunion}
-        libelleMois={mois}
-        elements={selection.data}
-        lignes={data.lignes}
-        reference={data.etat.etat === "reference"}
-        reunion={demande}
-      />
+      {ancien || !selection?.data ? (
+        <p className="max-w-2xl text-base leading-7">
+          Aucune prévision n&apos;est affichée pour cette réunion&nbsp;: la sélection n&apos;est pas possible tant que de
+          nouveaux prix ne sont pas publiés. Les sélections des réunions précédentes restent consultables ci-dessous.
+        </p>
+      ) : (
+        <SelectionMois
+          key={data.mois_reunion}
+          moisReunion={data.mois_reunion}
+          libelleMois={mois}
+          elements={selection.data}
+          lignes={data.lignes}
+          reference={data.etat.etat === "reference"}
+          reunion={demande}
+        />
+      )}
 
       {precedents.length > 0 ? (
         <section aria-labelledby="historique" className="space-y-3">

@@ -1,24 +1,44 @@
 /** Aides pures sur le mois de réunion (paramètre d'URL `?reunion=AAAA-MM`). */
 
+import { formatMois } from "@/lib/format";
+
 const FORMAT_MOIS = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function reunionValide(valeur: string | null | undefined): valeur is string {
   return typeof valeur === "string" && FORMAT_MOIS.test(valeur);
 }
 
-/** Mois courant (UTC) au format AAAA-MM. */
-function moisDe(date: Date): string {
+/** Mois courant au format AAAA-MM, en UTC (Africa/Ouagadougou = UTC, sans heure d'été). */
+export function moisCourant(date: Date): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 /**
- * Réunion affichée sans paramètre : le mois courant s'il a une publication, sinon la plus récente
- * (`mois` est trié du plus récent au plus ancien, comme `GET /reunions`).
+ * Réunion affichée sans paramètre : le mois courant dès que l'API le sert (`courantDisponible` :
+ * réponse 200, qu'il soit publié ou en « données trop anciennes »), sinon la plus récente publiée
+ * (`publiees` est trié du plus récent au plus ancien, comme `GET /reunions`).
  */
-export function moisParDefaut(mois: readonly string[], maintenant: Date): string | null {
-  if (mois.length === 0) return null;
-  const courant = moisDe(maintenant);
-  return mois.includes(courant) ? courant : mois[0];
+export function moisParDefaut(
+  publiees: readonly string[],
+  maintenant: Date,
+  courantDisponible: boolean,
+): string | null {
+  if (courantDisponible) return moisCourant(maintenant);
+  return publiees[0] ?? null;
+}
+
+export type OptionReunion = { valeur: string; libelle: string };
+
+/**
+ * Choix du sélecteur de réunion : le mois courant d'abord (s'il est servi par l'API), étiqueté
+ * « (mois en cours) », puis toutes les réunions publiées.
+ */
+export function optionsReunion(publiees: readonly string[], courant: string | null): OptionReunion[] {
+  const options: OptionReunion[] = courant ? [{ valeur: courant, libelle: `${formatMois(courant)} (mois en cours)` }] : [];
+  for (const m of publiees) {
+    if (m !== courant) options.push({ valeur: m, libelle: formatMois(m) });
+  }
+  return options;
 }
 
 export type LigneTri = {

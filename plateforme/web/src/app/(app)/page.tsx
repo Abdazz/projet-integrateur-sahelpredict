@@ -1,3 +1,4 @@
+import { siIndisponible } from "@/lib/api/serveur";
 import { ApercuCarte } from "@/components/reunion/ApercuCarte";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { ChiffresCles } from "@/components/reunion/ChiffresCles";
@@ -25,7 +26,7 @@ export default async function Accueil({ searchParams }: Parametres) {
   const reunionPortee = resultat.demande;
   const marches = ancien
     ? []
-    : ((await api.GET("/api/v1/marches").catch(() => null))?.data ?? []);
+    : ((await api.GET("/api/v1/marches").catch(siIndisponible))?.data ?? []);
 
   return (
     <div className="space-y-8">
@@ -35,9 +36,14 @@ export default async function Accueil({ searchParams }: Parametres) {
           {ESPACE}: prévisions pour {mois_cible}
         </h1>
         <p className="text-base text-texte-doux">
-          {data.dernier_mois_publie
-            ? `Dernier mois publié${ESPACE}: ${formatMois(data.dernier_mois_publie)} · horizon de ${data.horizon} mois`
-            : "Aucun prix publié"}
+          {ancien
+            ? data.dernier_mois_publie
+              ? `Derniers prix publiés${ESPACE}: ${formatMois(data.dernier_mois_publie)} · horizon de ${data.horizon} mois`
+              : "Aucun prix publié"
+            : data.mois_origine
+              ? // Prix connus à la date de la publication de cette réunion (une réunion passée garde les siens).
+                `Derniers prix publiés à la date de la publication${ESPACE}: ${formatMois(data.mois_origine)} · horizon de ${data.horizon} mois`
+              : "Aucun prix publié"}
         </p>
       </header>
 

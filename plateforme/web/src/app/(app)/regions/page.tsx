@@ -1,3 +1,4 @@
+import { siIndisponible } from "@/lib/api/serveur";
 import { marchesParRegion, SyntheseRegions } from "@/components/regions/SyntheseRegions";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
@@ -20,7 +21,7 @@ export default async function PageRegions({ searchParams }: Parametres) {
     : await api
         .GET("/api/v1/regions/synthese", { params: { query: { mois_reunion: data.mois_reunion } } })
         .then((r) => r.data ?? null)
-        .catch(() => null);
+        .catch(siIndisponible);
   const libelles = new Map(data.lignes.map((l) => [l.cereale, l.cereale_libelle]));
 
   return (

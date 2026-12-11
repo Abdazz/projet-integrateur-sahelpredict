@@ -1,12 +1,12 @@
 import { CompteContenu } from "@/components/compte/CompteContenu";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
-import { apiServeur } from "@/lib/api/serveur";
+import { apiServeur, siIndisponible } from "@/lib/api/serveur";
 
 export const metadata = { title: "Mon compte" };
 
 export default async function PageCompte() {
   const api = await apiServeur();
-  const moi = await api.GET("/api/v1/moi").catch(() => null);
+  const moi = await api.GET("/api/v1/moi").catch(siIndisponible);
   if (!moi?.data) {
     return (
       <MessageEtat

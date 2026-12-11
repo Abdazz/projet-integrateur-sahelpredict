@@ -14,6 +14,8 @@ function etat(partiel: Partial<Etat>): Etat {
     erreur_modele_3m: null,
     erreur_reference_3m: null,
     mois_de_suivi: 0,
+    seuil_alerte_pct: null,
+    methode_intervalle: null,
     ...partiel,
   };
 }
@@ -55,5 +57,27 @@ describe("BandeauConfiance", () => {
   test("données trop anciennes : pas de mention d'erreur mesurée", () => {
     render(<BandeauConfiance etat={etat({ etat: "donnees_trop_anciennes" })} />);
     expect(screen.getByRole("status")).not.toHaveTextContent("horizon de 3 mois");
+  });
+
+  test("seuil d'alerte effectif et méthode de l'intervalle annoncés (mode référence compris)", () => {
+    render(
+      <BandeauConfiance
+        etat={etat({
+          etat: "reference",
+          grandeur: "reference",
+          seuil_alerte_pct: 3.5,
+          methode_intervalle: "quantiles à 10\u00a0% et 90\u00a0% des erreurs de validation de la naïve corrigée, par céréale",
+        })}
+      />,
+    );
+    // textContent brut : toHaveTextContent normaliserait les espaces insécables.
+    const texte = screen.getByRole("status").textContent ?? "";
+    expect(texte).toContain("Risque de hausse\u00a0: hausse prévue de plus de 3,5\u00a0%");
+    expect(texte).toContain("Intervalle à 80\u00a0%\u00a0: quantiles à 10\u00a0% et 90\u00a0% des erreurs de validation de la naïve corrigée");
+  });
+
+  test("aucune prévision affichée : pas de seuil annoncé", () => {
+    render(<BandeauConfiance etat={etat({ etat: "donnees_trop_anciennes" })} />);
+    expect(screen.getByRole("status")).not.toHaveTextContent("Risque de hausse");
   });
 });

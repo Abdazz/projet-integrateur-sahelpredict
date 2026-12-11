@@ -215,7 +215,11 @@ export interface paths {
         };
         /**
          * Previsions Passees
-         * @description Prévisions du modèle à h = 3 dont le prix réalisé existe et est arrivé après la publication.
+         * @description Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.
+         *
+         *     Même règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du
+         *     mois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
+         *     mois cible : l'archivée d'abord, la plus anciennement publiée.
          */
         get: operations["previsions_passees_api_v1_marches__market_id__previsions_passees_get"];
         put?: never;
@@ -448,6 +452,8 @@ export interface paths {
         /**
          * Ajouter Ou Modifier
          * @description Crée la sélection ou met à jour sa note (idempotent, sans doublon grâce à la contrainte d'unicité).
+         *
+         *     Seuls les mois de réunion ayant une publication peuvent recevoir une sélection (404 sinon).
          */
         put: operations["ajouter_ou_modifier_api_v1_selections__mois_reunion___market_id___cereale__put"];
         post?: never;
@@ -524,8 +530,12 @@ export interface components {
             grandeur: string;
             /** Message */
             message: string;
+            /** Methode Intervalle */
+            methode_intervalle: string | null;
             /** Mois De Suivi */
             mois_de_suivi: number;
+            /** Seuil Alerte Pct */
+            seuil_alerte_pct: number | null;
             /** Sous Surveillance */
             sous_surveillance: boolean;
         };

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { apiServeur } from "@/lib/api/serveur";
+import { apiServeur, siIndisponible } from "@/lib/api/serveur";
 import type { components } from "@/lib/api/types";
 
 type Compte = components["schemas"]["CompteSortie"];
@@ -10,6 +10,6 @@ type Compte = components["schemas"]["CompteSortie"];
  */
 export const chargerMoi = cache(async (): Promise<Compte | null> => {
   const api = await apiServeur({ redirigerSi401: false });
-  const r = await api.GET("/api/v1/moi").catch(() => null);
+  const r = await api.GET("/api/v1/moi").catch(siIndisponible);
   return r?.response.ok ? (r.data ?? null) : null;
 });

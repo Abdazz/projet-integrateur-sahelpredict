@@ -1,3 +1,4 @@
+import { siIndisponible } from "@/lib/api/serveur";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,10 +65,10 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
   const parCereale: DonneesCereale[] = await Promise.all(
     CEREALES.map(async (code) => {
       const [serie, passees] = await Promise.all([
-        api.GET("/api/v1/marches/{market_id}/series", { params: { path: { market_id: marketId }, query: { cereale: code } } }).catch(() => null),
+        api.GET("/api/v1/marches/{market_id}/series", { params: { path: { market_id: marketId }, query: { cereale: code } } }).catch(siIndisponible),
         api
           .GET("/api/v1/marches/{market_id}/previsions-passees", { params: { path: { market_id: marketId }, query: { cereale: code } } })
-          .catch(() => null),
+          .catch(siIndisponible),
       ]);
       const ligne = f.lignes.find((l) => l.cereale === code);
       // Un appel en échec donne `null` (« Données indisponibles »), jamais une liste vide qui dirait « rien ».

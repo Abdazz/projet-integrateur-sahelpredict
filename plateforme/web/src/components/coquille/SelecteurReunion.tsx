@@ -2,22 +2,21 @@
 
 import { ChevronDown } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { formatMois } from "@/lib/format";
-import { reunionValide } from "@/lib/reunion";
+import { reunionValide, type OptionReunion } from "@/lib/reunion";
 
 /**
- * Choix du mois de réunion. Il ne propose que les mois de `GET /reunions` et écrit `?reunion=AAAA-MM`
+ * Choix du mois de réunion : le mois en cours (s'il est servi par l'API) puis les mois de `GET /reunions` ; écrit `?reunion=AAAA-MM`
  * dans l'adresse (les autres paramètres sont conservés). Liste native : accessible et utilisable au clavier
  * et au toucher sans code supplémentaire.
  */
 export function SelecteurReunion({
-  mois,
+  options,
   parDefaut,
   className = "",
   etiquetteReduite = false,
   indisponible = false,
 }: {
-  mois: string[];
+  options: OptionReunion[];
   parDefaut: string | null;
   className?: string;
   /** Étiquette « Réunion » visible seulement à partir de 1536 px (reste lue par les lecteurs d'écran). */
@@ -31,7 +30,7 @@ export function SelecteurReunion({
   const params = useSearchParams();
   const demande = params.get("reunion");
   const courant = reunionValide(demande) ? demande : parDefaut;
-  const dansLaListe = courant !== null && mois.includes(courant);
+  const dansLaListe = courant !== null && options.some((o) => o.valeur === courant);
 
   function changer(valeur: string) {
     const suivant = new URLSearchParams(params.toString());
@@ -39,7 +38,7 @@ export function SelecteurReunion({
     router.push(`${chemin}?${suivant.toString()}`);
   }
 
-  if (mois.length === 0 && !indisponible) return null;
+  if (options.length === 0 && !indisponible) return null;
 
   return (
     <label className={`flex items-center gap-2 text-sm font-bold ${className}`}>
@@ -56,9 +55,9 @@ export function SelecteurReunion({
               {indisponible ? "Service indisponible" : "Mois sans publication"}
             </option>
           )}
-          {mois.map((m) => (
-            <option key={m} value={m}>
-              {formatMois(m)}
+          {options.map((o) => (
+            <option key={o.valeur} value={o.valeur}>
+              {o.libelle}
             </option>
           ))}
         </select>

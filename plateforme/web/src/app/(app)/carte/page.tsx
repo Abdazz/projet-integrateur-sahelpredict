@@ -1,3 +1,4 @@
+import { siIndisponible } from "@/lib/api/serveur";
 import { VueCarte } from "@/components/carte/VueCarte";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
@@ -15,7 +16,7 @@ export default async function PageCarte({ searchParams }: Parametres) {
   }
   const { data, api } = resultat;
   const ancien = data.etat.etat === "donnees_trop_anciennes";
-  const marches = ancien ? [] : ((await api.GET("/api/v1/marches").catch(() => null))?.data ?? null);
+  const marches = ancien ? [] : ((await api.GET("/api/v1/marches").catch(siIndisponible))?.data ?? null);
 
   return (
     <div className="space-y-6">

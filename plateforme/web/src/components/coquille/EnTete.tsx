@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { BoutonTheme } from "@/components/theme/BoutonTheme";
-import { avecReunion, reunionValide } from "@/lib/reunion";
+import { avecReunion, reunionValide, type OptionReunion } from "@/lib/reunion";
 import { MenuCompte, useDeconnexion } from "./MenuCompte";
 import { SelecteurReunion } from "./SelecteurReunion";
 
@@ -29,16 +29,17 @@ function actif(chemin: string, href: string): boolean {
  * un mois qui existe. Entre 768 et 1024 px, la navigation passe sur une seconde ligne.
  */
 export function EnTete({
-  mois,
+  options,
   parDefaut,
   nom,
   indisponible = false,
 }: {
   indisponible?: boolean;
-  mois: string[];
+  options: OptionReunion[];
   parDefaut: string | null;
   nom: string;
 }) {
+  const mois = options.map((o) => o.valeur);
   const chemin = usePathname();
   const params = useSearchParams();
   const demande = params.get("reunion");
@@ -105,7 +106,7 @@ export function EnTete({
         </nav>
 
         <div className="hidden items-center gap-3 md:ml-auto md:flex xl:ml-0">
-          <SelecteurReunion mois={mois} parDefaut={parDefaut} indisponible={indisponible} className="w-52 2xl:w-64" etiquetteReduite />
+          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className="w-52 2xl:w-64" etiquetteReduite />
           <BoutonTheme />
           <MenuCompte nom={nom} />
         </div>
@@ -127,7 +128,7 @@ export function EnTete({
 
       {menuOuvert ? (
         <div id="menu-mobile" className="border-t border-bordure bg-fond px-4 pt-3 pb-5 md:hidden">
-          <SelecteurReunion mois={mois} parDefaut={parDefaut} indisponible={indisponible} className="mb-3" />
+          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className="mb-3" />
           <nav aria-label="Navigation principale (menu)">
             <ul>
               {liens.map(({ href, libelle, courant }) => (
