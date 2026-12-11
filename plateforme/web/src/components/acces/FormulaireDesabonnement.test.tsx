@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -32,6 +32,20 @@ describe("FormulaireDesabonnement", () => {
     expect(screen.queryByRole("button", BOUTON)).not.toBeInTheDocument();
   });
 
+  test("succès : l'introduction disparaît, le focus passe à la confirmation, le jeton quitte l'adresse", async () => {
+    window.history.pushState(null, "", "/desabonnement?jeton=abc");
+    post.mockResolvedValue({ response: { ok: true, status: 200 }, data: { message: "Fait." } });
+    render(<FormulaireDesabonnement jeton="abc" />);
+    expect(screen.getByText(/Rien ne change tant que vous/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", BOUTON));
+    await screen.findByRole("status");
+    expect(screen.queryByText(/Rien ne change tant que vous/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Ne plus recevoir les courriels de publication");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(screen.getByRole("status"));
+    expect(window.location.pathname + window.location.search).toBe("/desabonnement");
+  });
+
   test("404 : message de l'API en alerte, le bouton reste disponible", async () => {
     post.mockResolvedValue({ response: { ok: false, status: 404 }, error: { detail: "Lien invalide ou expiré." } });
     render(<FormulaireDesabonnement jeton="vieux" />);
@@ -63,6 +77,15 @@ describe("FormulaireDesabonnement", () => {
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  });
+
+  test("second envoi pendant la requête : ignoré", async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    render(<FormulaireDesabonnement jeton="abc" />);
+    const formulaire = screen.getByRole("button", BOUTON).closest("form")!;
+    fireEvent.submit(formulaire);
+    fireEvent.submit(formulaire);
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   test("sans jeton : message exact, pas de bouton, aucune requête", () => {

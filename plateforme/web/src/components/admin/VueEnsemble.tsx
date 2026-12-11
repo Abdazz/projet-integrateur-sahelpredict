@@ -92,7 +92,7 @@ function CartePreparation({ brouillon, travail }: { brouillon: Apercu["brouillon
   );
 }
 
-/** Courriels de la dernière publication : décomptes par statut ; la commande de relance n'apparaît qu'en cas d'échec. */
+/** Courriels de la dernière publication : décomptes par statut ; la commande de relance apparaît s'il reste des échecs ou des envois en attente. */
 function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere_publication"] }) {
   return (
     <Carte id="carte-courriels" titre="Courriels de la dernière publication">
@@ -104,9 +104,9 @@ function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere
             <Ligne terme="En échec">{formatNombre(decompte.echec, 0)}</Ligne>
             <Ligne terme="Ignorés">{formatNombre(decompte.ignorees, 0)}</Ligne>
           </dl>
-          {decompte.echec > 0 ? (
+          {decompte.echec + decompte.en_attente > 0 ? (
             <p className="text-sm">
-              Relance{NBSP}: <code className="break-words">python -m taches.envoyer_notifications</code>
+              Relance{NBSP}: <code className="break-words">python -m taches.envoyer_notifications</code>{" "}(3 tentatives au plus par courriel)
             </p>
           ) : null}
         </>

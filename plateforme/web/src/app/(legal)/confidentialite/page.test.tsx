@@ -10,7 +10,10 @@ describe("page de confidentialité", () => {
     expect(texte).toContain("désactivée par défaut");
     expect(texte).toContain("Le contenu du courriel n'est jamais conservé");
     expect(texte).toContain("empreinte (SHA-256)");
-    expect(texte).toContain("Ne plus recevoir ces courriels");
+    expect(texte).toContain(
+      "depuis la page «\u00a0Mon compte\u00a0» (section «\u00a0Notifications et marchés suivis\u00a0») ou par le lien présent dans chaque courriel.",
+    );
+    expect(texte).not.toContain("depuis cette page");
     expect(texte).toMatch(/Journal d'envoi des courriels de publication : 12 mois au plus/);
   });
 

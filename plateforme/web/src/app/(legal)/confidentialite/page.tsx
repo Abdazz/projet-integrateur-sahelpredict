@@ -110,7 +110,7 @@ export default function Confidentialite() {
         <p>
           Vous pouvez modifier votre nom, votre organisation et votre fonction, ou demander la suppression de votre
           compte, depuis la page « Mon compte ». Vous pouvez aussi arrêter à tout moment les courriels de publication,
-          depuis cette page ou par le lien « Ne plus recevoir ces courriels » placé dans chaque courriel. Pour les autres demandes, écrivez au contact indiqué ci-dessus.
+          depuis la page « Mon compte » (section « Notifications et marchés suivis ») ou par le lien présent dans chaque courriel. Pour les autres demandes, écrivez au contact indiqué ci-dessus.
         </p>
       </SectionTexte>
 

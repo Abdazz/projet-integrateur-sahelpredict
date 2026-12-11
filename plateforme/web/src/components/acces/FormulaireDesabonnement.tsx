@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU, messageDErreur } from "@/lib/api/erreurs";
-import { BoutonEnvoi, LienTexte } from "./elements";
+import { BoutonEnvoi, EnteteAcces, LienTexte } from "./elements";
+
+const TITRE = "Ne plus recevoir les courriels de publication";
 
 export const MESSAGE_LIEN_INCOMPLET = "Lien incomplet : ouvrez le lien reçu par courriel.";
 
@@ -17,10 +19,17 @@ export function FormulaireDesabonnement({ jeton }: { jeton: string | null }) {
   const [enCours, setEnCours] = useState(false);
   const [succes, setSucces] = useState<string>();
   const [erreur, setErreur] = useState<string>();
+  const confirmation = useRef<HTMLDivElement>(null);
+
+  // Le bouton disparaît au succès : le focus passe à la confirmation (sinon il tomberait sur le corps de la page).
+  useEffect(() => {
+    if (succes) confirmation.current?.focus();
+  }, [succes]);
 
   if (!jeton) {
     return (
       <div className="space-y-6">
+        <EnteteAcces titre={TITRE} />
         <MessageErreur>{MESSAGE_LIEN_INCOMPLET}</MessageErreur>
         <p className="text-sm">
           <LienTexte href="/connexion">Retour à la connexion</LienTexte>
@@ -30,6 +39,7 @@ export function FormulaireDesabonnement({ jeton }: { jeton: string | null }) {
   }
 
   async function confirmer() {
+    if (enCours) return;
     setEnCours(true);
     setErreur(undefined);
     try {
@@ -38,6 +48,8 @@ export function FormulaireDesabonnement({ jeton }: { jeton: string | null }) {
       });
       if (response.ok) {
         setSucces(data?.message ?? "Vous ne recevrez plus de courriel à chaque publication.");
+        // Le jeton n'a plus d'utilité dans l'adresse (historique, capture d'écran).
+        window.history.replaceState(null, "", window.location.pathname);
       } else {
         setErreur(messageDErreur(error));
       }
@@ -49,7 +61,8 @@ export function FormulaireDesabonnement({ jeton }: { jeton: string | null }) {
 
   if (succes) {
     return (
-      <div className="space-y-6">
+      <div ref={confirmation} tabIndex={-1} className="space-y-6 outline-none">
+        <EnteteAcces titre={TITRE} />
         <MessageConfirmation titre="Désabonnement enregistré">
           <p>{succes}</p>
         </MessageConfirmation>
@@ -68,6 +81,10 @@ export function FormulaireDesabonnement({ jeton }: { jeton: string | null }) {
       }}
       className="space-y-5"
     >
+      <EnteteAcces titre={TITRE}>
+        Vous recevez un courriel à chaque publication des prévisions parce que vous avez activé cette option dans votre
+        compte. Rien ne change tant que vous n&apos;avez pas cliqué sur le bouton ci-dessous.
+      </EnteteAcces>
       <MessageErreur>{erreur}</MessageErreur>
       <BoutonEnvoi enCours={enCours} libelle="Ne plus recevoir ces courriels" libelleEnCours="Enregistrement…" />
     </form>
