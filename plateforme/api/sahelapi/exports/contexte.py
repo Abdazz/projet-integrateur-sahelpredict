@@ -37,6 +37,12 @@ def mois_en_clair(mois: str) -> str:
     return f"{MOIS_FR[int(m) - 1]} {annee}"
 
 
+def de_mois(mois: str) -> str:
+    """« de » élidé devant un mois commençant par une voyelle : « d'avril 2027 », « de janvier 2027 »."""
+    clair = mois_en_clair(mois)
+    return f"d'{clair}" if clair[0] in "aeiouéè" else f"de {clair}"
+
+
 def nombre_fr(x: float | None, decimales: int = 0) -> str:
     """Nombre au format français : virgule décimale, espace insécable entre les milliers."""
     if x is None:

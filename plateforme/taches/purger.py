@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from sahelapi import gestion_comptes
+from sahelapi.confiance import NBSP
 from sahelapi.modeles import Compte, EntreeJournal, Notification, SessionCompte, Tentative
 
 journal = logging.getLogger(__name__)
@@ -48,7 +49,7 @@ def _supprimer_refus_anciens(bd: Session, maintenant: datetime) -> tuple[int, in
             supprimes += 1
         except Exception as e:  # noqa: BLE001 : un compte en erreur n'interrompt pas la purge
             bd.rollback()
-            journal.warning("Purge : compte n° %s non supprimé (%s)", id_, type(e).__name__)
+            journal.warning(f"Purge{NBSP}: compte n°{NBSP}%s non supprimé (%s)", id_, type(e).__name__)
             erreurs += 1
     return supprimes, erreurs
 
@@ -69,7 +70,6 @@ def purger(bd: Session, maintenant: datetime | None = None) -> dict[str, int]:
 
 if __name__ == "__main__":
     from sahelapi import db
-    from sahelapi.confiance import NBSP
 
     with db.SessionLocal() as session:
         r = purger(session)

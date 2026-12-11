@@ -15,8 +15,9 @@ from sqlalchemy import inspect, select, text
 from sahelapi import affichage, confiance, courriel, db, gestion_comptes, notifications, publications
 from sahelapi.confiance import NBSP, EtatConfiance
 from sahelapi.config import reglages
+from sahelapi.exports.contexte import de_mois
 from sahelapi.modeles import (
-    Compte, EntreeJournal, Favori, Marche, Notification, Prevision, Publication, Tentative,
+    Compte, EntreeJournal, Favori, Marche, Notification, Prevision, Prix, Publication, Tentative,
 )
 from sahelapi.notifications import BilanEnvoi
 from sahelapi.schemas import controler_motif_refus
@@ -28,6 +29,7 @@ UTC = timezone.utc
 URL_PUBLIER = "/api/v1/admin/publications/{}/publier"
 URL_DESABONNEMENT = "/api/v1/notifications/desabonnement"
 SUJET = f"SahelPredict{NBSP}: prévisions publiées pour la réunion de janvier 2027"
+INTERVALLE = f"Chaque prévision est affichée sur la plateforme avec son intervalle à 80{NBSP}%."
 MSG_DESABONNEMENT = ("Vous ne recevrez plus de courriel à chaque publication. "
                      "Vous pouvez les réactiver depuis la page Compte.")
 
@@ -170,7 +172,7 @@ def test_contenu_avec_marches_suivis(base_archives, publiee_avec_suivis):
         f"- Kaya (Centre-Nord), maïs{NBSP}: +10,0{NBSP}% prévu à 3 mois",
         f"- Nouna (Boucle du Mouhoun), maïs{NBSP}: +10,0{NBSP}% prévu à 3 mois",
     ])
-    assert attendu + "\n\n" in texte
+    assert attendu + "\n\n" + INTERVALLE + "\n\n" in texte  # honnêteté : l'intervalle est sur la page
     assert "sorgho" not in texte and "Dano" not in texte  # ni ligne sans risque, ni marché non suivi
     assert f"Consulter la réunion{NBSP}: {url}/?reunion=2027-01" in texte
     assert "L'outil éclaire la décision, il ne la prend pas." in texte
@@ -251,7 +253,8 @@ def test_contenu_suit_le_bandeau(base_archives, tmp_path, monkeypatch):
     assert confiance.MESSAGE_REFERENCE in texte and confiance.MESSAGE_SUIVI_INSUFFISANT not in texte
     assert f"Risque de hausse{NBSP}: hausse prévue de plus de 3,5{NBSP}%." in texte
     assert ("\n".join([f"1 risque de hausse sur vos 2 marchés suivis{NBSP}:",
-                       f"- Boromo (Boucle du Mouhoun), mil{NBSP}: +50,0{NBSP}% prévu à 3 mois"]) + "\n\n") in texte
+                       f"- Boromo (Boucle du Mouhoun), mil{NBSP}: +50,0{NBSP}% prévu à 3 mois"])
+            + "\n\n" + INTERVALLE + "\n\n") in texte
 
 
 # --- Envoi ---
@@ -390,6 +393,69 @@ def test_compte_desactive_avant_envoi(base_archives, tmp_path, boite):
     lignes = {l.compte_id: (l.statut, l.erreur, l.hash_jeton) for l in _lignes_notification(bd)}
     assert lignes[desactive.id] == lignes[desabonne.id] == ("ignoree", notifications.MSG_COMPTE, None)
     assert supprime_id not in lignes and lignes[garde.id][0] == "envoyee"
+
+
+def _publication_synthetique(bd, origine, dernier):
+    """Un marché, ses prix de ``dernier`` (chargés avant la publication) et une publication « modele »
+    d'origine ``origine`` visant origine + 3 à h = 3 (réunion servie : origine + 2) ; mil en risque (+20 %)."""
+    publiee_le = datetime(2027, 6, 1, tzinfo=UTC)
+    if bd.get(Marche, 1) is None:
+        bd.add(Marche(market_id=1, nom="Kaya", region="Centre-Nord", latitude=13.0, longitude=-1.0))
+    for c in ("mil", "sorgho", "mais"):
+        bd.merge(Prix(market_id=1, cereale=c, mois=dernier, prix_brut=200.0, prix=200.0,
+                      charge_le=publiee_le - timedelta(days=1)))
+    publication = Publication(statut="publiee", source="calcul", methode="modele", mois_origine=origine,
+                              publiee_le=publiee_le)
+    bd.add(publication)
+    bd.flush()
+    cible = affichage.mois_depuis_indice(affichage.indice_mois(origine) + 3)
+    for c, prevision in (("mil", 240.0), ("sorgho", 200.0), ("mais", 200.0)):
+        bd.add(Prevision(publication_id=publication.id, market_id=1, cereale=c, horizon=3, mois_cible=cible,
+                         dernier_prix=200.0, prevision=prevision, borne_basse=prevision, borne_haute=prevision,
+                         naive_corrigee=200.0, naive=200.0, alerte=prevision > 200.0))
+    bd.commit()
+    return publication
+
+
+def test_de_mois_elision():
+    assert [de_mois(f"2027-{m:02d}") for m in (1, 4, 8, 10, 12)] == [
+        "de janvier 2027", "d'avril 2027", "d'août 2027", "d'octobre 2027", "de décembre 2027"]
+
+
+@pytest.mark.parametrize("origine, sujet, presentation", [
+    ("2027-02", f"SahelPredict{NBSP}: prévisions publiées pour la réunion d'avril 2027",
+     "Les prévisions de SahelPredict pour la réunion d'avril 2027 sont publiées.\n"
+     "Prévisions à 3 mois, à partir des prix de février 2027 (dernier mois publié)."),
+    ("2026-10", f"SahelPredict{NBSP}: prévisions publiées pour la réunion de décembre 2026",
+     "Les prévisions de SahelPredict pour la réunion de décembre 2026 sont publiées.\n"
+     "Prévisions à 3 mois, à partir des prix d'octobre 2026 (dernier mois publié)."),
+])
+def test_contenu_elision_des_mois(bd, origine, sujet, presentation):
+    publication = _publication_synthetique(bd, origine, dernier=origine)
+    analyste = _abonne(bd, "ana@ong.org")
+    s, texte = notifications.contenu(bd, publication, analyste, "J")
+    assert s == sujet
+    assert presentation in texte
+    assert " de a" not in texte and " de o" not in texte
+
+
+def test_envoi_donnees_trop_anciennes(bd, boite):
+    """Les derniers prix publiés reculent entre la publication et l'envoi (h ≥ 5) : ligne ignorée."""
+    publication = _publication_synthetique(bd, "2027-02", dernier="2027-02")
+    analyste = _abonne(bd, "ana@ong.org")
+    assert notifications.preparer(bd, publication) == 1
+    bd.commit()
+    bd.execute(text("DELETE FROM prix WHERE mois = '2027-02'"))
+    bd.commit()
+    _publication_synthetique(bd, "2026-08", dernier="2026-10")  # derniers prix : 2026-10, h = 7 pour avril
+    assert affichage._reunion(bd, "2027-04")[0] is None
+    assert affichage.publication_de_reunion(bd, "2027-04").id == publication.id
+
+    assert notifications.envoyer_en_attente(bd) == BilanEnvoi(ignorees=1)
+
+    (ligne,) = _lignes_notification(bd, publication.id)
+    assert (ligne.compte_id, ligne.statut, ligne.erreur) == (analyste.id, "ignoree", notifications.MSG_TROP_ANCIEN)
+    assert boite == []
 
 
 def test_publication_remplacee_avant_envoi(base_archives, tmp_path, boite):
@@ -558,3 +624,50 @@ def test_motif_de_refus_normalise(bd, boite):
     assert compte.motif_refus == "Organisation inconnue.\nJoindre une lettre.\nMerci."
     ((_, _, texte),) = boite
     assert "\r" not in texte and f"Motif{NBSP}: Organisation inconnue.\nJoindre une lettre.\nMerci." in texte
+
+
+def test_migration_0006_montee_et_descente(monkeypatch):
+    """0005 -> 0006 admet le type « desabonnement » ; la descente supprime ces tentatives et le refuse à nouveau."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import IntegrityError
+
+    from sahelapi import config
+    from tests.conftest import RACINE_API, URL_TEST, base_de_test_valide
+
+    nom = "sahelpredict_migration_test"
+    url = make_url(URL_TEST).set(database=nom)
+    assert base_de_test_valide(url.render_as_string(hide_password=False))
+    admin = create_engine(make_url(URL_TEST).set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as cx:
+        cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}"'))
+        cx.execute(text(f'CREATE DATABASE "{nom}"'))
+    monkeypatch.setenv("SAHELPREDICT_DATABASE_URL", url.render_as_string(hide_password=False))
+    config.reglages.cache_clear()
+    moteur = create_engine(url)
+    inserer = text("INSERT INTO tentatives (type, ip, reussie) VALUES (:t, '10.0.0.1', false)")
+    try:
+        cfg = Config(str(RACINE_API / "alembic.ini"))
+        cfg.set_main_option("script_location", str(RACINE_API / "migrations"))
+        command.upgrade(cfg, "0006")
+        with moteur.begin() as cx:
+            cx.execute(inserer, {"t": "desabonnement"})
+            cx.execute(inserer, {"t": "connexion"})
+        command.downgrade(cfg, "0005")
+        with moteur.begin() as cx:
+            assert cx.execute(text("SELECT type FROM tentatives")).scalars().all() == ["connexion"]
+        with pytest.raises(IntegrityError, match="ck_tentatives_type"):
+            with moteur.begin() as cx:
+                cx.execute(inserer, {"t": "desabonnement"})
+        command.upgrade(cfg, "0006")
+        with moteur.begin() as cx:
+            cx.execute(inserer, {"t": "desabonnement"})
+            assert sorted(cx.execute(text("SELECT type FROM tentatives")).scalars()) == ["connexion", "desabonnement"]
+    finally:
+        moteur.dispose()
+        config.reglages.cache_clear()
+        with admin.connect() as cx:
+            cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)'))
+        admin.dispose()

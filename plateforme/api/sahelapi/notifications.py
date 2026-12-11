@@ -16,6 +16,10 @@ Trois temps :
 
 Ni le contenu d'un courriel ni un jeton de désabonnement ne sont journalisés ou stockés ; seul le
 haché SHA-256 du jeton est conservé (``notifications.hash_jeton``).
+
+Remise « au moins une fois » : si le processus s'arrête, ou si la validation échoue, après que le
+serveur SMTP a accepté le courriel, la ligne reste à traiter et un passage suivant renvoie le courriel
+avec un nouveau jeton ; le lien du premier courriel répond alors « Lien invalide ou expiré. ».
 """
 import logging
 import secrets
@@ -29,7 +33,7 @@ from sqlalchemy.orm import Session
 from . import affichage, courriel, libelles
 from .confiance import NBSP, entier_fr
 from .config import reglages
-from .exports.contexte import mois_en_clair, nombre_fr, variation_fr
+from .exports.contexte import de_mois, nombre_fr, variation_fr
 from .modeles import CEREALES, Compte, Favori, Notification, Publication
 from .securite import empreinte
 
@@ -44,6 +48,8 @@ MSG_DESABONNEMENT = ("Vous ne recevrez plus de courriel à chaque publication. "
 MSG_LIEN_INVALIDE = "Lien invalide ou expiré."
 AVERTISSEMENT = "L'outil éclaire la décision, il ne la prend pas."
 SOURCE = f"Données{NBSP}: PAM (WFP), licence CC BY-IGO"
+# Honnêteté (décision 6) : le courriel ne montre que la variation ; la page donne l'intervalle.
+INTERVALLE = f"Chaque prévision est affichée sur la plateforme avec son intervalle à 80{NBSP}%."
 
 
 @dataclass
@@ -122,11 +128,11 @@ def contenu(bd: Session, publication: Publication, compte: Compte, jeton: str, *
     url = reglages().url_web
     dernier = affichage.dernier_mois_publie(bd)
 
-    sujet = f"SahelPredict{NBSP}: prévisions publiées pour la réunion de {mois_en_clair(mois)}"
+    sujet = f"SahelPredict{NBSP}: prévisions publiées pour la réunion {de_mois(mois)}"
     parties = [f"Bonjour {compte.nom},"]
-    presentation = f"Les prévisions de SahelPredict pour la réunion de {mois_en_clair(mois)} sont publiées."
+    presentation = f"Les prévisions de SahelPredict pour la réunion {de_mois(mois)} sont publiées."
     if h is not None and dernier is not None:
-        presentation += (f"\nPrévisions à {h} mois, à partir des prix de {mois_en_clair(dernier)} "
+        presentation += (f"\nPrévisions à {h} mois, à partir des prix {de_mois(dernier)} "
                          "(dernier mois publié).")
     parties.append(presentation)
     if etat is not None:
@@ -136,7 +142,7 @@ def contenu(bd: Session, publication: Publication, compte: Compte, jeton: str, *
                         f"{nombre_fr(etat.seuil_alerte_pct, 1)}{NBSP}%.")
         parties.append(bandeau)
         if etat.grandeur != "aucune":
-            parties.append(_paragraphe_risques(bd, compte, grille))
+            parties += [_paragraphe_risques(bd, compte, grille), INTERVALLE]
     parties += [
         f"Consulter la réunion{NBSP}: {url}/?reunion={mois}",
         f"{AVERTISSEMENT}\n{SOURCE}",
@@ -170,17 +176,15 @@ def _traiter(bd: Session, ligne: Notification, reunions: dict) -> str:
         return "ignoree"
     publication = bd.get(Publication, ligne.publication_id)
     mois = mois_reunion_de(publication)
-    if publication.id not in reunions:  # une fois par publication et par passage : (réunion, motif d'abandon)
-        servie = affichage.publication_de_reunion(bd, mois)
-        if servie is None or servie.id != publication.id:
-            reunions[publication.id] = (None, MSG_REMPLACEE)
-        else:
-            reunion = affichage._reunion(bd, mois)
-            # _reunion ne rend aucune publication si les données sont devenues trop anciennes (h ≥ 5).
-            reunions[publication.id] = (reunion, None) if reunion[0] is not None else (None, MSG_TROP_ANCIEN)
-    reunion, motif = reunions[publication.id]
-    if reunion is None:
-        ligne.statut, ligne.erreur = "ignoree", motif
+    servie = affichage.publication_de_reunion(bd, mois)  # relue pour chaque ligne
+    if servie is None or servie.id != publication.id:
+        ligne.statut, ligne.erreur = "ignoree", MSG_REMPLACEE
+        return "ignoree"
+    if publication.id not in reunions:  # bandeau et horizon : calculés une fois par publication et par passage
+        reunions[publication.id] = affichage._reunion(bd, mois)
+    reunion = reunions[publication.id]
+    if reunion[0] is None:  # _reunion ne rend aucune publication si les données sont trop anciennes (h ≥ 5)
+        ligne.statut, ligne.erreur = "ignoree", MSG_TROP_ANCIEN
         return "ignoree"
     try:
         # Point de sauvegarde : en cas d'échec, seul le jeton est annulé ; le verrou de la ligne reste.
