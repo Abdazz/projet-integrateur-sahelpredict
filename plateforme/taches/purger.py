@@ -1,6 +1,7 @@
 """Purge des données anciennes (politique de confidentialité).
 
-Exécution : ``python -m taches.purger`` (depuis plateforme/), par exemple une fois par mois.
+Exécution : ``python -m taches.purger`` (depuis plateforme/), par exemple une fois par mois. Code de sortie : 1 si une
+demande refusée ancienne n'a pas pu être supprimée (le bilan dit combien), sinon 0.
 
 - Demandes d'accès refusées depuis plus de 30 jours (``refuse_le``, ou ``cree_le`` s'il est nul) :
   compte supprimé par ``gestion_comptes.supprimer`` (ses tentatives aussi, et son courriel retiré
@@ -68,7 +69,9 @@ def purger(bd: Session, maintenant: datetime | None = None) -> dict[str, int]:
             "tentatives": tentatives, "sessions": sessions, "journal": entrees, "notifications": notifications}
 
 
-if __name__ == "__main__":
+def main() -> int:
+    """Purge et imprime le bilan. Code de sortie (la tâche est planifiée) : 1 si au moins une demande refusée
+    ancienne n'a pas pu être supprimée (``comptes_en_erreur``), sinon 0 ; le bilan imprimé est le même."""
     from sahelapi import db
 
     with db.SessionLocal() as session:
@@ -82,3 +85,8 @@ if __name__ == "__main__":
     if r["comptes_en_erreur"]:
         print(f"Attention{NBSP}: {r['comptes_en_erreur']} demande(s) refusée(s) non supprimée(s) "
               "(compte modifié ou supprimé entre-temps).")
+    return 1 if r["comptes_en_erreur"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

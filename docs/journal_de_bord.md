@@ -45,3 +45,4 @@ Modèle : ce qui a bien marché ; ce qui a posé problème ; ce que l'on change 
 | Sprint | Date | Bien marché | Problèmes | Changements |
 |---|---|---|---|---|
 | S3 (J2) | 28/11/2026 | à remplir en réunion | à remplir en réunion | à remplir en réunion |
+| 11/12/2026 | A. A. ZOROM | Préparation de la mise en ligne de la plateforme (tâches 1 à 7) : réglages de production contrôlés, courriels désactivés tant que le SMTP n'est pas configuré, composition de production, déploiement par archive Git avec retour arrière, site Apache et répétition de la chaîne, sauvegardes quotidiennes de 14 jours, restauration d'essai, tâches planifiées avec codes de sortie, documentation d'exploitation ; code produit avec l'assistance d'une IA (Claude), relu et vérifié tâche par tâche ; accès réservé à l'équipe et à l'enseignant, aucune mise en ligne publique à ce stade | plateforme/deploiement/, plateforme/deploiement/README.md |

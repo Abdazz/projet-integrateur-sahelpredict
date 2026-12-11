@@ -7,7 +7,8 @@
 #   --racine défaut : $SAHELPREDICT_RACINE, par exemple /home/<utilisateur>/sahelpredict.
 #   --avec-restauration FICHIER : arrête api et web, restaure FICHIER (restaurer.sh --production, sur la cible)
 #            avant le démarrage de l'API de la version précédente. À utiliser quand la version retirée a migré
-#            la base : FICHIER est alors la sauvegarde avant-deploiement-<commit retiré>.
+#            la base : FICHIER est alors la sauvegarde avant-deploiement-<commit retiré>. restaurer.sh demande de
+#            taper RESTAURER (entrée standard : avec ssh, utiliser ssh -t ou envoyer la ligne par l'entrée standard).
 # Sans --avec-restauration, le retour est refusé (code 1) si la révision Alembic de la base est inconnue des
 # migrations de la version précédente (alembic current lancé avec l'ancienne image).
 # Après le retour, SAHELPREDICT_VERSION_PRECEDENTE est vidée : un second retour est refusé.
@@ -84,7 +85,9 @@ d_script_restauration() {
 d_restaurer() {
     local retiree="$1" script="$2" fichier="$3"
     d_compose "$retiree" stop web api
-    bash "$script" --production "$fichier"
+    # Sans redémarrage : revenir.sh démarre ensuite la version précédente (l'image retirée ne doit pas tourner
+    # sur le schéma restauré). La confirmation « RESTAURER » est lue sur l'entrée standard (ssh -t en direct).
+    bash "$script" --production "$fichier" --sans-redemarrage
 }
 
 # Après un échec de restauration : la version retirée ne redémarre que si la base est encore à la tête de ses
