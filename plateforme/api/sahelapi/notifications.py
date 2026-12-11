@@ -17,9 +17,11 @@ Trois temps :
 Ni le contenu d'un courriel ni un jeton de désabonnement ne sont journalisés ou stockés ; seul le
 haché SHA-256 du jeton est conservé (``notifications.hash_jeton``).
 
-Garde-fou de configuration : si le serveur SMTP n'est pas local (``localhost``, ``127.0.0.1``,
-``mailpit``) alors que l'adresse web (``url_web`` ou ``origine_web``) l'est, aucun courriel ne part (de
-vrais abonnés recevraient des liens inutilisables) : les lignes restent à traiter et le bilan le dit.
+Garde-fou de configuration (``courriel.controler_adresses``, appliqué à tout courriel) : si le serveur
+SMTP n'est pas local (``localhost``, ``127.0.0.1``, ``::1``, ``mailpit``) alors que l'adresse web
+(``url_web`` ou ``origine_web``) l'est, aucun courriel ne part (de vrais abonnés recevraient des liens
+inutilisables) : les lignes restent à traiter et le bilan le dit. Sans serveur SMTP configuré
+(``courriels_actifs`` faux), aucune ligne n'est préparée et l'envoi est refusé (``CourrielsDesactives``).
 
 Remise « au moins une fois » : si le processus s'arrête, ou si la validation échoue, après que le
 serveur SMTP a accepté le courriel, la ligne reste à traiter et un passage suivant renvoie le courriel
@@ -37,6 +39,7 @@ from sqlalchemy.orm import Session
 from . import affichage, courriel, libelles
 from .confiance import NBSP, entier_fr
 from .config import reglages
+from .courriel import HOTES_SMTP_LOCAUX, HOTES_WEB_LOCAUX, AdresseWebLocale, CourrielsDesactives  # noqa: F401 (réexportés)
 from .exports.contexte import de_mois, nombre_fr, variation_fr
 from .modeles import CEREALES, Compte, Favori, Notification, Publication
 from .securite import empreinte
@@ -44,8 +47,6 @@ from .securite import empreinte
 journal = logging.getLogger(__name__)
 
 TENTATIVES_MAX = 3
-HOTES_SMTP_LOCAUX = ("localhost", "127.0.0.1", "mailpit")
-HOTES_WEB_LOCAUX = ("localhost", "127.0.0.1")
 MSG_REMPLACEE = "Publication remplacée avant l'envoi."
 MSG_TROP_ANCIEN = "Données trop anciennes à l'envoi."
 MSG_COMPTE = "Compte inactif ou notifications désactivées avant l'envoi."
@@ -67,18 +68,13 @@ class BilanEnvoi:
     refus: str | None = None
 
 
-class AdresseWebLocale(Exception):
-    """Serveur SMTP non local, mais adresse web locale : les liens du courriel seraient inutilisables."""
-
-
 def controler_configuration() -> None:
-    """Lève ``AdresseWebLocale`` si le serveur SMTP n'est pas local et que ``url_web`` ou ``origine_web``
-    désigne la machine locale (``localhost`` ou ``127.0.0.1``)."""
-    r = reglages()
-    if r.smtp_hote.strip().lower() in HOTES_SMTP_LOCAUX:
-        return
-    if any(hote in adresse.lower() for adresse in (r.url_web, r.origine_web) for hote in HOTES_WEB_LOCAUX):
-        raise AdresseWebLocale("Serveur SMTP non local et adresse web locale.")
+    """Lève ``CourrielsDesactives`` si aucun serveur SMTP n'est configuré, puis ``AdresseWebLocale`` si le
+    serveur SMTP n'est pas local et que ``url_web`` ou ``origine_web`` désigne la machine locale
+    (``courriel.controler_adresses``, appliqué aussi à chaque courriel)."""
+    if not reglages().courriels_actifs:
+        raise CourrielsDesactives("Aucun serveur SMTP configuré.")
+    courriel.controler_adresses()
 
 
 def regler_preference(compte: Compte, active: bool) -> None:
@@ -103,10 +99,13 @@ def mois_reunion_de(publication: Publication) -> str:
 def preparer(bd: Session, publication: Publication) -> int:
     """Crée (sans valider) une ligne ``en_attente`` par compte actif abonné ; renvoie leur nombre.
 
-    Aucune ligne si la réunion servie est en état « données trop anciennes », ou si elle n'est pas
-    servie par cette publication (rien à annoncer). Appelée par ``publications.publier`` avant sa
-    validation unique : la publication et ses lignes sont validées ensemble, ou pas du tout.
+    Aucune ligne si les courriels sont désactivés (aucun serveur SMTP configuré : rien ne partirait), si
+    la réunion servie est en état « données trop anciennes », ou si elle n'est pas servie par cette
+    publication (rien à annoncer). Appelée par ``publications.publier`` avant sa validation unique : la
+    publication et ses lignes sont validées ensemble, ou pas du tout.
     """
+    if not reglages().courriels_actifs:
+        return 0
     servie, _, etat = affichage._reunion(bd, mois_reunion_de(publication))
     if servie is None or servie.id != publication.id or etat is None or etat.etat == "donnees_trop_anciennes":
         return 0
@@ -259,10 +258,14 @@ def envoyer_en_attente(bd: Session, limite: int = 200) -> BilanEnvoi:
     sont relus à l'envoi : un compte inactif ou désabonné, ou une publication remplacée entre-temps,
     donne ``ignoree``. Une exception d'envoi donne ``echec`` (``tentatives + 1``, ``erreur`` = nom du
     type) ; elle n'est jamais propagée. Configuration refusée (``controler_configuration``) : aucune
-    ligne n'est touchée, le type de l'erreur est journalisé et rendu dans ``BilanEnvoi.refus``.
+    ligne n'est touchée, le type de l'erreur est rendu dans ``BilanEnvoi.refus`` et journalisé (simple
+    information pour ``CourrielsDesactives``, état normal tant que le serveur SMTP n'est pas configuré).
     """
     try:
         controler_configuration()
+    except CourrielsDesactives as e:
+        journal.info("Courriels de publication non envoyés (%s)", type(e).__name__)
+        return BilanEnvoi(refus=type(e).__name__)
     except AdresseWebLocale as e:
         journal.error("Envoi des courriels de publication refusé (%s)", type(e).__name__)
         return BilanEnvoi(refus=type(e).__name__)

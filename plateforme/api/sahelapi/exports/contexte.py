@@ -1,4 +1,5 @@
 """Données communes aux exports : exactement la grille affichée, la sélection du compte et les textes figés."""
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -25,6 +26,7 @@ SOURCE = "Source : PAM, Burkina Faso - Food Prices (HDX), licence CC BY-IGO"
 AUCUNE_SELECTION = "Aucun marché sélectionné pour cette réunion"
 AUCUNE_PREVISION = "Aucune prévision n'est affichée pour cette réunion : les derniers prix publiés datent de trop longtemps."
 SANS_PREVISION = "pas de prévision"
+NON_DISPONIBLE = "n. d."  # valeur non finie (NaN, infini) : non disponible
 RISQUE = "risque de hausse"
 SEUIL_STABLE = 2.0  # pourcentage : en dessous, la variation prévue est « stable » (échelle des données)
 
@@ -49,10 +51,13 @@ def nombre_fr(x: float | None, decimales: int = 0) -> str:
 
     Arrondi identique à celui du site (``formatNombre`` : ``Intl.NumberFormat``) : la valeur décimale la plus
     courte qui représente ``x`` (``repr``) est arrondie demi vers l'extérieur ; 170,5 donne 171, et non 170
-    comme l'arrondi bancaire de ``round`` ou du format ``.0f``.
+    comme l'arrondi bancaire de ``round`` ou du format ``.0f``. ``None`` donne la chaîne vide ; une valeur non
+    finie (NaN, +inf, -inf) donne « n. d. » (non disponible) au lieu d'une erreur.
     """
     if x is None:
         return ""
+    if not math.isfinite(x):
+        return NON_DISPONIBLE  # NaN, +inf, -inf : Decimal ne sait pas les arrondir
     arrondi = Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-decimales), rounding=ROUND_HALF_UP)
     if arrondi == 0:
         arrondi = abs(arrondi)  # jamais « -0 »

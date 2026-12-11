@@ -582,7 +582,7 @@ def test_envoi_refuse_smtp_distant_et_adresse_web_locale(base_archives, tmp_path
     (ligne,) = _lignes_notification(bd)
     assert (ligne.statut, ligne.tentatives, ligne.erreur, ligne.hash_jeton) == ("en_attente", 0, None, None)
     assert "AdresseWebLocale" in caplog.text
-    assert envoyer_notifications.main() == 0
+    assert envoyer_notifications.main() == 2  # mise en ligne : refus du garde-fou, code 2 (tâche planifiée)
     assert capsys.readouterr().out == (
         f"Courriels de publication{NBSP}: envoi refusé (AdresseWebLocale){NBSP}: serveur SMTP non local et "
         "adresse web locale (SAHELPREDICT_URL_WEB ou SAHELPREDICT_ORIGINE_WEB). "
