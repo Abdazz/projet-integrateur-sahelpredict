@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from sahelapi import audit, securite
-from sahelapi.modeles import ACTIONS_JOURNAL, Compte, EntreeJournal
+from sahelapi.modeles import ACTIONS_JOURNAL, Compte, EntreeJournal, Tentative
 from taches import purger
 
 from conftest import connecter, creer_compte_actif
@@ -115,6 +115,62 @@ def test_purge_du_journal(bd):
     bd.commit()
     assert purger.purger(bd)["journal"] == 1
     assert bd.query(EntreeJournal).count() == 1
+
+
+def _refuse(bd, courriel, refuse_il_y_a=None, cree_il_y_a=None, maintenant=None):
+    """Compte refusé ; ``refuse_le`` (ou, à défaut, ``cree_le``) reculé du nombre de jours indiqué."""
+    maintenant = maintenant or datetime.now(UTC)
+    compte = creer_compte_actif(bd, courriel, statut="refuse")
+    compte.refuse_le = None if refuse_il_y_a is None else maintenant - timedelta(days=refuse_il_y_a)
+    if cree_il_y_a is not None:
+        compte.cree_le = maintenant - timedelta(days=cree_il_y_a)
+    bd.commit()
+    return compte
+
+
+def test_purge_des_demandes_refusees_depuis_plus_de_30_jours(bd):
+    maintenant = datetime.now(UTC)
+    ancien = _refuse(bd, "ancien@ong.org", refuse_il_y_a=31, cree_il_y_a=40)
+    recent = _refuse(bd, "recent@ong.org", refuse_il_y_a=29, cree_il_y_a=40)
+    sans_date = _refuse(bd, "sansdate@ong.org", cree_il_y_a=31)  # refuse_le nul : cree_le fait foi
+    sans_date_recent = _refuse(bd, "sansdate2@ong.org", cree_il_y_a=10)
+    actif = creer_compte_actif(bd, "actif@ong.org")
+    actif.cree_le = maintenant - timedelta(days=400)
+    ids = {"ancien": ancien.id, "sans_date": sans_date.id}
+    bd.add_all([
+        Tentative(type="demande_acces", ip="10.0.0.1", courriel="ancien@ong.org", le=maintenant - timedelta(days=35)),
+        Tentative(type="demande_acces", ip="10.0.0.2", courriel="recent@ong.org", le=maintenant - timedelta(days=35)),
+        EntreeJournal(action="demande_acces", cible=f"compte:{ancien.id}", details={"courriel": "ancien@ong.org"},
+                      le=maintenant - timedelta(days=35)),
+    ])
+    bd.commit()
+
+    r = purger.purger(bd, maintenant)
+
+    assert r["comptes_refuses"] == 2
+    bd.expire_all()
+    restants = {c.courriel for c in bd.query(Compte)}
+    assert restants == {"recent@ong.org", "sansdate2@ong.org", "actif@ong.org"}
+    assert [t.courriel for t in bd.query(Tentative)] == ["recent@ong.org"]
+    (demande,) = entrees(bd, "demande_acces")
+    assert "courriel" not in demande.details
+    supprimes = entrees(bd, "compte_supprime")
+    assert sorted(e.cible for e in supprimes) == sorted(f"compte:{i}" for i in ids.values())
+    assert all(e.acteur_id is None and e.details == {"origine": "purge"} for e in supprimes)
+    assert recent.id and sans_date_recent.id
+
+
+def test_purge_sans_demande_refusee_ancienne(bd):
+    assert purger.purger(bd)["comptes_refuses"] == 0
+
+
+def test_purge_ne_supprime_pas_les_comptes_dont_la_suppression_est_demandee(bd):
+    compte = creer_compte_actif(bd, "partir@ong.org")
+    compte.suppression_demandee_le = datetime.now(UTC) - timedelta(days=90)
+    bd.commit()
+    purger.purger(bd)
+    bd.expire_all()
+    assert bd.query(Compte).filter_by(courriel="partir@ong.org").count() == 1
 
 
 def _semer(bd):

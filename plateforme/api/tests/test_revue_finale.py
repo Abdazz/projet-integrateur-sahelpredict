@@ -318,6 +318,6 @@ def test_purge_a_douze_mois(bd):
         EntreeJournal(action="connexion_reussie", le=maintenant - timedelta(days=30)),
     ])
     bd.commit()
-    assert purger.purger(bd) == {"tentatives": 1, "sessions": 1, "journal": 1}
+    assert purger.purger(bd) == {"comptes_refuses": 0, "tentatives": 1, "sessions": 1, "journal": 1}
     assert [t.ip for t in bd.query(Tentative)] == ["10.0.0.2"]
     assert [s.empreinte_jeton for s in bd.query(SessionCompte)] == ["b" * 64]

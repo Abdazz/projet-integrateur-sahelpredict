@@ -55,14 +55,19 @@ export default function Confidentialite() {
       <SectionTexte titre="Durée de conservation">
         <ul className="list-disc space-y-1.5 pl-6">
           <li>
-            Données du compte : conservées tant que le compte est actif, puis supprimées dans les 30 jours suivant une
-            demande de suppression.
+            Données du compte : conservées tant que le compte existe. Une demande de suppression n&apos;efface rien
+            automatiquement : elle est signalée aux administrateurs, qui suppriment le compte et ses sélections depuis
+            l&apos;espace d&apos;administration. L&apos;équipe s&apos;engage à le faire dans les 30 jours suivant la
+            demande.
           </li>
-          <li>Demande d&apos;accès refusée : données supprimées dans les 30 jours suivant le refus.</li>
+          <li>
+            Demande d&apos;accès refusée : compte supprimé par la tâche de purge dès que le refus date de plus de 30
+            jours (courriel retiré du journal d&apos;audit et des tentatives, comme pour toute suppression).
+          </li>
           <li>
             Journal des tentatives et journal d&apos;audit : 12 mois au plus. La tâche de purge, lancée par la
-            commande <code>python -m taches.purger</code>, supprime les entrées plus anciennes et les sessions
-            expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
+            commande <code>python -m taches.purger</code>, supprime aussi les demandes refusées depuis plus de 30 jours
+            et les sessions expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
           </li>
           <li>
             Suppression d&apos;un compte : le courriel est retiré des entrées du journal d&apos;audit et des

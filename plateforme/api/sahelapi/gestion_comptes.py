@@ -257,12 +257,15 @@ def changer_role(
 
 
 @_transaction
-def supprimer(bd: Session, compte: Compte, acteur_id: int | None = None, ip: str | None = None) -> int:
+def supprimer(
+    bd: Session, compte: Compte, acteur_id: int | None = None, ip: str | None = None,
+    origine: str | None = None,
+) -> int:
     """Supprime un compte refusé, désactivé ou dont la suppression a été demandée (P8).
 
     Ses sélections, sessions et jetons partent par cascade ; ses tentatives (courriel saisi) sont
     supprimées et la clé ``courriel`` est retirée des détails du journal. L'entrée
-    ``compte_supprime`` ne garde que l'identifiant.
+    ``compte_supprime`` ne garde que l'identifiant (et ``origine``, par exemple « purge », si donnée).
     """
     if acteur_id is not None and acteur_id == compte.id:
         _verrouiller(bd, compte, acteur_id)
@@ -283,7 +286,8 @@ def supprimer(bd: Session, compte: Compte, acteur_id: int | None = None, ip: str
     )
     bd.delete(compte)
     bd.flush()
-    journaliser(bd, "compte_supprime", acteur_id=acteur_id, cible=f"compte:{id_}", details={}, ip=ip)
+    journaliser(bd, "compte_supprime", acteur_id=acteur_id, cible=f"compte:{id_}",
+                details={"origine": origine} if origine else {}, ip=ip)
     bd.commit()
     return id_
 
