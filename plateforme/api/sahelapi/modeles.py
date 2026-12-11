@@ -140,6 +140,22 @@ class Prix(Base):
     charge_le: Mapped[datetime] = _horodatage()
 
 
+class RevisionPrix(Base):
+    """Révision d'un prix non nul déjà chargé : conserve la valeur et la date de chargement d'avant,
+    pour que le bandeau d'une réunion passée reste exactement gelé."""
+    __tablename__ = "revisions_prix"
+    __table_args__ = (Index("ix_revisions_prix_cle", "market_id", "cereale", "mois"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    market_id: Mapped[int] = mapped_column(Integer)
+    cereale: Mapped[str] = mapped_column(String(10))
+    mois: Mapped[str] = mapped_column(String(7))
+    ancien_prix: Mapped[float | None] = mapped_column(Float)
+    ancien_charge_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    nouveau_prix: Mapped[float | None] = mapped_column(Float)
+    revise_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Publication(Base):
     __tablename__ = "publications"
     __table_args__ = (

@@ -8,7 +8,7 @@ import pandas as pd
 
 from sahelapi import confiance
 from sahelapi.config import reglages
-from sahelapi.modeles import Prix
+from sahelapi.modeles import Prix, RevisionPrix
 from taches import charger_donnees
 from taches.charger_donnees import Revision
 from tests.test_revue_finale import _publication_de_mars, _trois_mois_defavorables
@@ -92,6 +92,7 @@ def test_revision_apres_publication_ne_change_pas_le_bandeau(client_connecte, ba
     _trois_mois_defavorables(bd)
     pub = _publication_de_mars(bd)
     gele = client_connecte.get("/api/v1/reunions/2027-03").json()["etat"]
+    avantages_geles = confiance.avantages_mensuels(bd, avant=pub.publiee_le)
     assert gele["mois_de_suivi"] == 3 and gele["erreur_modele_3m"] is not None
 
     x = bd.query(Prix).filter_by(mois="2026-12").filter(Prix.prix.is_not(None)).first()
@@ -102,13 +103,9 @@ def test_revision_apres_publication_ne_change_pas_le_bandeau(client_connecte, ba
     bd.commit()
     assert [(r.market_id, r.cereale, r.mois) for r in fusion.revises] == [(x.market_id, x.cereale, "2026-12")]
 
-    apres = client_connecte.get("/api/v1/reunions/2027-03").json()["etat"]
-    # Gel ligne à ligne : la valeur révisée (+50) n'entre pas dans le bandeau de la réunion ; la ligne révisée
-    # sort du calcul (sa valeur d'origine n'est pas conservée), d'où un écart infime sur l'erreur du modèle.
-    assert {k: v for k, v in apres.items() if k != "erreur_modele_3m"} == \
-        {k: v for k, v in gele.items() if k != "erreur_modele_3m"}
-    assert abs(apres["erreur_modele_3m"] - gele["erreur_modele_3m"]) < 0.1
-    assert confiance.etat_reunion(bd, 3, avant=pub.publiee_le).erreur_reference_3m == gele["erreur_reference_3m"]
+    assert client_connecte.get("/api/v1/reunions/2027-03").json()["etat"] == gele
+    assert confiance.avantages_mensuels(bd, avant=pub.publiee_le) == avantages_geles
+    assert bd.query(RevisionPrix).count() == 1
     # L'état d'aujourd'hui, lui, voit la valeur révisée.
     aujourdhui = confiance.etat_reunion(bd, 3)
     assert aujourdhui.erreur_reference_3m > gele["erreur_reference_3m"]
@@ -125,3 +122,29 @@ def test_lignes_suivies_et_publication_suivie(base_archives):
     lignes = confiance.lignes_suivies(bd, pid, mois, 3)
     assert lignes and all(l.realise is not None and l.region for l in lignes)
     assert confiance.lignes_suivies(bd, pid, mois, 3, avant=arrivee) == []
+
+
+def test_deux_revisions_successives_apres_la_publication(client_connecte, base_archives):
+    bd = base_archives
+    _trois_mois_defavorables(bd)
+    pub = _publication_de_mars(bd)
+    gele = client_connecte.get("/api/v1/reunions/2027-03").json()["etat"]
+    avantages_geles = confiance.avantages_mensuels(bd, avant=pub.publiee_le)
+    x = bd.query(Prix).filter_by(mois="2026-12").filter(Prix.prix.is_not(None)).first()
+    cle = (x.market_id, x.cereale, "2026-12")
+    origine = (x.prix, x.charge_le)
+    for jour, delta in ((20, 50.0), (25, 30.0)):
+        df = pd.DataFrame([{"market_id": cle[0], "cereale": cle[1], "mois": cle[2],
+                            "prix_brut": x.prix + delta, "prix": x.prix + delta,
+                            "fige": False, "suspect": False, "interpole": False}])
+        fusion = charger_donnees.fusionner_prix(bd, df, datetime(2027, 3, jour, tzinfo=UTC))
+        bd.commit()
+        assert len(fusion.revises) == 1
+    assert bd.query(RevisionPrix).count() == 2
+    assert client_connecte.get("/api/v1/reunions/2027-03").json()["etat"] == gele
+    assert confiance.avantages_mensuels(bd, avant=pub.publiee_le) == avantages_geles
+    assert confiance.prix_connus(bd, pub.publiee_le, "2026-12")[cle] == origine
+    # Entre les deux révisions, la valeur d'alors est celle de la première.
+    entre = confiance.prix_connus(bd, datetime(2027, 3, 22, tzinfo=UTC), "2026-12")[cle]
+    assert entre[0] == origine[0] + 50.0
+    assert confiance.prix_connus(bd, None, "2026-12")[cle][0] == origine[0] + 30.0

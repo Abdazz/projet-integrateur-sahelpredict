@@ -11,7 +11,7 @@ from statistics import mean
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .modeles import Marche, Prevision, Prix, Publication
+from .modeles import Marche, Prevision, Prix, Publication, RevisionPrix
 
 HORIZON_PRINCIPAL = 3
 # Premier mois cible du suivi (spec, section 7) : les prévisions archivées le 03/12/2026 visent
@@ -100,16 +100,53 @@ def etat_depuis_avantages(
                          surveillance, err_m, err_r, suivi)
 
 
+def prix_connus(bd: Session, avant: datetime | None, mois: str | None = None) -> dict[tuple[int, str, str], tuple[float, datetime]]:
+    """Prix non nuls tels que connus strictement avant ``avant`` : clé (marché, céréale, mois) -> (prix, chargé le).
+
+    Sans ``avant`` : valeurs courantes. Avec ``avant`` (gel exact, ligne à ligne) : une ligne chargée
+    avant ``avant`` garde sa valeur courante (aucune révision n'a pu la suivre) ; sinon on remonte la
+    chaîne de ``revisions_prix`` : la valeur valable est l'``ancien_prix`` de la première révision faite
+    à ``avant`` ou après, si cet ancien prix avait été chargé avant ``avant`` ; sinon la ligne n'existait
+    pas encore (exclue). Règle unique, réutilisée par le bandeau et le suivi. ``mois`` : un seul mois cible,
+    sinon tous les mois à partir de ``DEBUT_SUIVI``.
+    """
+    filtre = Prix.mois == mois if mois else Prix.mois >= DEBUT_SUIVI
+    courants = bd.execute(select(Prix.market_id, Prix.cereale, Prix.mois, Prix.prix, Prix.charge_le).where(filtre)).all()
+    if avant is None:
+        return {(m, c, o): (p, ch) for m, c, o, p, ch in courants if p is not None}
+    filtre_rev = RevisionPrix.mois == mois if mois else RevisionPrix.mois >= DEBUT_SUIVI
+    premiere: dict[tuple[int, str, str], RevisionPrix] = {}
+    for r in bd.execute(select(RevisionPrix).where(filtre_rev, RevisionPrix.revise_le >= avant)
+                        .order_by(RevisionPrix.revise_le, RevisionPrix.id)).scalars():
+        premiere.setdefault((r.market_id, r.cereale, r.mois), r)
+    connus = {}
+    for m, c, o, p, ch in courants:
+        cle = (m, c, o)
+        if ch < avant:
+            valeur = (p, ch)
+        elif cle in premiere and premiere[cle].ancien_charge_le < avant:
+            valeur = (premiere[cle].ancien_prix, premiere[cle].ancien_charge_le)
+        else:
+            continue
+        if valeur[0] is not None:
+            connus[cle] = valeur
+    return connus
+
+
 def arrivees_des_mois(bd: Session, avant: datetime | None = None) -> list[tuple[str, datetime]]:
     """(mois cible, arrivée) des mois suivis : l'arrivée d'un mois est le plus ancien ``charge_le`` de ses
     prix non nuls. Seuls comptent les mois à partir de ``DEBUT_SUIVI`` et, si ``avant`` est donné,
-    les prix chargés strictement avant cette date (gel ligne à ligne). Règle commune au bandeau et
+    les prix connus strictement avant cette date (``prix_connus``). Règle commune au bandeau et
     aux prévisions passées.
     """
-    requete = select(Prix.mois, func.min(Prix.charge_le)).where(Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI)
-    if avant is not None:
-        requete = requete.where(Prix.charge_le < avant)
-    return sorted(bd.execute(requete.group_by(Prix.mois)).all())
+    if avant is None:
+        requete = select(Prix.mois, func.min(Prix.charge_le)).where(
+            Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI).group_by(Prix.mois)
+        return sorted(bd.execute(requete).all())
+    arrivees: dict[str, datetime] = {}
+    for (_, _, o), (_, ch) in prix_connus(bd, avant).items():
+        arrivees[o] = min(ch, arrivees.get(o, ch))
+    return sorted(arrivees.items())
 
 
 @dataclass
@@ -144,24 +181,21 @@ def lignes_suivies(bd: Session, publication_id: int, mois: str, horizon: int,
                    avant: datetime | None = None) -> list[LigneSuivie]:
     """Prévisions de la publication pour ``mois`` à ``horizon`` ayant un prix réalisé non nul.
 
-    ``avant`` : seuls comptent les prix chargés strictement avant cette date (gel ligne à ligne :
-    un prix révisé après la publication de la réunion n'entre pas dans son bandeau).
+    ``avant`` : seuls comptent les prix connus strictement avant cette date, avec leur valeur d'alors
+    (gel exact, ligne à ligne : voir ``prix_connus``).
     """
+    connus = prix_connus(bd, avant, mois)
     requete = (
-        select(Prevision, Marche.region, Prix.prix, Prix.charge_le)
-        .join(Prix, (Prix.market_id == Prevision.market_id) & (Prix.cereale == Prevision.cereale)
-              & (Prix.mois == Prevision.mois_cible))
+        select(Prevision, Marche.region)
         .join(Marche, Marche.market_id == Prevision.market_id)
         .where(Prevision.publication_id == publication_id, Prevision.horizon == horizon,
-               Prevision.mois_cible == mois, Prix.prix.is_not(None))
+               Prevision.mois_cible == mois)
         .order_by(Prevision.market_id, Prevision.cereale)
     )
-    if avant is not None:
-        requete = requete.where(Prix.charge_le < avant)
     return [
         LigneSuivie(p.market_id, region, p.cereale, p.prevision, p.naive_corrigee, p.borne_basse,
-                    p.borne_haute, p.alerte, p.dernier_prix, realise, charge_le)
-        for p, region, realise, charge_le in bd.execute(requete).all()
+                    p.borne_haute, p.alerte, p.dernier_prix, *connus[(p.market_id, p.cereale, mois)])
+        for p, region in bd.execute(requete).all() if (p.market_id, p.cereale, mois) in connus
     ]
 
 

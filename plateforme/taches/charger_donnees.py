@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from sahelapi import db
 from sahelapi.config import reglages
-from sahelapi.modeles import Marche, Prix
+from sahelapi.modeles import Marche, Prix, RevisionPrix
 
 TAILLE_LOT = 2000
 
@@ -70,8 +70,8 @@ def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusio
     (le bandeau de confiance s'appuie sur cette date : voir ``confiance.lignes_suivies``).
     """
     existants = {
-        (p.market_id, p.cereale, p.mois): p.prix
-        for p in bd.execute(select(Prix.market_id, Prix.cereale, Prix.mois, Prix.prix))
+        (p.market_id, p.cereale, p.mois): (p.prix, p.charge_le)
+        for p in bd.execute(select(Prix.market_id, Prix.cereale, Prix.mois, Prix.prix, Prix.charge_le))
     }
     fusion = Fusion(nouveaux=0)
     lignes = []
@@ -86,12 +86,15 @@ def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusio
         if cle not in existants:
             fusion.nouveaux += 1
             ligne["charge_le"] = maintenant
-        elif existants[cle] != prix:
-            ancien = existants[cle]
+        elif existants[cle][0] != prix:
+            ancien, ancien_charge_le = existants[cle]
             if ancien is None:
                 fusion.nouveaux += 1
             else:
                 fusion.revises.append(Revision(cle[0], cle[1], cle[2], ancien, prix))
+                # Historique ajouté avant l'écrasement de prix et charge_le (même transaction).
+                bd.add(RevisionPrix(market_id=cle[0], cereale=cle[1], mois=cle[2], ancien_prix=ancien,
+                                    ancien_charge_le=ancien_charge_le, nouveau_prix=prix, revise_le=maintenant))
             ligne["charge_le"] = maintenant
         else:
             fusion.inchanges += 1

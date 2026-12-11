@@ -165,3 +165,40 @@ def test_migration_0003_sur_base_peuplee_et_descente(monkeypatch):
         with admin.connect() as cx:
             cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_migration_0004_montee_et_descente(monkeypatch):
+    """0003 -> 0004 crée revisions_prix (avec son index) ; 0004 -> 0003 la supprime."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy.engine import make_url
+
+    from sahelapi import config
+    from tests.conftest import URL_TEST, base_de_test_valide
+
+    nom = "sahelpredict_migration_test"
+    url = make_url(URL_TEST).set(database=nom)
+    assert base_de_test_valide(url.render_as_string(hide_password=False))
+    admin = create_engine(make_url(URL_TEST).set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as cx:
+        cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}"'))
+        cx.execute(text(f'CREATE DATABASE "{nom}"'))
+    monkeypatch.setenv("SAHELPREDICT_DATABASE_URL", url.render_as_string(hide_password=False))
+    config.reglages.cache_clear()
+    moteur = create_engine(url)
+    try:
+        cfg = Config(str(RACINE_API / "alembic.ini"))
+        cfg.set_main_option("script_location", str(RACINE_API / "migrations"))
+        command.upgrade(cfg, "0004")
+        with moteur.begin() as cx:
+            assert "revisions_prix" in inspect(cx).get_table_names()
+            assert {i["name"] for i in inspect(cx).get_indexes("revisions_prix")} == {"ix_revisions_prix_cle"}
+        command.downgrade(cfg, "0003")
+        with moteur.begin() as cx:
+            assert "revisions_prix" not in inspect(cx).get_table_names()
+    finally:
+        moteur.dispose()
+        config.reglages.cache_clear()
+        with admin.connect() as cx:
+            cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)'))
+        admin.dispose()
