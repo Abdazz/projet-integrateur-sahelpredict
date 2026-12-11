@@ -54,6 +54,16 @@ def test_fiche_boromo(client_connecte, base_archives, bd):
     assert set(f["qualite"]["mil"]) == {"figees_24m", "manquants_24m", "suspects_24m"}
 
 
+def test_fiche_libelles_des_cereales(client_connecte, base_archives, bd):
+    """Les libellés viennent de l'API (source unique libelles.py), y compris sans aucune ligne."""
+    m = _marche(bd, "Boromo")
+    attendu = {"mil": "mil", "sorgho": "sorgho", "mais": "maïs"}
+    avec = client_connecte.get(f"/api/v1/marches/{m.market_id}?mois_reunion=2026-12").json()
+    sans = client_connecte.get(f"/api/v1/marches/{m.market_id}?mois_reunion=2027-06").json()
+    assert avec["libelles_cereales"] == attendu
+    assert sans["lignes"] == [] and sans["libelles_cereales"] == attendu
+
+
 @pytest.mark.parametrize("market_id", [133, 999999])  # 133 : identifiant réel de Dori (WFP)
 def test_dori_absent(client_connecte, base_archives, bd, market_id):
     assert bd.get(Marche, market_id) is None

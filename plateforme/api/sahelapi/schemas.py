@@ -197,6 +197,7 @@ class FicheMarche(MarcheSortie):
     lignes: list[LignePrevision]
     apercu_mois_suivant: list[LignePrevision]
     qualite: dict[str, Qualite]
+    libelles_cereales: dict[str, str]
 
 
 class PointSerie(BaseModel):

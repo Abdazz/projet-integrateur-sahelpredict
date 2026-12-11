@@ -215,6 +215,13 @@
             "title": "Latitude",
             "type": "number"
           },
+          "libelles_cereales": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Libelles Cereales",
+            "type": "object"
+          },
           "lignes": {
             "items": {
               "$ref": "#/components/schemas/LignePrevision"
@@ -268,6 +275,7 @@
           "lignes",
           "apercu_mois_suivant",
           "qualite",
+          "libelles_cereales",
           "region_libelle"
         ],
         "title": "FicheMarche",

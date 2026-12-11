@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import affichage, confiance
+from .. import affichage, confiance, libelles
 from ..db import session
 from ..modeles import CEREALES, Compte, Marche, Prevision, Prix, Publication
 from ..schemas import (
@@ -77,6 +77,7 @@ def fiche_marche(
         lignes=[l for l in grille if l.market_id == marche.market_id],
         apercu_mois_suivant=[l for l in apercu if l.market_id == marche.market_id],
         qualite={c: qualites.get((marche.market_id, c), vide) for c in CEREALES},
+        libelles_cereales={c: libelles.libelle_cereale(c) for c in CEREALES},
     )
 
 
