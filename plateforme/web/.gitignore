@@ -1,0 +1,63 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# tests de bout en bout
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# fichier regénéré par `next dev` (contient des tirets cadratins interdits par la charte)
+/AGENTS.md
+
+# copies produites par scripts/copier-contour.mjs : contour du Burkina (plateforme/donnees) et worker de MapLibre
+/public/carte/
+
+# session ouverte par la préparation des tests de bout en bout (cookie : jamais versionné)
+/e2e/.auth/
+
+# fichiers de travail des tests de bout en bout (sauvegarde de la base de démonstration, fichier fabriqué) : jamais versionnés
+/e2e/.tmp/
+
+# fichiers de travail contenant un cookie de session ou des en-têtes (Lighthouse, essais curl) : jamais versionnés
+cookies.txt
+entetes.json

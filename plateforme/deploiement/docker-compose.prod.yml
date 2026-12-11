@@ -1,0 +1,123 @@
+# Composition de production de SahelPredict (serveur partagé, derrière un Apache existant).
+# Toute commande passe par compose.sh (projet « sahelpredict », fichier de réglages sahelpredict.env).
+# Seul Caddy publie un port, sur la boucle locale ; la base n'a aucun port et aucun script initdb.
+# Les secrets (base.env, smtp.env) sont lus depuis ${SAHELPREDICT_SECRETS} et ne figurent jamais dans le dépôt.
+# Ressources bornées (mémoire, journaux) : le serveur est partagé avec d'autres services.
+name: sahelpredict
+
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: ${SAHELPREDICT_SECRETS:?SAHELPREDICT_SECRETS manquante (dossier des secrets)}/base.env
+    environment:
+      POSTGRES_USER: sahelpredict
+      POSTGRES_DB: sahelpredict
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sahelpredict -d sahelpredict"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 1g
+    logging: *journaux
+
+  api:
+    build:
+      context: ../..
+      dockerfile: plateforme/api/Dockerfile
+      args:
+        SAHELPREDICT_COMMIT: ${SAHELPREDICT_VERSION:?SAHELPREDICT_VERSION manquante (commit à déployer)}
+    image: sahelpredict-api:${SAHELPREDICT_VERSION}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ${SAHELPREDICT_SECRETS}/base.env
+      # Facultatif : tant qu'il n'existe pas, les courriels sont désactivés. Création puis
+      # « up -d --force-recreate api » (un simple restart ne relit pas env_file).
+      - path: ${SAHELPREDICT_SECRETS}/smtp.env
+        required: false
+    environment:
+      SAHELPREDICT_ENVIRONNEMENT: production
+      SAHELPREDICT_COOKIE_SECURISE: "true"
+      SAHELPREDICT_ORIGINE_WEB: ${SAHELPREDICT_URL_PUBLIQUE:?SAHELPREDICT_URL_PUBLIQUE manquante (adresse https publique)}
+      SAHELPREDICT_URL_WEB: ${SAHELPREDICT_URL_PUBLIQUE}
+      SAHELPREDICT_DEMANDE_ACCES_OUVERTE: "false"
+    # Adresse du client : seul Caddy (adresse fixe) est cru pour X-Forwarded-For.
+    command: ["uvicorn", "sahelapi.app:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips=${SAHELPREDICT_RESEAU:?SAHELPREDICT_RESEAU manquante (préfixe /24 du réseau relais)}.10"]
+    volumes:
+      - travail:/app/plateforme/donnees/travail
+    mem_limit: 2g
+    logging: *journaux
+    networks:
+      - default
+      - relais
+
+  web:
+    build:
+      context: ../..
+      dockerfile: plateforme/web/Dockerfile
+    image: sahelpredict-web:${SAHELPREDICT_VERSION}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SAHELPREDICT_API_INTERNE: http://api:8000
+      SAHELPREDICT_ORIGINE_WEB: ${SAHELPREDICT_URL_PUBLIQUE}
+    mem_limit: 512m
+    logging: *journaux
+    networks:
+      - default
+      - relais
+
+  caddy:
+    image: caddy:2.11.1-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    environment:
+      SAHELPREDICT_PASSERELLE: ${SAHELPREDICT_RESEAU}.1
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    # /data et /config (déclarés VOLUME par l'image) en mémoire : Caddy n'obtient aucun certificat (auto_https
+    # off, TLS terminé par Apache) et n'a pas d'API d'administration (admin off), il n'y a donc rien à garder.
+    # Des volumes anonymes s'accumuleraient à chaque recréation et resteraient après un retour arrière.
+    tmpfs:
+      - /data:size=8m,mode=0700
+      - /config:size=8m,mode=0700
+    ports:
+      # Boucle locale seulement : Apache est le seul point d'entrée public.
+      - "127.0.0.1:${SAHELPREDICT_PORT:?SAHELPREDICT_PORT manquante (port local de Caddy)}:3000"
+    mem_limit: 128m
+    logging: *journaux
+    networks:
+      relais:
+        ipv4_address: ${SAHELPREDICT_RESEAU}.10
+
+networks:
+  relais:
+    ipam:
+      config:
+        - subnet: ${SAHELPREDICT_RESEAU}.0/24
+          # Adresses dynamiques dans .128/25 seulement : aucun conteneur ne peut recevoir l'adresse fixe
+          # de Caddy (.10), la seule crue pour X-Forwarded-For.
+          ip_range: ${SAHELPREDICT_RESEAU}.128/25
+          gateway: ${SAHELPREDICT_RESEAU}.1
+
+volumes:
+  pgdata:
+  travail:

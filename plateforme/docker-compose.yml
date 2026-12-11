@@ -1,0 +1,105 @@
+# Services locaux de la plateforme SahelPredict (démonstration locale seulement).
+# Point d'entrée unique : Caddy sur http://localhost:3000 (/api/* vers l'API, le reste vers l'interface).
+# Tous les ports publiés sont liés à la boucle locale (127.0.0.1) : rien n'est exposé au réseau.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # Identifiants de développement uniquement, à remplacer avant toute mise en ligne.
+      POSTGRES_USER: sahelpredict
+      POSTGRES_PASSWORD: sahelpredict
+      POSTGRES_DB: sahelpredict
+    ports:
+      # Lié à la boucle locale seulement : jamais exposé au réseau.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - sahelpredict_pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sahelpredict -d sahelpredict"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      # Liens de réinitialisation et d'accès lisibles ici : boucle locale seulement.
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  api:
+    build:
+      context: ..
+      dockerfile: plateforme/api/Dockerfile
+      args:
+        # Git est absent de l'image : SAHELPREDICT_COMMIT=$(git rev-parse --short HEAD) docker compose ... up -d --build
+        SAHELPREDICT_COMMIT: ${SAHELPREDICT_COMMIT:-inconnu}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Identifiants de développement uniquement, à remplacer avant toute mise en ligne.
+      SAHELPREDICT_DATABASE_URL: postgresql+psycopg://sahelpredict:sahelpredict@db:5432/sahelpredict
+      SAHELPREDICT_COOKIE_SECURISE: "false"
+      SAHELPREDICT_SMTP_HOTE: mailpit
+      SAHELPREDICT_SMTP_PORT: "1025"
+      SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
+      SAHELPREDICT_URL_WEB: http://localhost:3000
+    # Adresse du client : seul Caddy (adresse fixe ci-dessous) est cru pour X-Forwarded-For.
+    command: ["uvicorn", "sahelapi.app:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips=172.30.41.10"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Dossiers de travail des préparations de publication (fichiers du PAM, CSV préparés) : conservés entre
+      # deux reconstructions de l'image, jamais dans data/raw ni data/processed.
+      - sahelpredict_travail:/app/plateforme/donnees/travail
+    networks:
+      - default
+      - relais
+
+  web:
+    build:
+      context: ..
+      dockerfile: plateforme/web/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SAHELPREDICT_API_INTERNE: http://api:8000
+      SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
+    # Plus de port publié : l'interface n'est joignable que par Caddy (réseau interne).
+    networks:
+      - default
+      - relais
+
+  caddy:
+    image: caddy:2.11.1-alpine
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      relais:
+        ipv4_address: 172.30.41.10
+
+networks:
+  relais:
+    ipam:
+      config:
+        - subnet: 172.30.41.0/24
+          # Adresses dynamiques prises dans 172.30.41.128 à 172.30.41.255 seulement : aucun conteneur ne peut
+          # recevoir l'adresse fixe de Caddy (172.30.41.10), la seule crue pour X-Forwarded-For.
+          ip_range: 172.30.41.128/25
+          # Passerelle fixée (sinon Docker la prend dans ip_range) : adresse vue par l'API pour un navigateur de l'hôte.
+          gateway: 172.30.41.1
+
+volumes:
+  sahelpredict_pgdata:
+  sahelpredict_travail:

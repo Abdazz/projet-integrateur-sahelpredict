@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note de réunion SahelPredict : {{ mois_reunion }}</title>
+<style>
+  @page {
+    size: A4 landscape; margin: 14mm 12mm 16mm 12mm;
+    @bottom-left { content: "SahelPredict : note de réunion de {{ mois_reunion }}"; font: 8pt SahelNoto; color: #4A5160; }
+    @bottom-right { content: "Page " counter(page) " sur " counter(pages); font: 8pt SahelNoto; color: #4A5160; }
+  }
+{% include "commun.css" %}
+</style>
+</head>
+<body>
+<header>
+  <img src="{{ logo }}" alt="SahelPredict">
+  <h1>Note de réunion</h1>
+</header>
+
+<div class="haut">
+  <div class="texte">
+    <table class="meta">
+      <tr><th>Réunion de</th><td>{{ mois_reunion }}</td></tr>
+      <tr><th>Mois programmé</th><td>{{ mois_cible }}</td></tr>
+      <tr><th>Horizon de la prévision</th><td>{% if horizon %}{{ horizon }} mois{% if mois_origine %} (derniers prix publiés : {{ mois_origine }}){% endif %}{% else %}non disponible{% endif %}</td></tr>
+      <tr><th>Grandeur affichée</th><td>{% if sans_prevision_possible %}aucune prévision{% else %}{{ methode }}{% endif %}</td></tr>
+      <tr><th>Marchés et céréales sélectionnés</th><td>{{ nombre_choisies }}{% if alertes %}, dont {{ alertes }} avec risque de hausse{% endif %}</td></tr>
+      <tr><th>Édité le</th><td>{{ edite_le }}</td></tr>
+    </table>
+    <div class="bandeau">{{ bandeau }}</div>
+    {% include "methode.html" %}
+  </div>
+  <div class="carte">{{ carte }}</div>
+</div>
+
+<h2>Marchés et céréales sélectionnés</h2>
+{% if sans_prevision_possible %}
+  <div class="vide">{{ aucune_prevision }}</div>
+{% elif not lignes %}
+  <div class="vide">{{ aucune_selection }}</div>
+{% else %}
+<table class="grille">
+  <thead><tr>
+    <th>Marché</th><th>Région</th><th>Céréale</th>
+    <th class="num">Dernier prix<br>(FCFA/kg)</th><th class="num">Prévision<br>(FCFA/kg)</th>
+    <th class="num">Intervalle à 80 %<br>(FCFA/kg)</th><th class="num">Variation</th>
+    <th>Risque de hausse</th><th class="num">Autre méthode<br>(FCFA/kg)</th><th>Note</th>
+  </tr></thead>
+  <tbody>
+  {% for l in lignes %}
+  <tr>
+    <td><b>{{ l.marche }}</b></td><td>{{ l.region }}</td><td>{{ l.cereale }}</td>
+    <td class="num">{{ l.dernier_prix }}</td>
+    {% if l.observation %}
+      <td colspan="4">{{ l.observation }}<br><span class="petit">{{ l.motif }}</span></td><td></td>
+    {% else %}
+      <td class="num">{{ l.prevision }}</td><td class="num">{{ l.intervalle }}</td>
+      <td class="var {{ l.classe }}">{{ l.symbole }} {{ l.variation }}</td>
+      <td class="risque">{{ l.risque }}</td>
+      <td class="num">{{ l.reference }}<br><span class="petit">{{ l.libelle_reference }}</span></td>
+    {% endif %}
+    <td>{{ l.note }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="pied">
+  <p class="avert">{{ avertissement }}</p>
+  <p>{{ source }}. Note éditée le {{ edite_le }}.</p>
+</div>
+</body>
+</html>

@@ -13,13 +13,14 @@ Règles anti-fuite appliquées :
   - les indices saisonniers de la référence sont appris sur les seules données connues
     avant la période évaluée.
 """
+import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 RACINE = Path(__file__).resolve().parents[1]
-PREPARE = RACINE / "data" / "processed" / "prix_cereales_mensuels.csv"
+PREPARE = Path(os.environ.get("SAHELPREDICT_PREPARE") or RACINE / "data" / "processed" / "prix_cereales_mensuels.csv")
 CEREALES = ["mil", "sorgho", "mais"]
 REPORT_MAX = 2          # report de la dernière valeur connue sur 2 mois au plus
 

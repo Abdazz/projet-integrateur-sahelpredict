@@ -1,0 +1,18 @@
+# Ignorés pour l'image du site (contexte : racine du dépôt). Ce fichier remplace le .dockerignore
+# de la racine, réservé à l'image du prototype J7, pour cette seule construction.
+# On exclut tout, puis on rouvre ce dont la construction du site a besoin.
+*
+!plateforme/web
+!plateforme/donnees/burkina.geojson
+
+# Même à l'intérieur des dossiers rouverts
+plateforme/web/node_modules
+plateforme/web/.next
+plateforme/web/public/carte
+plateforme/web/e2e
+plateforme/web/playwright-report
+plateforme/web/test-results
+plateforme/web/Dockerfile*
+plateforme/web/**/*.test.*
+**/.git
+**/.env*

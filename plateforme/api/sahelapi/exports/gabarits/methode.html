@@ -1,0 +1,4 @@
+{# Paragraphe de méthode commun à la note de réunion et à la liste des prévisions. #}
+<p class="methode">Les prévisions sont en FCFA/kg, prix de détail. L'intervalle à 80 % indique où le prix devrait se situer huit fois sur dix.
+  Direction : ▲ hausse, ▼ baisse, ● stable (moins de 2 % d'écart) ; le risque de hausse est signalé en toutes lettres. La valeur de l'autre méthode sert de point de comparaison.{% if regle_alerte %}
+  {{ regle_alerte }}.{% endif %}{% if methode_intervalle %} Intervalle à 80&nbsp;%&nbsp;: {{ methode_intervalle }}.{% endif %}</p>

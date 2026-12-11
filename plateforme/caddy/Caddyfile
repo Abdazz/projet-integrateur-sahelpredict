@@ -1,0 +1,40 @@
+# Point d'entrée unique de la plateforme (démonstration locale) : http://localhost:3000
+#  - /api/* va directement à l'API (FastAPI) ;
+#  - tout le reste va à l'interface (Next.js), qui n'est plus publiée sur l'hôte.
+# X-Forwarded-For est réécrit avec l'adresse réelle du client (une valeur envoyée par le client est
+# écrasée) : l'API, qui ne fait confiance qu'à l'adresse fixe de Caddy, limite les tentatives par client.
+{
+	admin off
+	auto_https off
+}
+
+:3000 {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		# « ? » : valeur par défaut seulement (/reinitialiser garde son « no-referrer »).
+		?Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+		-Via
+	}
+
+	# Dépôt du fichier du PAM : refusé (413) au-delà de 51 Mio avant d'atteindre l'API. L'API applique sa propre
+	# limite de 50 Mio au fichier, avec son message ; la marge couvre l'enveloppe multipart.
+	@depot_pam path /api/v1/admin/publications/preparations
+	request_body @depot_pam {
+		max_size 51MiB
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+}
