@@ -19,20 +19,24 @@ function dansApi(args: string[], entree?: string, env: string[] = []): string {
 
 /**
  * Réinitialise le mot de passe d'un compte de test (courriel et mot de passe passés par l'environnement, jamais par
- * la ligne de commande), le rend actif avec le rôle attendu, vide sa sélection et ferme ses sessions.
+ * la ligne de commande), le rend actif avec le rôle attendu, vide sa sélection, retire ses marchés suivis et ses
+ * lignes d'envoi de courriel, désactive la préférence de notification (valeur par défaut) et ferme ses sessions.
  */
 const REINITIALISER = `
 import os
 from sqlalchemy import delete, select
 from sahelapi.db import SessionLocal
-from sahelapi.modeles import Compte, Selection, SessionCompte
+from sahelapi.modeles import Compte, Favori, Notification, Selection, SessionCompte
 from sahelapi.securite import hacher
 with SessionLocal() as bd:
     c = bd.execute(select(Compte).where(Compte.courriel == os.environ["E2E_COURRIEL"])).scalar_one()
     c.hash_mdp = hacher(os.environ["E2E_MDP"])
     c.statut = "actif"
     c.role = os.environ["E2E_ROLE"]
+    c.notifications_publication = False
     bd.execute(delete(Selection).where(Selection.compte_id == c.id))
+    bd.execute(delete(Favori).where(Favori.compte_id == c.id))
+    bd.execute(delete(Notification).where(Notification.compte_id == c.id))
     bd.execute(delete(SessionCompte).where(SessionCompte.compte_id == c.id))
     bd.commit()
 `;

@@ -4,9 +4,13 @@ import { ETAT_SESSION, ETAT_SESSION_ADMIN, ID_BOROMO } from "./aides";
 test.use({ storageState: ETAT_SESSION });
 
 test.describe("mobile 360 × 740", () => {
-  // Un contexte par page : session de l'analyste, ou de l'administrateur pour l'espace d'administration.
+  // Un contexte par page : session de l'analyste, de l'administrateur pour l'espace d'administration, ou aucune pour
+  // la page publique de désabonnement (ouverte depuis le courriel ; jeton factice, rien n'est envoyé sans clic).
+  const SANS_SESSION = { cookies: [], origins: [] };
   const PAGES = [
     { chemin: "/", etat: ETAT_SESSION },
+    { chemin: "/desabonnement?jeton=e2e-jeton-factice-jamais-envoye", etat: SANS_SESSION },
+    { chemin: "/compte", etat: ETAT_SESSION },
     { chemin: "/marches", etat: ETAT_SESSION },
     { chemin: `/marches/${ID_BOROMO}`, etat: ETAT_SESSION },
     { chemin: "/suivi", etat: ETAT_SESSION },
