@@ -4,6 +4,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from sahelapi import confiance
+from sahelapi.confiance import EtatConfiance
+from sahelapi.affichage import lire_calibration
+
 from sahelapi.modeles import Marche, Prevision, Prix, Publication
 from taches import publier
 
@@ -50,16 +54,14 @@ def test_fiche_boromo(client_connecte, base_archives, bd):
     assert set(f["qualite"]["mil"]) == {"figees_24m", "manquants_24m", "suspects_24m"}
 
 
-def test_dori_absent(client_connecte, base_archives):
-    for chemin in ("", "/series?cereale=mil", "/previsions-passees?cereale=mil"):
-        r = client_connecte.get(f"/api/v1/marches/999999{chemin}")
-        assert r.status_code == 404 and r.json()["detail"] == MESSAGE_404
-
-
-def test_dori_hors_table(client_connecte, base_archives, bd):
-    assert bd.query(Marche).filter_by(nom="Dori").count() == 0
-    # Un identifiant absent de la table des marchés (Dori, Kongoussi, Tougan) donne 404.
-    assert client_connecte.get("/api/v1/marches/0").status_code == 404
+@pytest.mark.parametrize("market_id", [133, 999999])  # 133 : identifiant réel de Dori (WFP)
+def test_dori_absent(client_connecte, base_archives, bd, market_id):
+    assert bd.get(Marche, market_id) is None
+    for chemin in (f"/marches/{market_id}", f"/marches/{market_id}?mois_reunion=2026-12",
+                   f"/marches/{market_id}/series?cereale=mil",
+                   f"/marches/{market_id}/previsions-passees?cereale=mil"):
+        r = client_connecte.get(f"/api/v1{chemin}")
+        assert r.status_code == 404 and r.json()["detail"] == MESSAGE_404, chemin
 
 
 def test_serie_complete(client_connecte, base_archives, bd):
@@ -71,7 +73,10 @@ def test_serie_complete(client_connecte, base_archives, bd):
     assert len(s) == (a1 - 2015) * 12 + m1
     assert [x["mois"] for x in s] == sorted({x["mois"] for x in s})
     assert set(s[0]) == {"mois", "prix", "fige", "suspect"}
-    assert any(x["prix"] is None for x in s) or all(x["prix"] is not None for x in s)
+    en_base = {p.mois: p.prix for p in bd.query(Prix).filter_by(market_id=m.market_id, cereale="mil")}
+    assert all(isinstance(x["fige"], bool) and isinstance(x["suspect"], bool) for x in s)
+    assert all(x["prix"] == en_base.get(x["mois"]) for x in s)
+    assert all((x["prix"] is None) == (en_base.get(x["mois"]) is None) for x in s)
 
 
 def test_serie_mois_manquant_est_nul(client_connecte, base_archives, bd):
@@ -147,3 +152,32 @@ def test_authentification_requise(client, base_archives, bd):
     for chemin in ("/marches", f"/marches/{m.market_id}", f"/marches/{m.market_id}/series?cereale=mil",
                    f"/marches/{m.market_id}/previsions-passees?cereale=mil"):
         assert client.get(f"/api/v1{chemin}").status_code == 401
+
+
+def test_apercu_en_mode_reference(client_connecte, bd, monkeypatch):
+    from taches import charger_donnees
+
+    charger_donnees.charger(bd)
+    publier.publier(bd, "2026-10")
+    vu = []
+
+    def etat_reference(_bd, h):
+        vu.append(h)
+        return EtatConfiance(etat="reference", grandeur="reference", message="test", sous_surveillance=True,
+                             erreur_modele_3m=None, erreur_reference_3m=None, mois_de_suivi=0)
+
+    monkeypatch.setattr(confiance, "etat_reunion", etat_reference)
+    m = _marche(bd, "Boromo")
+    f = client_connecte.get(f"/api/v1/marches/{m.market_id}?mois_reunion=2026-12").json()
+    assert 4 in vu and f["apercu_mois_suivant"]
+    calib = lire_calibration()["h4"]
+    for l in f["apercu_mois_suivant"]:
+        p = bd.query(Prevision).join(Publication).filter(
+            Publication.mois_origine == "2026-10", Prevision.market_id == m.market_id,
+            Prevision.cereale == l["cereale"], Prevision.horizon == 4).one()
+        q10, q90 = calib["quantiles"][l["cereale"]]
+        assert l["prevision"] == pytest.approx(p.naive_corrigee, abs=0.05)
+        assert l["reference"] == pytest.approx(p.prevision, abs=0.05)
+        assert l["borne_basse"] == pytest.approx(p.naive_corrigee * math.exp(q10), abs=0.05)
+        assert l["borne_haute"] == pytest.approx(p.naive_corrigee * math.exp(q90), abs=0.05)
+        assert l["alerte"] == ((p.naive_corrigee / p.dernier_prix - 1) > calib["seuil"])
