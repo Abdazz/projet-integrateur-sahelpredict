@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgeVariation } from "@/components/reunion/BadgeVariation";
 import { DetailPrevision, EtiquetteReference } from "@/components/reunion/DetailPrevision";
 import { formatNombre } from "@/lib/format";
-import { aPrevision, capitaliser, type EntiteCarte } from "@/lib/carte";
+import { aPrevision, type EntiteCarte } from "@/lib/carte";
 
 /**
  * Contenu de l'info-bulle d'un marché : marché, céréale, dernier prix, prévision, variation.
@@ -30,7 +30,7 @@ export function InfoBulleMarche({
           {etat === "reference" && aPrevision(entite) ? <EtiquetteReference className="ml-2" /> : null}
         </p>
         <p className="text-sm text-texte-doux">
-          {marche.region_libelle} · {capitaliser(libelleCereale)}
+          {marche.region_libelle} · {libelleCereale}
         </p>
       </div>
       {ligne && aPrevision(entite) ? (

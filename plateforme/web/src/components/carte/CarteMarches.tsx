@@ -6,10 +6,14 @@ import { Minus, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  actionClic,
   EMPRISE_BURKINA,
+  GEOMETRIE,
   hrefMarche,
   ICONE_AUCUNE,
   lirePalette,
+  pointsGlyphe,
+  RAYON_DISQUE_GLYPHE,
   resumeCarte,
   versGeoJSON,
   type EntiteCarte,
@@ -28,22 +32,14 @@ type Info = { id: number; x: number; y: number; largeur: number; hauteur: number
 
 /** Triangle (▲ ▼) ou disque (●) dessiné sur un canevas : l'icône de direction posée sur chaque marqueur. */
 function dessinerIcone(forme: "haut" | "bas" | "stable", couleur: string): ImageData {
-  const t = 48;
+  const t = GEOMETRIE.icone;
   const c = document.createElement("canvas");
   c.width = c.height = t;
   const g = c.getContext("2d")!;
   g.fillStyle = couleur;
   g.beginPath();
-  if (forme === "stable") g.arc(t / 2, t / 2, 8, 0, Math.PI * 2);
-  else if (forme === "haut") {
-    g.moveTo(t / 2, 11);
-    g.lineTo(t / 2 + 12, t - 13);
-    g.lineTo(t / 2 - 12, t - 13);
-  } else {
-    g.moveTo(t / 2, t - 11);
-    g.lineTo(t / 2 + 12, 13);
-    g.lineTo(t / 2 - 12, 13);
-  }
+  if (forme === "stable") g.arc(t / 2, t / 2, RAYON_DISQUE_GLYPHE, 0, Math.PI * 2);
+  else pointsGlyphe(forme).forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
   g.closePath();
   g.fill();
   return g.getImageData(0, 0, t, t);
@@ -78,18 +74,6 @@ function construireStyle(p: Palette, points: object, rayon: number, compacte: bo
         paint: { "line-color": c.contour, "line-width": compacte ? 1.5 : 2 },
       },
       {
-        id: "marches-anneau",
-        type: "circle",
-        source: "marches",
-        filter: ["==", ["get", "alerte"], true],
-        paint: {
-          "circle-radius": rayon + 5,
-          "circle-opacity": 0,
-          "circle-stroke-color": p.alerte,
-          "circle-stroke-width": compacte ? 2 : 3,
-        },
-      },
-      {
         id: "marches-vides",
         type: "circle",
         source: "marches",
@@ -98,7 +82,7 @@ function construireStyle(p: Palette, points: object, rayon: number, compacte: bo
           "circle-radius": rayon - 1,
           "circle-color": p.fond,
           "circle-stroke-color": p.bordureForte,
-          "circle-stroke-width": 2,
+          "circle-stroke-width": GEOMETRIE.traitVide,
         },
       },
       {
@@ -109,8 +93,22 @@ function construireStyle(p: Palette, points: object, rayon: number, compacte: bo
         paint: {
           "circle-radius": rayon,
           "circle-color": c.classe as never,
-          "circle-stroke-color": p.fond,
-          "circle-stroke-width": 1.5,
+          // Contour foncé sur tous les cercles : le gris clair du « stable » ne se perd pas sur le fond clair.
+          "circle-stroke-color": p.bordureForte,
+          "circle-stroke-width": GEOMETRIE.trait,
+        },
+      },
+      {
+        // L'anneau d'alerte est dessiné par-dessus le cercle et son contour.
+        id: "marches-anneau",
+        type: "circle",
+        source: "marches",
+        filter: ["==", ["get", "alerte"], true],
+        paint: {
+          "circle-radius": rayon + GEOMETRIE.anneauEcart,
+          "circle-opacity": 0,
+          "circle-stroke-color": p.alerte,
+          "circle-stroke-width": compacte ? GEOMETRIE.anneauTraitCompact : GEOMETRIE.anneauTrait,
         },
       },
       {
@@ -121,7 +119,7 @@ function construireStyle(p: Palette, points: object, rayon: number, compacte: bo
         filter: ["!=", ["get", "icone"], ICONE_AUCUNE],
         layout: {
           "icon-image": ["get", "icone"],
-          "icon-size": compacte ? 0.6 : 0.95,
+          "icon-size": compacte ? GEOMETRIE.echelleIconeCompacte : GEOMETRIE.echelleIcone,
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
         },
@@ -151,8 +149,15 @@ function appliquerCouleurs(carte: MapLibre, p: Palette) {
   carte.setPaintProperty("marches-vides", "circle-color", p.fond);
   carte.setPaintProperty("marches-vides", "circle-stroke-color", p.bordureForte);
   carte.setPaintProperty("marches", "circle-color", c.classe as never);
-  carte.setPaintProperty("marches", "circle-stroke-color", p.fond);
+  carte.setPaintProperty("marches", "circle-stroke-color", p.bordureForte);
   carte.setPaintProperty("marches-choix", "circle-stroke-color", p.texte);
+}
+
+type SourceDonnees = { setData: (donnees: unknown) => void };
+
+function remplirDonnees(carte: MapLibre, entites: EntiteCarte[], p: Palette) {
+  const source = carte.getSource("marches") as unknown as SourceDonnees | undefined;
+  source?.setData(versGeoJSON(entites, p));
 }
 
 /**
@@ -174,18 +179,30 @@ export default function CarteMarches({
   reunion: string | null;
   etat: string;
   compacte?: boolean;
-  /** Appelé si WebGL est absent : la page ouvre alors la liste. */
+  /** Appelé si la carte ne peut pas s'afficher (WebGL, style, worker) : la page ouvre alors la liste. */
   onIndisponible?: () => void;
 }) {
   const routeur = useRouter();
+  const cadre = useRef<HTMLDivElement>(null);
   const conteneur = useRef<HTMLDivElement>(null);
   const carteRef = useRef<MapLibre | null>(null);
   const pret = useRef(false);
-  const entitesRef = useRef(entites);
+  const infoRef = useRef<Info | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [indisponible, setIndisponible] = useState(false);
-  const infoRef = useRef<Info | null>(null);
-  const rayon = compacte ? 6 : 11;
+  const rayon = compacte ? GEOMETRIE.rayonCompact : GEOMETRIE.rayon;
+
+  // Valeurs les plus récentes, lues par les gestionnaires de la carte : la carte (donc le contexte WebGL)
+  // n'est jamais reconstruite quand la réunion, le routeur ou le rappel changent.
+  const entitesRef = useRef(entites);
+  const reunionRef = useRef(reunion);
+  const routeurRef = useRef(routeur);
+  const rappelRef = useRef(onIndisponible);
+  useEffect(() => {
+    reunionRef.current = reunion;
+    routeurRef.current = routeur;
+    rappelRef.current = onIndisponible;
+  });
 
   const afficher = useCallback((suivante: Info | null) => {
     infoRef.current = suivante;
@@ -196,22 +213,54 @@ export default function CarteMarches({
     }
   }, []);
 
-  // Données : relues à chaque changement de céréale ou de lignes.
+  // Données : relues à chaque changement de céréale ou de lignes (avant le chargement, `load` s'en charge).
   useEffect(() => {
     entitesRef.current = entites;
     const carte = carteRef.current;
-    if (!carte || !pret.current) return;
-    const source = carte.getSource("marches");
-    if (source && "setData" in source) {
-      (source as { setData: (d: unknown) => void }).setData(versGeoJSON(entites, lirePalette(document.documentElement)));
-    }
-    afficher(null);
+    if (carte && pret.current) remplirDonnees(carte, entites, lirePalette(document.documentElement));
+    // L'info-bulle d'une autre céréale n'a plus de sens : fermée après l'effet.
+    queueMicrotask(() => afficher(null));
   }, [entites, afficher]);
+
+  // Info-bulle épinglée (toucher) : Échap ou un appui hors de la carte la ferme.
+  const epinglee = info?.epinglee ?? false;
+  useEffect(() => {
+    if (!epinglee) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") afficher(null);
+    };
+    const dehors = (e: PointerEvent) => {
+      if (!cadre.current?.contains(e.target as Node)) afficher(null);
+    };
+    document.addEventListener("keydown", touche);
+    document.addEventListener("pointerdown", dehors);
+    return () => {
+      document.removeEventListener("keydown", touche);
+      document.removeEventListener("pointerdown", dehors);
+    };
+  }, [epinglee, afficher]);
 
   useEffect(() => {
     const hote = conteneur.current;
     if (!hote) return;
-    let carte: MapLibre;
+    let carte: MapLibre | null = null;
+    let enEchec = false;
+
+    // Toute erreur de worker, de style ou de WebGL rend la carte indisponible : la liste prend le relais.
+    const echec = () => {
+      if (enEchec) return;
+      enEchec = true;
+      pret.current = false;
+      carteRef.current = null;
+      try {
+        carte?.remove();
+      } catch {
+        // la carte est déjà inutilisable
+      }
+      setIndisponible(true);
+      rappelRef.current?.();
+    };
+
     try {
       setWorkerUrl(URL_WORKER);
       const palette = lirePalette(document.documentElement);
@@ -231,21 +280,19 @@ export default function CarteMarches({
         cooperativeGestures: !compacte,
         locale: {
           "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + molette pour zoomer la carte",
-          "CooperativeGesturesHandler.MacHelpText": "⌘ + molette pour zoomer la carte",
+          "CooperativeGesturesHandler.MacHelpText": "\u2318 + molette pour zoomer la carte",
           "CooperativeGesturesHandler.MobileHelpText": "Deux doigts pour déplacer la carte",
         },
       });
     } catch {
-      // WebGL absent : on le signale après l'effet (pas de mise à jour d'état synchrone dans l'effet).
-      queueMicrotask(() => {
-        setIndisponible(true);
-        onIndisponible?.();
-      });
+      // Planifié après l'effet : pas de mise à jour d'état synchrone dans l'effet.
+      queueMicrotask(echec);
       return;
     }
-    carteRef.current = carte;
+    const cetteCarte = carte;
+    carteRef.current = cetteCarte;
     // Le canevas est décoratif pour les technologies d'assistance : la liste prend le relais.
-    const canevas = carte.getCanvas();
+    const canevas = cetteCarte.getCanvas();
     canevas.setAttribute("tabindex", "-1");
     canevas.setAttribute("aria-hidden", "true");
     canevas.removeAttribute("role");
@@ -253,30 +300,32 @@ export default function CarteMarches({
 
     const peindre = () => {
       const p = lirePalette(document.documentElement);
-      appliquerCouleurs(carte, p);
-      const source = carte.getSource("marches");
-      if (source && "setData" in source) {
-        (source as { setData: (d: unknown) => void }).setData(versGeoJSON(entitesRef.current, p));
-      }
+      appliquerCouleurs(cetteCarte, p);
+      remplirDonnees(cetteCarte, entitesRef.current, p);
     };
 
     // Les icônes de direction sont créées à la demande (avant le premier dessin des marqueurs).
-    carte.setMissingStyleImageResolver((id) => {
-      if (/^sens-(haut|bas|stable)-(claire|sombre)$/.test(id) && !carte.hasImage(id)) {
+    cetteCarte.setMissingStyleImageResolver((id) => {
+      if (/^sens-(haut|bas|stable)-(claire|sombre)$/.test(id) && !cetteCarte.hasImage(id)) {
         const [, forme, suffixe] = id.split("-");
-        carte.addImage(id, dessinerIcone(forme as "haut" | "bas" | "stable", suffixe === "claire" ? TEXTE_CLAIR : TEXTE_SOMBRE), {
-          pixelRatio: 2,
-        });
+        cetteCarte.addImage(
+          id,
+          dessinerIcone(forme as "haut" | "bas" | "stable", suffixe === "claire" ? TEXTE_CLAIR : TEXTE_SOMBRE),
+          { pixelRatio: 2 },
+        );
       }
     });
-    carte.on("load", () => {
+    cetteCarte.on("load", () => {
       pret.current = true;
-      const minimum = carte.getZoom() - 0.4;
-      carte.setMinZoom(minimum);
-      carte.setMaxZoom(9);
+      cetteCarte.setMinZoom(cetteCarte.getZoom() - 0.4);
+      cetteCarte.setMaxZoom(9);
+      // Couleurs et données du moment : les changements survenus avant le chargement ne sont pas perdus.
+      peindre();
     });
-    carte.on("error", () => {
-      // Contour absent ou réseau coupé : les marchés restent dessinés ; rien à signaler à l'utilisateur.
+    cetteCarte.on("error", (e) => {
+      // Seul un contour absent est toléré (les marchés restent dessinés) ; le reste rend la carte indisponible.
+      if ((e as { sourceId?: string }).sourceId === "pays") return;
+      echec();
     });
 
     // Changement de thème : la classe `dark` de <html> change, les variables CSS avec elle.
@@ -284,7 +333,6 @@ export default function CarteMarches({
     observateur.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     if (!compacte) {
-      const puce = window.matchMedia("(hover: hover) and (pointer: fine)");
       const position = (x: number, y: number) => ({
         x,
         y,
@@ -292,24 +340,25 @@ export default function CarteMarches({
         hauteur: hote.clientHeight,
       });
       const trouver = (x: number, y: number) =>
-        carte.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: COUCHES })[0];
+        cetteCarte.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: COUCHES })[0];
+      const survolable = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-      carte.on("mousemove", (e) => {
-        if (!puce.matches || infoRef.current?.epinglee) return;
+      cetteCarte.on("mousemove", (e) => {
+        if (!survolable() || infoRef.current?.epinglee) return;
         const f = trouver(e.point.x, e.point.y);
-        carte.getCanvas().style.cursor = f ? "pointer" : "";
+        cetteCarte.getCanvas().style.cursor = f ? "pointer" : "";
         if (f) afficher({ id: Number(f.properties.id), ...position(e.point.x, e.point.y), epinglee: false });
         else if (infoRef.current) afficher(null);
       });
-      carte.on("mouseout", () => {
+      cetteCarte.on("mouseout", () => {
         if (!infoRef.current?.epinglee) afficher(null);
       });
-      carte.on("click", (e) => {
+      cetteCarte.on("click", (e) => {
         const f = trouver(e.point.x, e.point.y);
-        if (!f) return afficher(null);
-        const id = Number(f.properties.id);
-        if (puce.matches) routeur.push(hrefMarche(id, reunion));
-        else afficher({ id, ...position(e.point.x, e.point.y), epinglee: true });
+        const action = actionClic(f ? Number(f.properties.id) : null, survolable(), reunionRef.current);
+        if (action.type === "naviguer") routeurRef.current.push(action.href);
+        else if (action.type === "epingler") afficher({ id: action.id, ...position(e.point.x, e.point.y), epinglee: true });
+        else afficher(null);
       });
     }
 
@@ -317,15 +366,12 @@ export default function CarteMarches({
       observateur.disconnect();
       pret.current = false;
       carteRef.current = null;
-      carte.remove();
+      if (!enEchec) cetteCarte.remove();
     };
-    // La carte est créée une fois ; données et thème sont relus par les effets et l'observateur.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compacte, rayon]);
+  }, [compacte, rayon, afficher]);
 
   const zoom = (delta: number) => carteRef.current?.easeTo({ zoom: carteRef.current.getZoom() + delta, duration: 250 });
-  const recentrer = () =>
-    carteRef.current?.fitBounds(EMPRISE_BURKINA, { padding: 24, duration: 250 });
+  const recentrer = () => carteRef.current?.fitBounds(EMPRISE_BURKINA, { padding: 24, duration: 250 });
 
   const choisie = info ? entites.find((e) => e.marche.market_id === info.id) : undefined;
   const gauche = info ? Math.max(8, Math.min(info.x - 144, Math.max(8, info.largeur - 296))) : 0;
@@ -334,17 +380,19 @@ export default function CarteMarches({
   if (indisponible) {
     return (
       <p role="status" className="rounded-lg border border-bordure bg-surface p-4 text-base">
-        La carte ne peut pas s&apos;afficher sur cet appareil (WebGL indisponible). Utilisez la liste des marchés.
+        {compacte
+          ? "L'aperçu de la carte ne peut pas s'afficher sur cet appareil."
+          : "La carte ne peut pas s'afficher sur cet appareil\u00a0; la liste des marchés est affichée."}
       </p>
     );
   }
 
   return (
-    <div className="relative size-full min-h-[inherit] overflow-hidden rounded-lg border border-bordure">
+    <div ref={cadre} className="relative size-full min-h-[inherit] overflow-hidden rounded-lg border border-bordure">
       <div
         ref={conteneur}
         role="img"
-        aria-label={resumeCarte(entites, libelleCereale)}
+        aria-label={resumeCarte(entites, libelleCereale, compacte)}
         // En ligne : la feuille de style de MapLibre impose `position: relative` à ce conteneur.
         style={{ position: "absolute", inset: 0 }}
       />

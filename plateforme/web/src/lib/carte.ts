@@ -15,11 +15,6 @@ export type EntiteCarte = {
   alerte: boolean;
 };
 
-/** « mil » devient « Mil » (les libellés de l'API sont en minuscules). */
-export function capitaliser(texte: string): string {
-  return texte.charAt(0).toLocaleUpperCase("fr") + texte.slice(1);
-}
-
 /** Ordre d'affichage des céréales ; « mil » est le choix par défaut. */
 const ORDRE = ["mil", "sorgho", "mais"];
 
@@ -70,17 +65,63 @@ export function nombreRisques(entites: readonly EntiteCarte[]): number {
   return entites.filter((e) => e.alerte).length;
 }
 
-/** Texte alternatif de la carte (canevas `role="img"`). */
-export function resumeCarte(entites: readonly EntiteCarte[], libelleCereale: string): string {
+/** Texte alternatif de la carte (canevas `role="img"`) ; l'aperçu compact n'a pas de liste sous lui. */
+export function resumeCarte(
+  entites: readonly EntiteCarte[],
+  libelleCereale: string,
+  compacte = false,
+): string {
   const n = entites.length;
   const r = nombreRisques(entites);
   const risques = r === 0 ? "aucun risque de hausse" : r === 1 ? "1 risque de hausse" : `${r} risques de hausse`;
   const sans = entites.filter((e) => !aPrevision(e)).length;
   const absents = sans > 0 ? `, ${sans} sans prévision` : "";
-  return `Carte de ${n} marchés du Burkina Faso, ${libelleCereale.toLowerCase()} : ${risques}${absents}. La liste des marchés est disponible sous la carte.`.replace(
-    " :",
-    " :",
-  );
+  const corps = `${n} marché${n > 1 ? "s" : ""} du Burkina Faso, ${libelleCereale}\u00a0: ${risques}${absents}`;
+  return compacte
+    ? `Aperçu de la carte\u00a0: ${corps}\u00a0; ouvrir la carte complète`
+    : `Carte de ${corps}. La liste des marchés est disponible sous la carte.`;
+}
+
+/**
+ * Géométrie des marqueurs, partagée par la carte et la légende : un marqueur de légende est
+ * exactement un marqueur de carte (rayon, contour, anneau, glyphe).
+ */
+export const GEOMETRIE = {
+  rayon: 11,
+  rayonCompact: 6,
+  /** Contour foncé de chaque cercle (`--bordure-forte`), pour qu'aucun marqueur ne se perde sur le fond. */
+  trait: 1.5,
+  traitVide: 2,
+  anneauEcart: 5,
+  anneauTrait: 3,
+  anneauTraitCompact: 2,
+  /** Les icônes sont dessinées sur 48 px (pixelRatio 2) puis réduites par `icone`. */
+  icone: 48,
+  echelleIcone: 0.95,
+  echelleIconeCompacte: 0.6,
+} as const;
+
+/** Sommets (grille de 48 px) du triangle ▲ ou ▼ ; le disque ● est un cercle de rayon 8 au centre. */
+export function pointsGlyphe(forme: "haut" | "bas"): [number, number][] {
+  return forme === "haut"
+    ? [[24, 11], [36, 35], [12, 35]]
+    : [[24, 37], [36, 13], [12, 13]];
+}
+export const RAYON_DISQUE_GLYPHE = 8;
+
+/** Que faire d'un clic sur la carte (pur : testé sans MapLibre). */
+export type ActionClic =
+  | { type: "naviguer"; href: string }
+  | { type: "epingler"; id: number }
+  | { type: "fermer" };
+
+export function actionClic(
+  id: number | null,
+  survolable: boolean,
+  reunion: string | null | undefined,
+): ActionClic {
+  if (id === null) return { type: "fermer" };
+  return survolable ? { type: "naviguer", href: hrefMarche(id, reunion) } : { type: "epingler", id };
 }
 
 /** Adresse de la fiche d'un marché, avec le mois de réunion s'il est valide. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/lib/api/types";
 import {
-  capitaliser,
+  actionClic,
   cerealesDisponibles,
   entitesMarches,
   glypheClair,
@@ -12,6 +12,7 @@ import {
   versGeoJSON,
   type Palette,
 } from "./carte";
+import { GLYPHE_CLAIR } from "@/components/carte/MarqueurLegende";
 
 type Ligne = components["schemas"]["LignePrevision"];
 type Marche = components["schemas"]["MarcheSortie"];
@@ -93,7 +94,7 @@ describe("entitesMarches", () => {
     expect(m[1].classe).toBe("aucune");
   });
   it("résume la carte pour les lecteurs d'écran", () => {
-    expect(resumeCarte(e, "Mil")).toBe(
+    expect(resumeCarte(e, "mil")).toBe(
       "Carte de 4 marchés du Burkina Faso, mil : 1 risque de hausse, 2 sans prévision. La liste des marchés est disponible sous la carte.",
     );
   });
@@ -120,10 +121,20 @@ describe("outils", () => {
     expect(glypheClair("#e0745a")).toBe(false);
     expect(glypheClair("#8a949b")).toBe(false);
   });
-  it("met une majuscule aux libellés", () => {
-    expect(capitaliser("mil")).toBe("Mil");
-    expect(capitaliser("maïs blanc")).toBe("Maïs blanc");
-    expect(capitaliser("")).toBe("");
+  it("décide du clic : naviguer à la souris, épingler au toucher, fermer dans le vide", () => {
+    expect(actionClic(7, true, "2026-11")).toEqual({ type: "naviguer", href: "/marches/7?reunion=2026-11" });
+    expect(actionClic(7, false, "2026-11")).toEqual({ type: "epingler", id: 7 });
+    expect(actionClic(null, true, "2026-11")).toEqual({ type: "fermer" });
+  });
+  it("résume l'aperçu compact sans renvoyer à une liste", () => {
+    const e = entitesMarches([marche(1, "A")], [ligne(1, "mil", 12, true)], "mil");
+    const texte = resumeCarte(e, "mil", true);
+    expect(texte).toBe("Aperçu de la carte\u00a0: 1 marché du Burkina Faso, mil\u00a0: 1 risque de hausse\u00a0; ouvrir la carte complète");
+    expect(texte).not.toMatch(/liste/);
+  });
+  it("garde le libellé de l'API tel quel dans le résumé", () => {
+    const e = entitesMarches([marche(1, "A")], [ligne(1, "mais", 1)], "mais");
+    expect(resumeCarte(e, "maïs blanc")).toContain("maïs blanc\u00a0: aucun risque de hausse");
   });
   it("nomme les icônes", () => {
     expect(nomIcone("▼", false)).toBe("sens-bas-sombre");
@@ -133,5 +144,16 @@ describe("outils", () => {
     expect(hrefMarche(7, "2026-11")).toBe("/marches/7?reunion=2026-11");
     expect(hrefMarche(7, "abc")).toBe("/marches/7");
     expect(hrefMarche(7, null)).toBe("/marches/7");
+  });
+});
+
+describe("légende et carte partagent le même dessin", () => {
+  const claires = { alerte: "#a63a1e", hausse: "#ebcb8b", baisse: "#8a949b", stable: "#c9ced2" } as const;
+  const sombres = { alerte: "#e0745a", hausse: "#c9a766", baisse: "#8a949b", stable: "#4a5160" } as const;
+  it("le glyphe de la légende a la teinte que la carte choisit, dans les deux thèmes", () => {
+    for (const k of Object.keys(claires) as (keyof typeof claires)[]) {
+      expect(GLYPHE_CLAIR[k].clair, `${k} clair`).toBe(glypheClair(claires[k]));
+      expect(GLYPHE_CLAIR[k].sombre, `${k} sombre`).toBe(glypheClair(sombres[k]));
+    }
   });
 });

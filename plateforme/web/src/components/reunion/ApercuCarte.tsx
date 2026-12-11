@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CarteMarchesChargee } from "@/components/carte/CarteMarchesChargee";
-import { capitaliser, cerealesDisponibles, entitesMarches, type Ligne, type Marche } from "@/lib/carte";
+import { cerealesDisponibles, entitesMarches, type Ligne, type Marche } from "@/lib/carte";
 
 /**
  * Aperçu compact de la carte (accueil) : mil, sans interaction ; toute la carte mène à la carte complète.
@@ -39,8 +39,8 @@ export function ApercuCarte({
       </div>
       {cereale && entites.length > 0 ? (
         <>
-          <p className="px-5 pt-1 text-sm text-texte-doux">
-            {capitaliser(cereale.libelle)}&nbsp;: {risques === 0 ? "aucun risque de hausse" : risques === 1 ? "1 risque de hausse" : `${risques} risques de hausse`}.
+          <p className="px-5 pt-1 text-sm text-texte-doux first-letter:uppercase">
+            {cereale.libelle}&nbsp;: {risques === 0 ? "aucun risque de hausse" : risques === 1 ? "1 risque de hausse" : `${risques} risques de hausse`}.
           </p>
           <div className="relative m-5 h-72 min-h-72">
             <CarteMarchesChargee

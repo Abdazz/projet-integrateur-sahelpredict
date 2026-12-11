@@ -18,6 +18,16 @@ par défaut `http://localhost:8000`), et les composants serveur appellent l'API 
 Variables : `SAHELPREDICT_API_INTERNE` (adresse de l'API), `SAHELPREDICT_ORIGINE_WEB` (en-tête `Origin` envoyé par les appels
 serveur qui modifient l'état, par défaut `http://localhost:3000`).
 
+## Carte des marchés : contour et worker copiés avant `dev` et `build`
+
+La carte (MapLibre) n'utilise aucune tuile externe. Le contour du Burkina a une source unique,
+`plateforme/donnees/burkina.geojson` (produit par `python -m taches.preparer_carte` depuis `plateforme/`, versionné, copié aussi
+dans l'image de l'API pour la note PDF). Les scripts npm `predev` et `prebuild` lancent `scripts/copier-contour.mjs`, qui copie
+ce contour et le worker de MapLibre dans `public/carte/` (copies réelles, pas de lien symbolique : exFAT). Ces copies sont
+ignorées par Git ; `npm run test` n'en dépend pas. Tout autre lancement du serveur (Playwright `webServer`, Docker) doit appeler
+`node scripts/copier-contour.mjs` avant `next dev`, `next build` ou `next start` : sans le worker, la carte est indisponible
+et la liste des marchés la remplace. Il n'existe pas encore de configuration Playwright : à brancher à la tâche 19.
+
 ## Installation sur un disque exFAT (liens symboliques interdits)
 
 Le dépôt se trouve sur un disque exFAT, qui refuse les liens symboliques ; l'installation par défaut de npm échoue

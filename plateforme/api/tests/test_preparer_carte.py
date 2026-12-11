@@ -48,7 +48,11 @@ def test_contour_versionne_est_valide():
     """Le fichier versionné (copié dans l'image Docker) existe et reste léger."""
     assert SORTIE.exists() and SORTIE.stat().st_size < 60_000
     geo = json.loads(SORTIE.read_text(encoding="utf-8"))
-    assert len(_points(geo)) > 100
+    points = _points(geo)
+    assert len(points) > 100
+    # emprise du pays (indépendante de data/raw) : longitudes -5,5 à 2,4, latitudes 9,4 à 15,1 (à 0,05 degré près)
+    assert abs(min(p[0] for p in points) + 5.52) <= 0.05 and abs(max(p[0] for p in points) - 2.41) <= 0.05
+    assert abs(min(p[1] for p in points) - 9.40) <= 0.05 and abs(max(p[1] for p in points) - 15.08) <= 0.05
 
 
 def test_la_note_utilise_le_contour_reel():

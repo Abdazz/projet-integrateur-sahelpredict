@@ -48,7 +48,7 @@ describe("InfoBulleMarche", () => {
   it("donne le marché, le dernier prix, la prévision, l'intervalle et l'autre méthode", () => {
     render(<InfoBulleMarche entite={entites[0]} libelleCereale="mil" etat="modele" />);
     expect(screen.getByText("Kaya")).toBeInTheDocument();
-    expect(screen.getByText(/Centre · Mil/)).toBeInTheDocument();
+    expect(screen.getByText(/Centre · mil/)).toBeInTheDocument();
     expect(screen.getByText(/Dernier prix\s*: 240 FCFA\/kg/)).toBeInTheDocument();
     expect(screen.getByText(/Prévu 260 FCFA\/kg \(intervalle à 80\s*%\s*: 200 à 330\), autre méthode \(naïve corrigée\)\s*: 250/)).toBeInTheDocument();
     expect(screen.getByText(/risque de hausse/)).toBeInTheDocument();
