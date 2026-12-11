@@ -24,6 +24,7 @@ def test_mesures_du_mois(client_connecte, bd):
     assert {c["cereale"]: c["cereale_libelle"] for c in s["par_cereale"]}["mais"] == "maïs"
     assert s["cumul"]["mae_modele"] == 15.0 and s["cumul"]["cas"] == 4
     assert s["message_vide"] is None and s["horizon"] == 3 and s["debut_suivi"] == "2026-11"
+    assert s["seuil_evenement_pct"] == 20  # seuil de l'événement « hausse réelle », fourni à la page
     assert s["message_lot_final"] == MESSAGE_LOT_FINAL and s["lien_lot_final"] == "/methode#lot-final"
 
 
@@ -31,7 +32,7 @@ def test_suivi_vide(client_connecte, base_archives):
     s = client_connecte.get("/api/v1/suivi").json()
     assert s["mois"] == [] and s["message_vide"] == MESSAGE_VIDE
     assert s["cumul"] is None and s["par_region"] == [] and s["par_cereale"] == []
-    assert s["horizon"] == 3
+    assert s["horizon"] == 3 and s["seuil_evenement_pct"] == 20
     assert f"suivi pour l'instant{confiance.NBSP}:" in MESSAGE_VIDE and f"suivi{confiance.NBSP}:" in MESSAGE_LOT_FINAL
 
 

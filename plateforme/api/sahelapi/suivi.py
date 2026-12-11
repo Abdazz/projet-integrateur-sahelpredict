@@ -76,6 +76,7 @@ class Suivi:
     message_vide: str | None
     message_lot_final: str = MESSAGE_LOT_FINAL
     lien_lot_final: str = LIEN_LOT_FINAL
+    seuil_evenement_pct: int = round(SEUIL_EVENEMENT * 100)  # seuil de l'événement affiché par la page
 
 
 def mesures(lignes: list[confiance.LigneSuivie]) -> Mesures:

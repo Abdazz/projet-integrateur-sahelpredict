@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { components } from "@/lib/api/types";
+import { ExplicationMois } from "./ExplicationMois";
 import { TableauSuivi } from "./TableauSuivi";
 import { Ventilation } from "./Ventilation";
 
@@ -88,5 +89,15 @@ describe("Ventilation", () => {
     expect(screen.getByRole("heading", { name: "Par céréale" })).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Nord/ }).textContent).toContain(`la référence fait mieux de 3,0${NBSP}FCFA/kg`);
     expect(screen.getByRole("row", { name: /Mil/ })).toBeInTheDocument();
+  });
+});
+
+describe("ExplicationMois", () => {
+  test("seuil de l'événement fourni par l'API, avec une espace insécable avant « % »", () => {
+    const { container } = render(<ExplicationMois seuilPct={25} />);
+    expect(container.textContent).toContain(`hausse réelle est un prix de plus de 25${NBSP}% au-dessus du dernier prix publié`);
+    expect(container.textContent).not.toContain("20");
+    expect(container.textContent).toContain(`sans signal${NBSP}; une fausse alerte`);
+    expect(container.textContent).toContain(`en FCFA par kilogramme${NBSP}: plus elles sont basses`);
   });
 });

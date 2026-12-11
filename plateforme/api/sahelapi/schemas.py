@@ -493,6 +493,7 @@ class SuiviSortie(BaseModel):
     message_vide: str | None
     message_lot_final: str
     lien_lot_final: str
+    seuil_evenement_pct: int  # hausse réelle « de plus de N % » par rapport au dernier prix de l'origine
 
 
 # --- Surveillance et vue d'ensemble de l'administration ---

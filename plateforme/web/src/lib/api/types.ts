@@ -1457,6 +1457,8 @@ export interface components {
             par_cereale: components["schemas"]["CerealeSuivie"][];
             /** Par Region */
             par_region: components["schemas"]["RegionSuivie"][];
+            /** Seuil Evenement Pct */
+            seuil_evenement_pct: number;
         };
         /** SurveillanceSortie */
         SurveillanceSortie: {

@@ -14,8 +14,10 @@ describe("typographie des textes visibles du lot 2", () => {
     expect(source("src/app/(app)/admin/comptes/page.tsx")).toContain(`n&apos;existe pas${NBSP}: il n&apos;y a que`);
   });
 
-  test("page de suivi : espace insécable avant « ; »", () => {
-    expect(source("src/app/(app)/suivi/page.tsx")).toContain(`la hausse a eu lieu sans signal${NBSP};`);
+  test("page de suivi : seuil de l'événement lu dans la réponse de l'API, jamais codé en dur", () => {
+    const page = source("src/app/(app)/suivi/page.tsx");
+    expect(page).toContain("<ExplicationMois seuilPct={s.seuil_evenement_pct} />");
+    expect(page).not.toMatch(/plus de 20/);
   });
 
   test("tableaux : « 80 % » avec une espace insécable", () => {
@@ -35,6 +37,7 @@ describe("typographie des textes visibles du lot 2", () => {
       "src/app/(app)/admin/comptes/page.tsx",
       "src/app/(app)/suivi/page.tsx",
       "src/components/suivi/TableMesures.tsx",
+      "src/components/suivi/ExplicationMois.tsx",
       "src/components/liste/TableauPrevisions.tsx",
       "src/components/admin/comptes/TableauComptes.tsx",
       "src/components/methode/ContenuMethode.tsx",

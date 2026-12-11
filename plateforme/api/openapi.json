@@ -2182,6 +2182,10 @@
             },
             "title": "Par Region",
             "type": "array"
+          },
+          "seuil_evenement_pct": {
+            "title": "Seuil Evenement Pct",
+            "type": "integer"
           }
         },
         "required": [
@@ -2193,7 +2197,8 @@
           "cumul",
           "message_vide",
           "message_lot_final",
-          "lien_lot_final"
+          "lien_lot_final",
+          "seuil_evenement_pct"
         ],
         "title": "SuiviSortie",
         "type": "object"
