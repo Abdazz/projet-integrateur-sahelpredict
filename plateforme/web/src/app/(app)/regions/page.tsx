@@ -1,4 +1,4 @@
-import { SyntheseRegions } from "@/components/regions/SyntheseRegions";
+import { marchesParRegion, SyntheseRegions } from "@/components/regions/SyntheseRegions";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { formatMois } from "@/lib/format";
@@ -57,7 +57,7 @@ export default async function PageRegions({ searchParams }: Parametres) {
               Les valeurs affichées sont celles de la règle de référence, pas celles du modèle.
             </p>
           ) : null}
-          <SyntheseRegions donnees={synthese} libelles={libelles} />
+          <SyntheseRegions donnees={synthese} libelles={libelles} suivis={marchesParRegion(data.lignes)} />
         </>
       )}
     </div>

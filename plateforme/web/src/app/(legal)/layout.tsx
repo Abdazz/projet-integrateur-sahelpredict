@@ -4,7 +4,7 @@ import { CoquilleApplication } from "@/components/coquille/CoquilleApplication";
 import { PiedDePage } from "@/components/coquille/PiedDePage";
 import { Logo } from "@/components/Logo";
 import { BoutonTheme } from "@/components/theme/BoutonTheme";
-import { apiServeur } from "@/lib/api/serveur";
+import { chargerMoi } from "@/lib/moi-serveur";
 
 /**
  * Pages légales : lisibles avec ou sans session (le formulaire de demande d'accès collecte des données
@@ -12,15 +12,19 @@ import { apiServeur } from "@/lib/api/serveur";
  * dans une coquille minimale (logo, thème, retour à la connexion).
  */
 export default async function MiseEnPageLegale({ children }: { children: ReactNode }) {
-  const api = await apiServeur({ redirigerSi401: false });
-  const moi = await api.GET("/api/v1/moi").catch(() => null);
-  if (moi?.response.ok) return <CoquilleApplication>{children}</CoquilleApplication>;
+  if (await chargerMoi()) return <CoquilleApplication>{children}</CoquilleApplication>;
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#contenu"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-marque focus:px-4 focus:py-2 focus:font-bold focus:text-primary-foreground"
+      >
+        Aller au contenu
+      </a>
       <header className="border-b border-bordure bg-fond">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/connexion" className="block rounded-md" aria-label="SahelPredict : page de connexion">
+          <Link href="/connexion" className="block rounded-md" aria-label={"SahelPredict\u00a0: page de connexion"}>
             <Logo hauteur={34} priorite={false} />
           </Link>
           <div className="flex items-center gap-4">

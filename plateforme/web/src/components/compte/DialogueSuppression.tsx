@@ -8,7 +8,7 @@ import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
 import { messageApi } from "@/lib/api/messages";
 
 /** Garde la tabulation à l'intérieur de la boîte : Tab après le dernier élément revient au premier, et inversement. */
-function piegerTabulation(e: KeyboardEvent<HTMLElement>) {
+export function piegerTabulation(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== "Tab") return;
   const focalisables = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex='-1'])")];
   if (focalisables.length === 0) return;

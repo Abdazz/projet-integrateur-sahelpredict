@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { EnTete } from "@/components/coquille/EnTete";
 import { PiedDePage } from "@/components/coquille/PiedDePage";
 import { apiServeur } from "@/lib/api/serveur";
+import { chargerMoi } from "@/lib/moi-serveur";
 import { moisParDefaut } from "@/lib/reunion";
 
 /**
@@ -11,14 +12,11 @@ import { moisParDefaut } from "@/lib/reunion";
 export async function CoquilleApplication({ children }: { children: ReactNode }) {
   const api = await apiServeur();
   // Une API injoignable ne doit pas faire tomber la coquille : le sélecteur est alors désactivé.
-  const [reunions, moi] = await Promise.all([
-    api.GET("/api/v1/reunions").catch(() => null),
-    api.GET("/api/v1/moi").catch(() => null),
-  ]);
+  const [reunions, moi] = await Promise.all([api.GET("/api/v1/reunions").catch(() => null), chargerMoi()]);
   const indisponible = !reunions?.data;
   const mois = (reunions?.data ?? []).map((r) => r.mois_reunion);
   const parDefaut = moisParDefaut(mois, new Date());
-  const nom = moi?.data?.nom ?? "Mon compte";
+  const nom = moi?.nom ?? "Mon compte";
 
   return (
     <div className="flex min-h-dvh flex-col">

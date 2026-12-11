@@ -2,6 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChampMotDePasse, ChampTexte } from "@/components/formulaires/ChampTexte";
@@ -37,6 +38,7 @@ const useMonte = () => useSyncExternalStore(sAbonner, () => true, () => false);
 
 /** Profil (nom, organisation, fonction : seuls champs modifiables de l'API). */
 function FormulaireProfil({ compte }: { compte: Compte }) {
+  const routeur = useRouter();
   const formulaire = useRef<HTMLFormElement>(null);
   const [erreurs, setErreurs] = useState<Record<string, string | undefined>>({});
   const [message, setMessage] = useState<string>();
@@ -68,8 +70,10 @@ function FormulaireProfil({ compte }: { compte: Compte }) {
     setEnCours(true);
     try {
       const { response, error } = await apiClient.PATCH("/api/v1/moi", { body: valeurs });
-      if (response.ok) setOk(true);
-      else setMessage(messageApi(error));
+      if (response.ok) {
+        setOk(true);
+        routeur.refresh(); // le nom affiché dans l'en-tête vient du serveur
+      } else setMessage(messageApi(error));
     } catch {
       setMessage(MESSAGE_RESEAU);
     }
@@ -304,8 +308,8 @@ function Suppression() {
           <p>Un administrateur supprimera votre compte. En attendant, vous pouvez continuer à utiliser SahelPredict.</p>
         </MessageConfirmation>
       ) : null}
-      <button type="button" onClick={() => setOuvert(true)} className={BOUTON_SECONDAIRE}>
-        Demander la suppression de mon compte
+      <button type="button" onClick={() => setOuvert(true)} disabled={demandee} className={BOUTON_SECONDAIRE}>
+        {demandee ? "Demande de suppression envoyée" : "Demander la suppression de mon compte"}
       </button>
       <DialogueSuppression open={ouvert} onOpenChange={setOuvert} onConfirmee={() => setDemandee(true)} />
     </Bloc>

@@ -12,7 +12,7 @@ export default function Confidentialite() {
 
       <SectionTexte titre="Responsable du traitement">
         <p>
-          L&apos;équipe SahelPredict, Université Aube Nouvelle (U-AUBEN), Ouagadougo, dans le cadre d&apos;un projet de
+          L&apos;équipe SahelPredict, Université Aube Nouvelle (U-AUBEN), Ouagadougou, dans le cadre d&apos;un projet de
           Master 1 Intelligence Artificielle (2025-2026). Contact : à préciser avant la mise en ligne.
         </p>
       </SectionTexte>
@@ -42,6 +42,7 @@ export default function Confidentialite() {
             Données du compte : conservées tant que le compte est actif, puis supprimées dans les 30 jours suivant une
             demande de suppression.
           </li>
+          <li>Demande d&apos;accès refusée : données supprimées dans les 30 jours suivant le refus.</li>
           <li>Journal des connexions : conservé 12 mois.</li>
         </ul>
         <p className="font-bold">Ces durées sont une proposition de l&apos;équipe, à valider.</p>

@@ -19,20 +19,23 @@ export function grouperParRegion(donnees: readonly Synthese[]): Groupe[] {
   return [...groupes.values()].map((g) => ({ ...g, lignes: [...g.lignes].sort((a, b) => rang(a.cereale) - rang(b.cereale)) }));
 }
 
-function Alertes({ ligne }: { ligne: Synthese }) {
-  if (ligne.alertes === 0) return <span className="text-texte-doux">Aucun risque de hausse</span>;
-  return (
-    <span className="font-bold">
-      {ligne.alertes} {ligne.alertes > 1 ? "risques de hausse" : "risque de hausse"}
-    </span>
-  );
+/** Nombre de marchés distincts par région, d'après les lignes de prévision de la réunion. */
+export function marchesParRegion(lignes: readonly { region: string; market_id: number }[]): Map<string, number> {
+  const vus = new Map<string, Set<number>>();
+  for (const l of lignes) vus.set(l.region, (vus.get(l.region) ?? new Set()).add(l.market_id));
+  return new Map([...vus].map(([r, ids]) => [r, ids.size]));
 }
 
-function Marches({ ligne }: { ligne: Synthese }) {
-  return ligne.marches_en_alerte.length > 0 ? (
-    <span>{ligne.marches_en_alerte.join(", ")}</span>
-  ) : (
-    <span className="text-texte-doux">Aucun</span>
+const libelleSuivis = (n: number) => `${n} ${n > 1 ? "marchés suivis" : "marché suivi"}`;
+
+/** « Aucun » ou « n : noms » (le nombre de risques de hausse, puis les marchés concernés). */
+function Risques({ ligne }: { ligne: Synthese }) {
+  if (ligne.alertes === 0) return <span className="text-texte-doux">Aucun</span>;
+  return (
+    <span>
+      <span className="font-bold">{ligne.alertes}</span>
+      {"\u00a0"}: {ligne.marches_en_alerte.join(", ")}
+    </span>
   );
 }
 
@@ -51,9 +54,12 @@ function Variation({ ligne }: { ligne: Synthese }) {
 export function SyntheseRegions({
   donnees,
   libelles,
+  suivis,
 }: {
   donnees: readonly Synthese[];
   libelles: ReadonlyMap<string, string>;
+  /** Nombre de marchés suivis par région (clé : région de l'API). */
+  suivis?: ReadonlyMap<string, number>;
 }) {
   const groupes = grouperParRegion(donnees);
   const nom = (c: string) => libelles.get(c) ?? c;
@@ -63,7 +69,7 @@ export function SyntheseRegions({
       <div className="hidden overflow-x-auto rounded-lg border border-bordure md:block">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
-            Risques de hausse, variation moyenne prévue et marchés concernés, par région et par céréale
+            Risques de hausse (nombre et marchés concernés) et variation moyenne prévue, par région et par céréale
           </caption>
           <thead className="bg-surface">
             <tr>
@@ -71,7 +77,6 @@ export function SyntheseRegions({
               <th scope="col" className="px-4 py-3 font-bold">Céréale</th>
               <th scope="col" className="px-4 py-3 font-bold">Risques de hausse</th>
               <th scope="col" className="px-4 py-3 font-bold">Variation moyenne prévue</th>
-              <th scope="col" className="px-4 py-3 font-bold">Marchés concernés</th>
             </tr>
           </thead>
           {groupes.map((g) => (
@@ -81,12 +86,14 @@ export function SyntheseRegions({
                   {i === 0 ? (
                     <th scope="rowgroup" rowSpan={g.lignes.length} className="border-r border-bordure bg-surface px-4 py-3 align-top text-base font-bold">
                       {g.libelle}
+                      {suivis?.has(g.region) ? (
+                        <span className="mt-1 block text-sm font-normal text-texte-doux">{libelleSuivis(suivis.get(g.region)!)}</span>
+                      ) : null}
                     </th>
                   ) : null}
                   <th scope="row" className="px-4 py-3 font-normal">{nom(l.cereale)}</th>
-                  <td className="px-4 py-3"><Alertes ligne={l} /></td>
+                  <td className="px-4 py-3"><Risques ligne={l} /></td>
                   <td className="px-4 py-3"><Variation ligne={l} /></td>
-                  <td className="px-4 py-3"><Marches ligne={l} /></td>
                 </tr>
               ))}
             </tbody>
@@ -97,7 +104,10 @@ export function SyntheseRegions({
       <ul className="space-y-4 md:hidden">
         {groupes.map((g) => (
           <li key={g.region} className="space-y-3 rounded-lg border border-bordure bg-surface p-4">
-            <h3 className="text-lg font-bold">{g.libelle}</h3>
+            <div>
+              <h3 className="text-lg font-bold">{g.libelle}</h3>
+              {suivis?.has(g.region) ? <p className="text-sm text-texte-doux">{libelleSuivis(suivis.get(g.region)!)}</p> : null}
+            </div>
             <ul className="divide-y divide-bordure">
               {g.lignes.map((l) => (
                 <li key={l.cereale} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
@@ -105,13 +115,10 @@ export function SyntheseRegions({
                     <p className="font-bold">{nom(l.cereale)}</p>
                     <Variation ligne={l} />
                   </div>
-                  <p className="text-sm"><Alertes ligne={l} /></p>
-                  {l.marches_en_alerte.length > 0 ? (
-                    <p className="text-sm">
-                      <span className="text-texte-doux">Marchés concernés : </span>
-                      <Marches ligne={l} />
-                    </p>
-                  ) : null}
+                  <p className="text-sm">
+                    <span className="text-texte-doux">Risques de hausse{"\u00a0"}: </span>
+                    <Risques ligne={l} />
+                  </p>
                 </li>
               ))}
             </ul>

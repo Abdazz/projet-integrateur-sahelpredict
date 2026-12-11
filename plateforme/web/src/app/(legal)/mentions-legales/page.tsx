@@ -13,7 +13,7 @@ export default function MentionsLegales() {
       <SectionTexte titre="Éditeur">
         <p>
           La plateforme est éditée par l&apos;équipe SahelPredict, dans le cadre du projet intégrateur du Master 1
-          Intelligence Artificielle (année 2025-2026) de l&apos;Université Aube Nouvelle (U-AUBEN), à Ouagadougo,
+          Intelligence Artificielle (année 2025-2026) de l&apos;Université Aube Nouvelle (U-AUBEN), à Ouagadougou,
           Burkina Faso.
         </p>
         <p>Contact : à préciser avant la mise en ligne.</p>

@@ -8,20 +8,21 @@ import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
 import { messageApi } from "@/lib/api/messages";
 import type { components } from "@/lib/api/types";
 import { avecReunion } from "@/lib/reunion";
+import { cleLigne as cle } from "@/lib/use-selection";
 import { LigneSelection } from "./LigneSelection";
 
 type Ligne = components["schemas"]["LignePrevision"];
 type Element = components["schemas"]["SelectionSortie"];
 type CodeCereale = "mil" | "sorgho" | "mais";
 
-const cle = (e: { market_id: number; cereale: string }) => `${e.market_id}-${e.cereale}`;
-
 const LIEN_EXPORT =
   "inline-flex h-11 items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-4 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque";
 
 /**
  * Sélection d'un mois de réunion : lignes avec note, retrait (annulable, retour en arrière si l'API
- * refuse) et exports. `lignes` sont les prévisions du mois, jointes par marché et céréale.
+ * refuse) et exports. Elle n'utilise pas `useSelection` : ce hook sert à basculer une case (ajout ou retrait
+ * optimiste d'une ligne de la liste) ; ici la page gère une liste d'éléments avec leur note, un retrait annulable
+ * et l'enregistrement de la note. Seule la clé de ligne est partagée. `lignes` sont les prévisions du mois, jointes par marché et céréale.
  */
 export function SelectionMois({
   moisReunion,
