@@ -1,0 +1,263 @@
+"""Courriel envoyé à chaque publication aux comptes qui l'ont demandé (lot 3, décisions 3 à 7).
+
+Trois temps :
+
+1. ``preparer`` : dans la transaction de « Publier » (avant sa validation unique), une ligne
+   ``en_attente`` par compte actif dont la préférence est vraie, sauf si la réunion servie est en
+   état « données trop anciennes ».
+2. ``envoyer_en_attente`` : après la validation (tâche de fond de la route, ou
+   ``python -m taches.envoyer_notifications``), chaque ligne est verrouillée par
+   ``SELECT ... FOR UPDATE SKIP LOCKED`` et validée seule ; deux envois simultanés ne prennent jamais
+   la même ligne. Une panne d'envoi n'atteint jamais la publication : la ligne passe à ``echec``
+   (3 tentatives au plus, une par passage).
+3. ``contenu`` : texte du courriel, calculé à l'envoi avec la grille de la réunion
+   (``affichage._reunion`` et ``affichage.lignes``) : grandeur affichée, bandeau et règle d'alerte de
+   la plateforme. Le courriel ne paraît jamais plus sûr que la page.
+
+Ni le contenu d'un courriel ni un jeton de désabonnement ne sont journalisés ou stockés ; seul le
+haché SHA-256 du jeton est conservé (``notifications.hash_jeton``).
+"""
+import logging
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+from sqlalchemy import and_, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from . import affichage, courriel, libelles
+from .confiance import NBSP, entier_fr
+from .config import reglages
+from .exports.contexte import mois_en_clair, nombre_fr, variation_fr
+from .modeles import CEREALES, Compte, Favori, Notification, Publication
+from .securite import empreinte
+
+journal = logging.getLogger(__name__)
+
+TENTATIVES_MAX = 3
+MSG_REMPLACEE = "Publication remplacée avant l'envoi."
+MSG_TROP_ANCIEN = "Données trop anciennes à l'envoi."
+MSG_COMPTE = "Compte inactif ou notifications désactivées avant l'envoi."
+MSG_DESABONNEMENT = ("Vous ne recevrez plus de courriel à chaque publication. "
+                     "Vous pouvez les réactiver depuis la page Compte.")
+MSG_LIEN_INVALIDE = "Lien invalide ou expiré."
+AVERTISSEMENT = "L'outil éclaire la décision, il ne la prend pas."
+SOURCE = f"Données{NBSP}: PAM (WFP), licence CC BY-IGO"
+
+
+@dataclass
+class BilanEnvoi:
+    envoyees: int = 0
+    echecs: int = 0
+    ignorees: int = 0
+
+
+def mois_reunion_de(publication: Publication) -> str:
+    """Réunion servie par une publication : origine + 2 (horizon 3 : cible = réunion + 1)."""
+    return affichage.mois_depuis_indice(affichage.indice_mois(publication.mois_origine) + 2)
+
+
+def preparer(bd: Session, publication: Publication) -> int:
+    """Crée (sans valider) une ligne ``en_attente`` par compte actif abonné ; renvoie leur nombre.
+
+    Aucune ligne si la réunion servie est en état « données trop anciennes », ou si elle n'est pas
+    servie par cette publication (rien à annoncer). Appelée par ``publications.publier`` avant sa
+    validation unique : la publication et ses lignes sont validées ensemble, ou pas du tout.
+    """
+    servie, _, etat = affichage._reunion(bd, mois_reunion_de(publication))
+    if servie is None or servie.id != publication.id or etat is None or etat.etat == "donnees_trop_anciennes":
+        return 0
+    abonnes = select(literal(publication.id), Compte.id).where(
+        Compte.statut == "actif", Compte.notifications_publication.is_(True))
+    creees = bd.execute(
+        insert(Notification).from_select(["publication_id", "compte_id"], abonnes)
+        .on_conflict_do_nothing().returning(Notification.id)
+    ).all()
+    return len(creees)
+
+
+def _accord(n: int, singulier: str, pluriel: str) -> str:
+    return singulier if n < 2 else pluriel
+
+
+def _ligne_risque(l) -> str:
+    variation = f"{variation_fr(l.variation_pct)} prévu" if l.variation_pct is not None else "risque de hausse"
+    return (f"- {l.marche} ({libelles.libelle_region(l.region)}), {libelles.libelle_cereale(l.cereale)}"
+            f"{NBSP}: {variation} à {l.horizon} mois")
+
+
+def _paragraphe_risques(bd: Session, compte: Compte, grille: list) -> str:
+    """Risques de hausse des marchés suivis (triés par variation décroissante), ou décompte global."""
+    suivis = set(bd.execute(select(Favori.market_id).where(Favori.compte_id == compte.id)).scalars())
+    if not suivis:
+        n = sum(1 for l in grille if l.alerte)
+        debut = ("Aucun risque de hausse" if n == 0
+                 else f"{entier_fr(n)} {_accord(n, 'risque', 'risques')} de hausse")
+        return (f"{debut} sur l'ensemble des marchés. "
+                "Suivez des marchés depuis leur fiche pour en recevoir le détail.")
+    risques = sorted(
+        (l for l in grille if l.alerte and l.market_id in suivis),
+        key=lambda l: (-(l.variation_pct if l.variation_pct is not None else float("-inf")),
+                       l.marche, CEREALES.index(l.cereale)))
+    if not risques:
+        return "Aucun risque de hausse sur vos marchés suivis."
+    m = len(suivis)
+    vos = "votre marché suivi" if m == 1 else f"vos {entier_fr(m)} marchés suivis"
+    entete = f"{entier_fr(len(risques))} {_accord(len(risques), 'risque', 'risques')} de hausse sur {vos}{NBSP}:"
+    return "\n".join([entete, *(_ligne_risque(l) for l in risques)])
+
+
+def contenu(bd: Session, publication: Publication, compte: Compte, jeton: str, *,
+            reunion: tuple | None = None) -> tuple[str, str]:
+    """(sujet, texte) du courriel de ``publication`` pour ``compte`` ; aucun effet de bord.
+
+    Grille et bandeau de la réunion servie, tels que la page les montre au compte
+    (``affichage._reunion`` puis ``affichage.lignes``). ``reunion`` : résultat de ``_reunion`` déjà
+    calculé pour cette réunion (évite de le recalculer à chaque destinataire).
+    """
+    mois = mois_reunion_de(publication)
+    servie, h, etat = reunion if reunion is not None else affichage._reunion(bd, mois)
+    grille = affichage.lignes(bd, mois, compte.id, etat) if servie is not None and etat is not None else []
+    url = reglages().url_web
+    dernier = affichage.dernier_mois_publie(bd)
+
+    sujet = f"SahelPredict{NBSP}: prévisions publiées pour la réunion de {mois_en_clair(mois)}"
+    parties = [f"Bonjour {compte.nom},"]
+    presentation = f"Les prévisions de SahelPredict pour la réunion de {mois_en_clair(mois)} sont publiées."
+    if h is not None and dernier is not None:
+        presentation += (f"\nPrévisions à {h} mois, à partir des prix de {mois_en_clair(dernier)} "
+                         "(dernier mois publié).")
+    parties.append(presentation)
+    if etat is not None:
+        bandeau = etat.message
+        if etat.seuil_alerte_pct is not None:
+            bandeau += (f"\nRisque de hausse{NBSP}: hausse prévue de plus de "
+                        f"{nombre_fr(etat.seuil_alerte_pct, 1)}{NBSP}%.")
+        parties.append(bandeau)
+        if etat.grandeur != "aucune":
+            parties.append(_paragraphe_risques(bd, compte, grille))
+    parties += [
+        f"Consulter la réunion{NBSP}: {url}/?reunion={mois}",
+        f"{AVERTISSEMENT}\n{SOURCE}",
+        f"Ne plus recevoir ces courriels{NBSP}: {url}/desabonnement?jeton={jeton}",
+        "L'équipe SahelPredict",
+    ]
+    return sujet, "\n\n".join(parties) + "\n"
+
+
+def _prochaine(bd: Session, deja: set[int]) -> Notification | None:
+    """Ligne à traiter suivante, verrouillée ; les lignes verrouillées ailleurs sont sautées."""
+    requete = (
+        select(Notification)
+        .where(or_(Notification.statut == "en_attente",
+                   and_(Notification.statut == "echec", Notification.tentatives < TENTATIVES_MAX)))
+        .order_by(Notification.id).limit(1)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    if deja:
+        requete = requete.where(Notification.id.not_in(deja))
+    return bd.execute(requete).scalar_one_or_none()
+
+
+def _traiter(bd: Session, ligne: Notification, reunions: dict) -> str:
+    """Traite une ligne verrouillée (sans valider) ; renvoie son nouveau statut."""
+    compte = bd.execute(select(Compte).where(Compte.id == ligne.compte_id)
+                        .execution_options(populate_existing=True)).scalar_one_or_none()
+    if compte is None or compte.statut != "actif" or not compte.notifications_publication:
+        ligne.statut, ligne.erreur = "ignoree", MSG_COMPTE
+        return "ignoree"
+    publication = bd.get(Publication, ligne.publication_id)
+    mois = mois_reunion_de(publication)
+    if publication.id not in reunions:  # une fois par publication et par passage : (réunion, motif d'abandon)
+        servie = affichage.publication_de_reunion(bd, mois)
+        if servie is None or servie.id != publication.id:
+            reunions[publication.id] = (None, MSG_REMPLACEE)
+        else:
+            reunion = affichage._reunion(bd, mois)
+            # _reunion ne rend aucune publication si les données sont devenues trop anciennes (h ≥ 5).
+            reunions[publication.id] = (reunion, None) if reunion[0] is not None else (None, MSG_TROP_ANCIEN)
+    reunion, motif = reunions[publication.id]
+    if reunion is None:
+        ligne.statut, ligne.erreur = "ignoree", motif
+        return "ignoree"
+    try:
+        # Point de sauvegarde : en cas d'échec, seul le jeton est annulé ; le verrou de la ligne reste.
+        with bd.begin_nested():
+            jeton = secrets.token_urlsafe(32)
+            ligne.hash_jeton = empreinte(jeton)
+            bd.flush()
+            sujet, texte = contenu(bd, publication, compte, jeton, reunion=reunion)
+            courriel.envoyer(compte.courriel, sujet, texte)
+    except Exception as e:  # noqa: BLE001 : toute panne d'envoi est consignée sur la ligne, jamais propagée
+        journal.warning("Échec d'envoi d'une notification (%s)", type(e).__name__)
+        ligne.statut, ligne.tentatives, ligne.erreur = "echec", ligne.tentatives + 1, type(e).__name__[:100]
+        ligne.hash_jeton = None
+        return "echec"
+    ligne.statut, ligne.envoyee_le, ligne.erreur = "envoyee", datetime.now(timezone.utc), None
+    return "envoyee"
+
+
+def envoyer_en_attente(bd: Session, limite: int = 200) -> BilanEnvoi:
+    """Envoie les lignes ``en_attente`` et ``echec`` (moins de 3 tentatives), une validation par ligne.
+
+    Chaque ligne est tentée au plus une fois par appel. Le statut du compte et la publication servie
+    sont relus à l'envoi : un compte inactif ou désabonné, ou une publication remplacée entre-temps,
+    donne ``ignoree``. Une exception d'envoi donne ``echec`` (``tentatives + 1``, ``erreur`` = nom du
+    type) ; elle n'est jamais propagée.
+    """
+    bilan = BilanEnvoi()
+    deja: set[int] = set()
+    reunions: dict[int, tuple] = {}
+    while len(deja) < limite:
+        try:
+            ligne = _prochaine(bd, deja)
+            if ligne is None:
+                break
+            deja.add(ligne.id)
+            statut = _traiter(bd, ligne, reunions)
+            bd.commit()
+        except BaseException:
+            bd.rollback()
+            raise
+        if statut == "envoyee":
+            bilan.envoyees += 1
+        elif statut == "echec":
+            bilan.echecs += 1
+        else:
+            bilan.ignorees += 1
+    return bilan
+
+
+def envoyer_apres_publication() -> None:
+    """Tâche de fond de « Publier » : nouvelle session, aucune exception propagée (type seul journalisé)."""
+    from . import db  # import à l'appel : la fabrique de sessions lit la configuration
+
+    try:
+        with db.SessionLocal() as bd:
+            envoyer_en_attente(bd)
+    except Exception as e:  # noqa: BLE001 : la publication est déjà validée ; la relance reste possible
+        journal.warning("Envoi des notifications interrompu (%s)", type(e).__name__)
+
+
+def desabonner(bd: Session, jeton: str) -> bool:
+    """Passe la préférence du compte du jeton à faux (idempotent) et valide ; faux si le jeton est inconnu."""
+    compte_id = bd.execute(select(Notification.compte_id)
+                           .where(Notification.hash_jeton == empreinte(jeton))).scalar_one_or_none()
+    if compte_id is None:
+        bd.rollback()
+        return False
+    compte = bd.get(Compte, compte_id)
+    compte.notifications_publication = False
+    bd.commit()
+    return True
+
+
+def decompte(bd: Session, publication_id: int) -> dict[str, int]:
+    """Nombre de lignes par statut pour une publication (vue d'ensemble de l'administration)."""
+    par_statut = dict(bd.execute(
+        select(Notification.statut, func.count()).where(Notification.publication_id == publication_id)
+        .group_by(Notification.statut)).all())
+    return {"envoyees": par_statut.get("envoyee", 0), "en_attente": par_statut.get("en_attente", 0),
+            "echec": par_statut.get("echec", 0), "ignorees": par_statut.get("ignoree", 0)}

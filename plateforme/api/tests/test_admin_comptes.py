@@ -107,7 +107,8 @@ def test_refuser_motif_sur_plusieurs_lignes(client, bd):
     vider_mailpit()
     motif = "Organisation inconnue.\r\nMerci de joindre une lettre de mission."
     r = client.post(f"{URL}/{cible.id}/refuser", json={"motif": motif})
-    assert r.status_code == 200 and r.json()["motif_refus"] == motif
+    # Fins de ligne normalisées (\r\n devient \n) avant stockage et envoi.
+    assert r.status_code == 200 and r.json()["motif_refus"] == motif.replace("\r\n", "\n")
     texte = courriels_recus("ana@ong.org")[0]["Text"]
     assert f"Motif{NBSP}: Organisation inconnue." in texte
     assert "Merci de joindre une lettre de mission." in texte

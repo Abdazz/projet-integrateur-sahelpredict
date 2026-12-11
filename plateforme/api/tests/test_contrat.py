@@ -13,6 +13,7 @@ PUBLIQUES = {
     ("POST", "/api/v1/auth/demande-acces"),
     ("POST", "/api/v1/auth/mot-de-passe-oublie"),
     ("POST", "/api/v1/auth/reinitialiser"),
+    ("POST", "/api/v1/notifications/desabonnement"),
 }
 # La déconnexion est idempotente : sans session elle répond 204 sans rien révéler ni modifier.
 SANS_EFFET_SANS_SESSION = {("POST", "/api/v1/auth/deconnexion"): 204}

@@ -76,6 +76,11 @@ class ReinitialisationEntree(BaseModel):
     mot_de_passe: MotDePasse
 
 
+class DesabonnementEntree(BaseModel):
+    """Jeton du lien de désabonnement reçu par courriel (jamais dans une URL de l'API)."""
+    jeton: str = Field(min_length=1, max_length=200)
+
+
 class ProfilEntree(BaseModel):
     """Champs modifiables du profil ; les champs absents ou nuls restent inchangés."""
 
@@ -266,15 +271,16 @@ LONGUEUR_MAX_MOTIF_REFUS = 500
 
 
 def controler_motif_refus(motif: str) -> str:
-    """Motif de refus débarrassé de ses espaces de bord ; ``ValueError`` (message français) s'il est
-    vide, trop long ou s'il contient un caractère de contrôle autre qu'un retour à la ligne (\\n, \\r) :
+    """Motif de refus débarrassé de ses espaces de bord, fins de ligne normalisées (``\\r\\n`` et
+    ``\\r`` deviennent ``\\n``) avant stockage et envoi ; ``ValueError`` (message français) s'il est
+    vide, trop long ou s'il contient un caractère de contrôle autre qu'un retour à la ligne :
     le motif est saisi dans une zone de texte et envoyé dans un courriel en texte brut."""
-    motif = (motif or "").strip()
+    motif = (motif or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not motif:
         raise ValueError("Indiquez le motif du refus.")
     if len(motif) > LONGUEUR_MAX_MOTIF_REFUS:
         raise ValueError(f"Le motif ne doit pas dépasser {LONGUEUR_MAX_MOTIF_REFUS} caractères.")
-    if any((ord(c) < 32 and c not in "\n\r") or ord(c) == 127 for c in motif):
+    if any((ord(c) < 32 and c != "\n") or ord(c) == 127 for c in motif):
         raise ValueError("Le motif ne doit contenir aucun caractère de contrôle (hors retours à la ligne).")
     return motif
 
@@ -531,6 +537,14 @@ class SurveillanceSortie(BaseModel):
     cereales: dict[str, str]  # libellés des céréales (code → libellé) pour les détails du rapport
 
 
+class DecompteNotifications(BaseModel):
+    """Courriels de la dernière publication, par statut d'envoi."""
+    envoyees: int
+    en_attente: int
+    echec: int
+    ignorees: int
+
+
 class ApercuSortie(BaseModel):
     demandes_en_attente: int
     suppressions_demandees: int
@@ -539,3 +553,5 @@ class ApercuSortie(BaseModel):
     travail_en_cours: TravailSortie | None
     bandeau: EtatSortie | None
     mois_reunion: str
+    # Nul sans publication publiée.
+    notifications_derniere_publication: DecompteNotifications | None

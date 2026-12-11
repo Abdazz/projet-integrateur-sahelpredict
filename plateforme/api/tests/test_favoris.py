@@ -30,12 +30,11 @@ def test_put_idempotent_une_seule_ligne(client_connecte, base_archives):
 
 
 def test_liste_triee_par_nom_et_libelle_de_region(client_connecte, base_archives):
+    # Noms sans accent ni apostrophe, d'initiales distinctes : l'ordre ne dépend pas de la collation.
     for nom in ("Nouna", "Boromo", "Kaya"):
-        mid = base_archives.query(Marche.market_id).filter(Marche.nom == nom).scalar()
-        if mid is not None:
-            assert client_connecte.put(f"{BASE}/{mid}").status_code == 200
+        assert client_connecte.put(f"{BASE}/{_id(base_archives, nom)}").status_code == 200
     noms = [f["marche"] for f in client_connecte.get(BASE).json()]
-    assert len(noms) >= 2 and noms == sorted(noms)
+    assert noms == ["Boromo", "Kaya", "Nouna"]
     boucle = [f for f in client_connecte.get(BASE).json() if f["region"] == "Boucle Du Mouhoun"]
     assert boucle and all(f["region_libelle"] == "Boucle du Mouhoun" for f in boucle)
 
@@ -126,8 +125,10 @@ def test_notification_unique_par_publication_et_compte(bd, base_archives):
     with pytest.raises(IntegrityError):
         bd.commit()
     bd.rollback()
-    bd.add(Notification(publication_id=pub, compte_id=compte.id, statut="inconnu"))
-    with pytest.raises(IntegrityError):
+    # Couple (publication, compte) neuf : seule la contrainte CHECK du statut peut échouer.
+    neuf = creer_compte_actif(bd, "v2@example.org")
+    bd.add(Notification(publication_id=pub, compte_id=neuf.id, statut="inconnu"))
+    with pytest.raises(IntegrityError, match="ck_notifications_statut"):
         bd.commit()
 
 

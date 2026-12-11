@@ -82,6 +82,16 @@
             "title": "Mois Reunion",
             "type": "string"
           },
+          "notifications_derniere_publication": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecompteNotifications"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "suppressions_demandees": {
             "title": "Suppressions Demandees",
             "type": "integer"
@@ -104,7 +114,8 @@
           "brouillon",
           "travail_en_cours",
           "bandeau",
-          "mois_reunion"
+          "mois_reunion",
+          "notifications_derniere_publication"
         ],
         "title": "ApercuSortie",
         "type": "object"
@@ -519,6 +530,35 @@
         "title": "ControleSortie",
         "type": "object"
       },
+      "DecompteNotifications": {
+        "description": "Courriels de la dernière publication, par statut d'envoi.",
+        "properties": {
+          "echec": {
+            "title": "Echec",
+            "type": "integer"
+          },
+          "en_attente": {
+            "title": "En Attente",
+            "type": "integer"
+          },
+          "envoyees": {
+            "title": "Envoyees",
+            "type": "integer"
+          },
+          "ignorees": {
+            "title": "Ignorees",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "envoyees",
+          "en_attente",
+          "echec",
+          "ignorees"
+        ],
+        "title": "DecompteNotifications",
+        "type": "object"
+      },
       "DemandeAccesEntree": {
         "properties": {
           "courriel": {
@@ -560,6 +600,22 @@
           "motif"
         ],
         "title": "DemandeAccesEntree",
+        "type": "object"
+      },
+      "DesabonnementEntree": {
+        "description": "Jeton du lien de désabonnement reçu par courriel (jamais dans une URL de l'API).",
+        "properties": {
+          "jeton": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Jeton",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jeton"
+        ],
+        "title": "DesabonnementEntree",
         "type": "object"
       },
       "EntreeJournalSortie": {
@@ -2595,7 +2651,7 @@
   "paths": {
     "/api/v1/admin/apercu": {
       "get": {
-        "description": "Demandes en attente, dernière publication, brouillon, travail en cours et état du bandeau.",
+        "description": "Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,\ntravail en cours et état du bandeau.",
         "operationId": "apercu_api_v1_admin_apercu_get",
         "responses": {
           "200": {
@@ -3214,6 +3270,7 @@
     },
     "/api/v1/admin/publications/{publication_id}/publier": {
       "post": {
+        "description": "Publie le brouillon ; les courriels des comptes abonnés partent après la réponse (tâche de\nfond, nouvelle session) : une panne d'envoi ne change ni la publication ni la réponse.",
         "operationId": "publier_api_v1_admin_publications__publication_id__publier_post",
         "parameters": [
           {
@@ -3657,7 +3714,7 @@
         "summary": "Ne Plus Suivre"
       },
       "put": {
-        "description": "Suit le marché (idempotent : un second appel ne crée rien et garde la date d'origine).",
+        "description": "Suit le marché (idempotent : un second appel ne crée rien et garde la date d'origine).\n\nInsertion ou lecture de la ligne existante dans la même transaction ; si un DELETE simultané retire\nla ligne entre les deux, l'insertion est rejouée (jamais d'erreur 500).",
         "operationId": "suivre_api_v1_favoris__market_id__put",
         "parameters": [
           {
@@ -4007,6 +4064,45 @@
           }
         },
         "summary": "Changer Mot De Passe"
+      }
+    },
+    "/api/v1/notifications/desabonnement": {
+      "post": {
+        "description": "Passe la préférence du compte du lien à faux (idempotent) ; 404 si le lien est inconnu.\n\nContrôle d'origine (dépendance de l'application) et limitation des tentatives par adresse IP,\ncomme les autres routes publiques.",
+        "operationId": "desabonnement_api_v1_notifications_desabonnement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesabonnementEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desabonnement"
       }
     },
     "/api/v1/regions/synthese": {

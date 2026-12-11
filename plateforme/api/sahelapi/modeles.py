@@ -15,6 +15,8 @@ CEREALES = ("mil", "sorgho", "mais")
 STATUTS_PUBLICATION = ("brouillon", "publiee", "abandonnee")
 STATUTS_NOTIFICATION = ("en_attente", "envoyee", "echec", "ignoree")
 STATUTS_TRAVAIL = ("en_cours", "termine", "echec")
+# Routes publiques dont les tentatives sont limitées (« desabonnement » : migration 0006).
+TYPES_TENTATIVE = ("connexion", "demande_acces", "mot_de_passe_oublie", "desabonnement")
 ACTIONS_JOURNAL = (
     "connexion_reussie", "connexion_echouee", "deconnexion_partout", "demande_acces", "compte_valide",
     "compte_refuse", "compte_desactive", "compte_reactive", "role_change", "compte_supprime",
@@ -103,7 +105,7 @@ class Tentative(Base):
     __table_args__ = (
         Index("ix_tentatives_le", "le"),
         CheckConstraint(
-            _dans("type", ("connexion", "demande_acces", "mot_de_passe_oublie")),
+            _dans("type", TYPES_TENTATIVE),
             name="ck_tentatives_type",
         ),
     )

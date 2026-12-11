@@ -327,7 +327,7 @@ def test_publier_charge_les_prix_et_fige(client, base_archives, admin, tmp_path)
     (e,) = entrees(bd, "publication_publiee")
     assert (e.acteur_id, e.cible) == (admin.id, f"publication:{pub.id}")
     assert e.details == {"mois_origine": "2026-11", "acquittement": False, "prix_nouveaux": 120,
-                         "prix_revises": 0}
+                         "prix_revises": 0, "notifications": 0}
     # Du point de vue d'un analyste : réunion de janvier 2027 (cible février), origine 2026-11.
     creer_compte_actif(bd, "analyste@example.org")
     analyste = client.__class__(client.app, headers={"Origin": "http://localhost:3000"})

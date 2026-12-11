@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from . import affichage, libelles
+from . import affichage, libelles, notifications
 from .audit import journaliser
 from .confiance import NBSP, entier_fr
 from .modeles import Publication, Travail
@@ -120,8 +120,9 @@ def publier(bd: Session, publication_id: int, acteur_id: int, acquittement: bool
 
     Refus par ``HTTPException`` (409, ou 422 pour la case non cochée) selon ``motif_refus``. Sinon,
     ``t = maintenant`` : ``fusionner_prix(bd, CSV préparé, t)``, ``publiee_le = t + 1 ms`` (P4),
-    ``publiee_par``, étapes « relecture » et « publication » terminées, entrée ``publication_publiee`` ;
-    une seule validation.
+    ``publiee_par``, étapes « relecture » et « publication » terminées, lignes de ``notifications``
+    des comptes abonnés (``notifications.preparer``), entrée ``publication_publiee`` (``details``
+    compte ces lignes) ; une seule validation. L'envoi des courriels a lieu après, hors transaction.
     """
     import pandas as pd
 
@@ -150,9 +151,11 @@ def publier(bd: Session, publication_id: int, acteur_id: int, acquittement: bool
                 publication={"statut": "ok", "debut": t.isoformat(), "fin": fin,
                              "message": f"Publiée{NBSP}: {_accord(nouveaux, 'prix nouveau', 'prix nouveaux')}, "
                                         f"{_accord(revises, 'prix révisé', 'prix révisés')}."})
+        a_notifier = notifications.preparer(bd, publication)
         journaliser(bd, "publication_publiee", acteur_id=acteur_id, cible=f"publication:{publication.id}",
                     details={"mois_origine": publication.mois_origine, "acquittement": bool(acquittement),
-                             "prix_nouveaux": nouveaux, "prix_revises": revises}, ip=ip)
+                             "prix_nouveaux": nouveaux, "prix_revises": revises,
+                             "notifications": a_notifier}, ip=ip)
         bd.commit()
     except BaseException:
         bd.rollback()

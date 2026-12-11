@@ -5,11 +5,11 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import affichage, publications
+from .. import affichage, notifications, publications
 from ..confiance import NBSP
 from ..db import session
 from ..modeles import Compte, Publication, Travail
@@ -163,10 +163,13 @@ def detail_publication(publication_id: int, bd: Session = Depends(session)) -> P
 
 @routeur.post("/publications/{publication_id}/publier", response_model=PublicationAdmin)
 def publier(
-    publication_id: int, corps: PublierEntree, acteur: Compte = Depends(administrateur),
-    ip: str = Depends(adresse_ip), bd: Session = Depends(session),
+    publication_id: int, corps: PublierEntree, taches: BackgroundTasks,
+    acteur: Compte = Depends(administrateur), ip: str = Depends(adresse_ip), bd: Session = Depends(session),
 ) -> PublicationAdmin:
+    """Publie le brouillon ; les courriels des comptes abonnés partent après la réponse (tâche de
+    fond, nouvelle session) : une panne d'envoi ne change ni la publication ni la réponse."""
     publication = publications.publier(bd, publication_id, acteur.id, corps.acquittement, ip)
+    taches.add_task(notifications.envoyer_apres_publication)
     return publications_admin(bd, [publication])[0]
 
 

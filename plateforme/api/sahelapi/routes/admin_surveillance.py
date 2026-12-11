@@ -3,10 +3,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import affichage, libelles, suivi as service_suivi, surveillance
+from .. import affichage, libelles, notifications, suivi as service_suivi, surveillance
 from ..db import session
 from ..modeles import Compte, Publication, Travail
-from ..schemas import ApercuSortie, EtatSortie, RapportQualite, SurveillanceSortie
+from ..schemas import ApercuSortie, DecompteNotifications, EtatSortie, RapportQualite, SurveillanceSortie
 from ..securite import administrateur
 from .admin_publications import publications_admin, travail_sortie
 
@@ -32,7 +32,8 @@ def surveillance_modele(bd: Session = Depends(session)) -> SurveillanceSortie:
 
 @routeur.get("/apercu", response_model=ApercuSortie)
 def apercu(bd: Session = Depends(session)) -> ApercuSortie:
-    """Demandes en attente, dernière publication, brouillon, travail en cours et état du bandeau."""
+    """Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,
+    travail en cours et état du bandeau."""
     def compter(*conditions) -> int:
         return bd.execute(select(func.count()).select_from(Compte).where(*conditions)).scalar_one()
 
@@ -42,11 +43,13 @@ def apercu(bd: Session = Depends(session)) -> ApercuSortie:
 
     en_cours = bd.execute(select(Travail).where(Travail.statut == "en_cours")
                           .order_by(Travail.id.desc()).limit(1)).scalar_one_or_none()
+    derniere = publication(Publication.visible(), ordre=(Publication.publiee_le.desc(), Publication.id.desc()))
     sortie = ApercuSortie(
         demandes_en_attente=compter(Compte.statut == "en_attente"),
         suppressions_demandees=compter(Compte.suppression_demandee_le.is_not(None)),
-        derniere_publication=publication(Publication.visible(),
-                                         ordre=(Publication.publiee_le.desc(), Publication.id.desc())),
+        derniere_publication=derniere,
+        notifications_derniere_publication=(
+            DecompteNotifications(**notifications.decompte(bd, derniere.id)) if derniere is not None else None),
         brouillon=publication(Publication.statut == "brouillon", ordre=(Publication.id.desc(),)),
         travail_en_cours=travail_sortie(bd, en_cours) if en_cours is not None else None,
         bandeau=_bandeau(bd), mois_reunion=affichage.mois_reunion_courant())
