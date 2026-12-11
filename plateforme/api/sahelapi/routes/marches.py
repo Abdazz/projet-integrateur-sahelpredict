@@ -124,7 +124,7 @@ def previsions_passees(
         .join(Prix, (Prix.market_id == Prevision.market_id) & (Prix.cereale == Prevision.cereale)
               & (Prix.mois == Prevision.mois_cible))
         .where(Prevision.market_id == market_id, Prevision.cereale == cereale,
-               Prevision.horizon == HORIZON_SUIVI, Publication.methode == "modele",
+               Prevision.horizon == HORIZON_SUIVI, Publication.methode == "modele", Publication.visible(),
                Prix.prix.is_not(None), Prevision.mois_cible.in_(arrivees))
         .order_by(Prevision.mois_cible, (Publication.source != "archive"), Publication.publiee_le,
                   Publication.id)

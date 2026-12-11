@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from sahelapi.affichage import dernier_mois_publie
 from sahelapi.config import reglages
+from sahelapi.confiance import NBSP
 from sahelapi.modeles import Prevision, Publication
 
 
@@ -52,7 +53,7 @@ def publier(bd: Session, mois_origine: str | None = None) -> int:
     dernier_charge = dernier_mois_publie(bd) or dernier_donnees
     if origine < dernier_charge:
         raise predire.EntreeInvalide(
-            f"Mois d'origine {origine} antérieur au dernier mois publié ({dernier_charge}) : "
+            f"Mois d'origine {origine} antérieur au dernier mois publié ({dernier_charge}){NBSP}: "
             "une origine passée n'est jamais recalculée (seules les prévisions archivées la représentent)."
         )
     tableaux = {h: predire.tableau(h=h, mois_origine=origine) for h in predire.HORIZONS}
@@ -87,4 +88,4 @@ if __name__ == "__main__":
         try:
             print(publier(session, sys.argv[1] if len(sys.argv) > 1 else None))
         except predire.EntreeInvalide as erreur:
-            sys.exit(f"Publication refusée : {erreur}")
+            sys.exit(f"Publication refusée{NBSP}: {erreur}")

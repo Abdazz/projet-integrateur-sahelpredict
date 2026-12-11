@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from sahelapi import courriel as courriels
 from sahelapi.config import reglages
+from sahelapi.confiance import NBSP
 from sahelapi.db import SessionLocal
 from sahelapi.modeles import Compte
 from sahelapi.securite import (
@@ -52,7 +53,7 @@ def lister(bd: Session, statut: str | None = None) -> list[Compte]:
 def _decider(bd: Session, courriel: str, statut: str) -> Compte:
     compte = _trouver(bd, courriel)
     if compte.statut != "en_attente":
-        raise ErreurCompte(f"Le compte {compte.courriel} n'est pas en attente (statut : {compte.statut}).")
+        raise ErreurCompte(f"Le compte {compte.courriel} n'est pas en attente (statut{NBSP}: {compte.statut}).")
     compte.statut = statut
     if statut == "actif":
         compte.valide_le = datetime.now(timezone.utc)

@@ -64,11 +64,12 @@ def lire_fiche_modele() -> dict:
 
 
 def publication_de_reunion(bd: Session, mois_reunion: str) -> Publication | None:
-    """Dernière publication « modele » (plus grand ``publiee_le``) dont une ligne vise M + 1."""
+    """Dernière publication « modele » publiée (plus grand ``publiee_le``) dont une ligne vise M + 1."""
     return bd.execute(
         select(Publication)
         .join(Prevision, Prevision.publication_id == Publication.id)
-        .where(Publication.methode == "modele", Prevision.mois_cible == mois_suivant(mois_reunion))
+        .where(Publication.methode == "modele", Prevision.mois_cible == mois_suivant(mois_reunion),
+               Publication.visible())
         .order_by(Publication.publiee_le.desc(), Publication.id.desc()).limit(1)
     ).scalar_one_or_none()
 

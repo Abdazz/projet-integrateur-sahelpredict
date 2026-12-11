@@ -35,7 +35,7 @@ def initialiser(bd: Session) -> dict:
     origine = predire.dernier_mois_publie()
     existante = bd.scalar(
         select(func.count()).select_from(Publication).where(
-            Publication.source == "calcul", Publication.methode == "modele",
+            Publication.source == "calcul", Publication.methode == "modele", Publication.visible(),
             Publication.mois_origine == origine,
         )
     )

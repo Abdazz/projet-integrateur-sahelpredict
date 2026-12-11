@@ -277,7 +277,7 @@ def test_selection_d_un_mois_sans_publication(client_connecte, base_archives):
     mid = base_archives.query(Marche).filter_by(nom="Boromo").one().market_id
     r = client_connecte.put(f"/api/v1/selections/2026-06/{mid}/mil", json={"note": ""})
     assert r.status_code == 404
-    assert r.json()["detail"] == "Aucune publication pour la réunion de 2026-06 : sélection impossible."
+    assert r.json()["detail"] == "Aucune publication pour la réunion de 2026-06\u00a0: sélection impossible."
     assert client_connecte.put(f"/api/v1/selections/2026-12/{mid}/mil", json={"note": ""}).status_code == 200
 
 

@@ -126,7 +126,7 @@ def avantages_mensuels(bd: Session, avant: datetime | None = None) -> list[tuple
         publication_id = bd.execute(
             select(Publication.id)
             .join(Prevision, Prevision.publication_id == Publication.id)
-            .where(Publication.methode == "modele", Publication.publiee_le < arrivee,
+            .where(Publication.methode == "modele", Publication.visible(), Publication.publiee_le < arrivee,
                    Prevision.horizon == HORIZON_PRINCIPAL, Prevision.mois_cible == mois)
             .order_by(Publication.publiee_le.desc(), Publication.id.desc()).limit(1)
         ).scalar()

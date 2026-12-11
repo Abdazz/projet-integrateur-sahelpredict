@@ -165,3 +165,30 @@ def client_connecte(client, bd):
     creer_compte_actif(bd, "analyste@example.org")
     assert connecter(client, "analyste@example.org").status_code == 200
     return client
+
+
+def inserer_brouillon(bd, depuis_origine: str, valeur: float, nouvelle_origine: str):
+    """Copie les prévisions de la publication « modele » publiée d'origine ``depuis_origine`` dans un
+    brouillon (``statut="brouillon"``, ``publiee_le=None``) dont toutes les prévisions valent ``valeur``."""
+    from sqlalchemy import select
+
+    from sahelapi.modeles import Prevision, Publication
+
+    source = bd.execute(
+        select(Publication).where(Publication.methode == "modele", Publication.statut == "publiee",
+                                  Publication.mois_origine == depuis_origine)
+        .order_by(Publication.id).limit(1)
+    ).scalar_one()
+    brouillon = Publication(
+        statut="brouillon", publiee_le=None, source="calcul", methode="modele",
+        mois_origine=nouvelle_origine, version_modele=source.version_modele)
+    bd.add(brouillon)
+    bd.flush()
+    for p in bd.execute(select(Prevision).where(Prevision.publication_id == source.id)).scalars().all():
+        bd.add(Prevision(
+            publication_id=brouillon.id, market_id=p.market_id, cereale=p.cereale, horizon=p.horizon,
+            mois_cible=p.mois_cible, dernier_prix=p.dernier_prix, prevision=valeur,
+            borne_basse=valeur, borne_haute=valeur, variation_prevue=p.variation_prevue,
+            alerte=p.alerte, naive_corrigee=p.naive_corrigee, naive=p.naive))
+    bd.commit()
+    return brouillon

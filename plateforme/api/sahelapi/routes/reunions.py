@@ -23,7 +23,7 @@ def lister_reunions(
     """Mois de réunion ayant une publication du modèle, du plus récent au plus ancien."""
     cibles = bd.execute(
         select(Prevision.mois_cible).join(Publication, Publication.id == Prevision.publication_id)
-        .where(Publication.methode == "modele").distinct()
+        .where(Publication.methode == "modele", Publication.visible()).distinct()
     ).scalars().all()
     resultat = []
     for cible in sorted(cibles, reverse=True):

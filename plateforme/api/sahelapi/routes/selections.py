@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import affichage
 from ..db import session
+from ..confiance import NBSP
 from ..exports.contexte import CONTROLES
 from ..modeles import Compte, Marche, Selection
 from ..schemas import Cereale, MoisReunion
@@ -91,7 +92,7 @@ def ajouter_ou_modifier(
     """
     marche = _marche(bd, market_id)
     if affichage.publication_de_reunion(bd, mois_reunion) is None:
-        raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion} : sélection impossible.")
+        raise HTTPException(404, f"Aucune publication pour la réunion de {mois_reunion}{NBSP}: sélection impossible.")
     requete = insert(Selection).values(
         compte_id=compte.id, mois_reunion=mois_reunion, market_id=market_id, cereale=cereale, note=entree.note)
     bd.execute(requete.on_conflict_do_update(constraint="uq_selections_element", set_={"note": entree.note}))

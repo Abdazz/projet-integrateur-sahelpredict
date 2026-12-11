@@ -2,20 +2,41 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index,
-    Integer, String, Text, UniqueConstraint, func,
+    BigInteger, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index,
+    Integer, String, Text, UniqueConstraint, func, text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
 CEREALES = ("mil", "sorgho", "mais")
+STATUTS_PUBLICATION = ("brouillon", "publiee", "abandonnee")
+STATUTS_TRAVAIL = ("en_cours", "termine", "echec")
+ACTIONS_JOURNAL = (
+    "connexion_reussie", "connexion_echouee", "deconnexion_partout", "demande_acces", "compte_valide",
+    "compte_refuse", "compte_desactive", "compte_reactive", "role_change", "compte_supprime",
+    "mot_de_passe_reinitialise", "preparation_lancee", "publication_publiee", "publication_abandonnee",
+)
 
 
 def _dans(colonne: str, valeurs: tuple[str, ...]) -> str:
     """Expression CHECK « colonne IN (...) »."""
     liste = ", ".join(f"'{v}'" for v in valeurs)
     return f"{colonne} IN ({liste})"
+
+
+class HorodatageNullable(TypeDecorator):
+    """Horodatage dont ``None`` est écrit comme NULL même si la colonne a un défaut serveur.
+
+    Par défaut, l'ORM omet une valeur ``None`` pour laisser jouer le défaut serveur ; or un brouillon
+    doit avoir ``publiee_le`` nul malgré le défaut ``now()`` conservé pour les publications publiées.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+    should_evaluate_none = True
 
 
 def _horodatage() -> Mapped[datetime]:
@@ -47,6 +68,8 @@ class Compte(Base):
     cree_le: Mapped[datetime] = _horodatage()
     valide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suppression_demandee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    motif_refus: Mapped[str | None] = mapped_column(String(500))
+    refuse_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SessionCompte(Base):
@@ -73,6 +96,7 @@ class JetonReinitialisation(Base):
 class Tentative(Base):
     __tablename__ = "tentatives"
     __table_args__ = (
+        Index("ix_tentatives_le", "le"),
         CheckConstraint(
             _dans("type", ("connexion", "demande_acces", "mot_de_passe_oublie")),
             name="ck_tentatives_type",
@@ -120,10 +144,21 @@ class Publication(Base):
     __table_args__ = (
         CheckConstraint(_dans("source", ("archive", "calcul")), name="ck_publications_source"),
         CheckConstraint(_dans("methode", ("modele", "naive")), name="ck_publications_methode"),
+        CheckConstraint(_dans("statut", STATUTS_PUBLICATION), name="ck_publications_statut"),
+        CheckConstraint("(statut = 'publiee') = (publiee_le IS NOT NULL)",
+                        name="ck_publications_publiee_datee"),
+        Index("uq_publications_un_brouillon", "statut", unique=True,
+              postgresql_where=text("statut = 'brouillon'")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    publiee_le: Mapped[datetime] = _horodatage()
+    statut: Mapped[str] = mapped_column(String(12), default="publiee", server_default="publiee")
+    cree_le: Mapped[datetime] = _horodatage()
+    # Nulle tant que la publication n'est pas publiée (brouillon, abandonnée) ; la CHECK le garantit.
+    publiee_le: Mapped[datetime | None] = mapped_column(HorodatageNullable(), server_default=func.now())
+    auteur_id: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"))
+    publiee_par: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"))
+    abandonnee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source: Mapped[str] = mapped_column(String(10))
     methode: Mapped[str] = mapped_column(String(10))
     mois_origine: Mapped[str] = mapped_column(String(7))
@@ -132,6 +167,11 @@ class Publication(Base):
     empreinte_modele: Mapped[str | None] = mapped_column(String(64))
     empreinte_donnees: Mapped[str | None] = mapped_column(String(64))
     fichier_source: Mapped[str | None] = mapped_column(String(300))
+
+    @classmethod
+    def visible(cls):
+        """Condition de lecture des analystes : seules les publications publiées sont visibles."""
+        return cls.statut == "publiee"
 
 
 class Prevision(Base):
@@ -174,3 +214,43 @@ class Selection(Base):
     cereale: Mapped[str] = mapped_column(String(10))
     note: Mapped[str] = mapped_column(String(500), default="", server_default="")
     ajoutee_le: Mapped[datetime] = _horodatage()
+
+
+class Travail(Base):
+    __tablename__ = "travaux"
+    __table_args__ = (
+        CheckConstraint(_dans("type", ("preparation_publication",)), name="ck_travaux_type"),
+        CheckConstraint(_dans("statut", STATUTS_TRAVAIL), name="ck_travaux_statut"),
+        CheckConstraint(_dans("source", ("hdx", "fichier")), name="ck_travaux_source"),
+        Index("uq_travaux_un_en_cours", "type", unique=True, postgresql_where=text("statut = 'en_cours'")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String(30))
+    statut: Mapped[str] = mapped_column(String(10))
+    source: Mapped[str] = mapped_column(String(10))
+    etapes: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    cree_par: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"))
+    debut: Mapped[datetime] = _horodatage()
+    fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    publication_id: Mapped[int | None] = mapped_column(ForeignKey("publications.id", ondelete="SET NULL"))
+    dossier: Mapped[str | None] = mapped_column(Text)  # chemin relatif à la racine du dépôt
+
+
+class EntreeJournal(Base):
+    __tablename__ = "journal_audit"
+    __table_args__ = (
+        CheckConstraint(_dans("action", ACTIONS_JOURNAL), name="ck_journal_audit_action"),
+        Index("ix_journal_audit_le", "le"),
+        Index("ix_journal_audit_action_le", "action", "le"),
+        Index("ix_journal_audit_acteur_id", "acteur_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    le: Mapped[datetime] = _horodatage()
+    # Sans clé étrangère (P5) : l'identifiant survit à la suppression du compte.
+    acteur_id: Mapped[int | None] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(40))
+    cible: Mapped[str | None] = mapped_column(String(100))
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    ip: Mapped[str | None] = mapped_column(String(45))
