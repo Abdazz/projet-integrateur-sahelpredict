@@ -1,0 +1,47 @@
+# Point d'entrée de production, derrière Apache (qui termine le TLS) : Caddy écoute en HTTP sur le
+# port 3000 du conteneur, publié sur la boucle locale seulement.
+#  - Apache ajoute l'adresse réelle du client à X-Forwarded-For ; Caddy ne fait confiance qu'à la
+#    passerelle du réseau relais (adresse d'Apache vue depuis le conteneur), lit la chaîne de droite
+#    à gauche et transmet l'adresse retenue : une valeur forgée par le client est ignorée.
+#  - Aucun journal d'accès (les liens à jeton ne doivent laisser aucune trace).
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static {$SAHELPREDICT_PASSERELLE}/32
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:3000 {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		# « ? » : valeur par défaut seulement (/reinitialiser garde son « no-referrer »).
+		?Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-X-Powered-By
+		-Via
+	}
+
+	# Dépôt du fichier du PAM : refusé (413) au-delà de 51 Mio avant d'atteindre l'API. L'API applique sa propre
+	# limite de 50 Mio au fichier, avec son message ; la marge couvre l'enveloppe multipart.
+	@depot_pam path /api/v1/admin/publications/preparations
+	request_body @depot_pam {
+		max_size 51MiB
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}
