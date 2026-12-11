@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note de réunion SahelPredict : {{ mois_reunion }}</title>
+<style>
+  @font-face { font-family: "SahelNoto"; src: url("../polices/NotoSans-Regular.ttf"); font-weight: normal; }
+  @font-face { font-family: "SahelNoto"; src: url("../polices/NotoSans-Bold.ttf"); font-weight: bold; }
+  @font-face { font-family: "SahelSymboles"; src: url("../polices/NotoSansSymbols2-Regular.ttf"); }
+  @page {
+    size: A4 landscape; margin: 14mm 12mm 16mm 12mm;
+    @bottom-left { content: "SahelPredict : note de réunion de {{ mois_reunion }}"; font: 8pt SahelNoto; color: #4A5160; }
+    @bottom-right { content: "Page " counter(page) " sur " counter(pages); font: 8pt SahelNoto; color: #4A5160; }
+  }
+  body { font-family: SahelNoto, SahelSymboles, sans-serif; font-size: 9.5pt; color: #1B1F33; line-height: 1.35; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2E3A87; padding-bottom: 3mm; }
+  header img { height: 11mm; }
+  h1 { font-size: 17pt; margin: 0; color: #2E3A87; text-align: right; }
+  .haut { display: flex; gap: 8mm; margin-top: 4mm; align-items: flex-start; }
+  .haut .texte { flex: 1; }
+  .haut .carte { width: 84mm; flex: none; }
+  .haut .carte svg { width: 84mm; height: auto; border: 0.3mm solid #C9CED2; }
+  table.meta { border-collapse: collapse; margin-bottom: 3mm; }
+  table.meta th { text-align: left; font-weight: bold; padding: 0.6mm 4mm 0.6mm 0; vertical-align: top; white-space: nowrap; }
+  table.meta td { padding: 0.6mm 0; }
+  .bandeau { border-left: 3px solid #2E3A87; background: #EEF0F9; padding: 2.5mm 3mm; margin: 2mm 0 3mm 0; }
+  .methode { font-size: 8.5pt; color: #4A5160; }
+  h2 { font-size: 11pt; color: #2E3A87; margin: 3mm 0 1.5mm 0; }
+  table.grille { border-collapse: collapse; width: 100%; font-size: 8.5pt; }
+  table.grille th { background: #2E3A87; color: #FFFFFF; text-align: left; padding: 1.4mm 1.6mm; vertical-align: bottom; }
+  table.grille td { padding: 1.3mm 1.6mm; border-bottom: 0.3mm solid #C9CED2; vertical-align: top; }
+  table.grille tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.var { white-space: nowrap; font-weight: bold; text-align: right; }
+  td.var.baisse { background: #8A949B; color: #1B1F33; }
+  td.var.stable { background: #C9CED2; color: #1B1F33; }
+  td.var.hausse { background: #EBCB8B; color: #1B1F33; }
+  td.var.alerte { background: #A63A1E; color: #FFFFFF; }
+  td.var.aucune { color: #4A5160; font-weight: normal; }
+  .risque { font-weight: bold; color: #A63A1E; }
+  .petit { font-size: 7.5pt; color: #4A5160; }
+  .vide { border: 1px dashed #8A949B; padding: 5mm; text-align: center; margin-top: 3mm; }
+  .pied { margin-top: 3mm; border-top: 0.3mm solid #8A949B; padding-top: 2mm; font-size: 8.5pt; page-break-inside: avoid; }
+  .pied p { margin: 0 0 1mm 0; }
+  .avert { font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <img src="{{ logo }}" alt="SahelPredict">
+  <h1>Note de réunion</h1>
+</header>
+
+<div class="haut">
+  <div class="texte">
+    <table class="meta">
+      <tr><th>Réunion de</th><td>{{ mois_reunion }}</td></tr>
+      <tr><th>Mois programmé</th><td>{{ mois_cible }}</td></tr>
+      <tr><th>Horizon de la prévision</th><td>{% if horizon %}{{ horizon }} mois{% if mois_origine %} (derniers prix publiés : {{ mois_origine }}){% endif %}{% else %}non disponible{% endif %}</td></tr>
+      <tr><th>Grandeur affichée</th><td>{% if sans_prevision_possible %}aucune prévision{% else %}{{ methode }}{% endif %}</td></tr>
+      <tr><th>Marchés sélectionnés</th><td>{{ nombre_choisies }}{% if alertes %}, dont {{ alertes }} avec risque de hausse{% endif %}</td></tr>
+      <tr><th>Édité le</th><td>{{ edite_le }}</td></tr>
+    </table>
+    <div class="bandeau">{{ bandeau }}</div>
+    <p class="methode">Les prévisions sont en FCFA/kg, prix de détail. L'intervalle à 80 % indique où le prix devrait se situer huit fois sur dix.
+      Direction : ▲ hausse, ▼ baisse, ▶ stable (moins de 2 % d'écart) ; le risque de hausse est signalé en toutes lettres. La valeur de l'autre méthode sert de point de comparaison.</p>
+  </div>
+  <div class="carte">{{ carte }}</div>
+</div>
+
+<h2>Marchés sélectionnés</h2>
+{% if sans_prevision_possible %}
+  <div class="vide">{{ aucune_prevision }}</div>
+{% elif not lignes %}
+  <div class="vide">{{ aucune_selection }}</div>
+{% else %}
+<table class="grille">
+  <thead><tr>
+    <th>Marché</th><th>Région</th><th>Céréale</th>
+    <th class="num">Dernier prix<br>(FCFA/kg)</th><th class="num">Prévision<br>(FCFA/kg)</th>
+    <th class="num">Intervalle à 80 %<br>(FCFA/kg)</th><th class="num">Variation</th>
+    <th>Risque de hausse</th><th class="num">Autre méthode<br>(FCFA/kg)</th><th>Note</th>
+  </tr></thead>
+  <tbody>
+  {% for l in lignes %}
+  <tr>
+    <td><b>{{ l.marche }}</b></td><td>{{ l.region }}</td><td>{{ l.cereale }}</td>
+    <td class="num">{{ l.dernier_prix }}</td>
+    {% if l.observation %}
+      <td colspan="4">{{ l.observation }}<br><span class="petit">{{ l.motif }}</span></td><td></td>
+    {% else %}
+      <td class="num">{{ l.prevision }}</td><td class="num">{{ l.intervalle }}</td>
+      <td class="var {{ l.classe }}">{{ l.symbole }} {{ l.variation }}</td>
+      <td class="risque">{{ l.risque }}</td>
+      <td class="num">{{ l.reference }}<br><span class="petit">{{ l.libelle_reference }}</span></td>
+    {% endif %}
+    <td>{{ l.note }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="pied">
+  <p class="avert">{{ avertissement }}</p>
+  <p>{{ source }}. Note éditée le {{ edite_le }}.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+"""Données communes aux exports : exactement la grille affichée, la sélection du compte et les textes figés."""
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import affichage
+from ..confiance import EtatConfiance
+from ..modeles import Compte, Marche, Selection
+from ..schemas import LignePrevision
+
+AVERTISSEMENT = "Aide à la décision : ne remplace ni l'avis de l'analyste ni les enquêtes de terrain."
+SOURCE = "Source : PAM, Burkina Faso - Food Prices (HDX), licence CC BY-IGO"
+AUCUNE_SELECTION = "Aucun marché sélectionné pour cette réunion"
+AUCUNE_PREVISION = "Aucune prévision n'est affichée pour cette réunion : les derniers prix publiés datent de trop longtemps."
+SANS_PREVISION = "pas de prévision"
+RISQUE = "risque de hausse"
+SEUIL_STABLE = 2.0  # pourcentage : en dessous, la variation prévue est « stable » (échelle des données)
+
+MOIS_FR = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+           "octobre", "novembre", "décembre")
+
+
+def mois_en_clair(mois: str) -> str:
+    """« 2026-12 » devient « décembre 2026 »."""
+    annee, m = mois.split("-")
+    return f"{MOIS_FR[int(m) - 1]} {annee}"
+
+
+def nombre_fr(x: float | None, decimales: int = 0) -> str:
+    """Nombre au format français : virgule décimale, espace insécable entre les milliers."""
+    if x is None:
+        return ""
+    texte = f"{x:,.{decimales}f}".replace(",", " ").replace(".", ",")
+    return texte
+
+
+def variation_fr(x: float | None) -> str:
+    """Variation en pourcentage avec signe explicite, espace insécable avant « % »."""
+    if x is None:
+        return ""
+    signe = "+" if x > 0 else ""
+    return f"{signe}{nombre_fr(x, 1)} %"
+
+
+def sens(l: LignePrevision) -> str:
+    """Classe de l'échelle des données : baisse, stable, hausse ou alerte (jamais par la couleur seule)."""
+    if l.alerte:
+        return "alerte"
+    v = l.variation_pct
+    if v is None:
+        return "aucune"
+    if v < -SEUIL_STABLE:
+        return "baisse"
+    if v > SEUIL_STABLE:
+        return "hausse"
+    return "stable"
+
+
+def symbole(l: LignePrevision) -> str:
+    """▲ hausse (ou alerte), ▼ baisse, ▶ stable."""
+    classe = sens(l)
+    return {"alerte": "▲", "hausse": "▲", "baisse": "▼", "stable": "▶"}.get(classe, "")
+
+
+@dataclass
+class Contexte:
+    mois_reunion: str
+    mois_cible: str
+    mois_origine: str | None
+    dernier_mois_publie: str | None
+    horizon: int | None
+    etat: EtatConfiance
+    lignes: list[LignePrevision]            # grille complète affichée (vide si aucune prévision)
+    choisies: list[LignePrevision]          # lignes de la sélection du compte, dans l'ordre de la grille
+    notes: dict[tuple[int, str], str] = field(default_factory=dict)
+    marches: list[Marche] = field(default_factory=list)
+    edite_le: date = field(default_factory=date.today)
+
+    @property
+    def methode_affichee(self) -> str:
+        return "naïve corrigée de la saisonnalité" if self.etat.grandeur == "reference" else "modèle SahelPredict"
+
+    @property
+    def sans_prevision_possible(self) -> bool:
+        """Vrai quand aucune prévision n'est affichable (données trop anciennes)."""
+        return self.etat.grandeur == "aucune"
+
+
+def preparer(bd: Session, compte: Compte, mois_reunion: str) -> Contexte:
+    """Même grille et mêmes règles de 404 que la réunion ; sélection du compte uniquement."""
+    from ..routes.reunions import _grille  # règles de la réunion : 404 sans publication, h >= 5 sans lignes
+
+    publication, h, etat, grille = _grille(bd, mois_reunion, compte)
+    dernier = affichage.dernier_mois_publie(bd)
+    notes = {(m, c): n for m, c, n in bd.execute(
+        select(Selection.market_id, Selection.cereale, Selection.note)
+        .where(Selection.compte_id == compte.id, Selection.mois_reunion == mois_reunion)).all()}
+    if publication is None and dernier:
+        h = affichage.horizon(mois_reunion, dernier)
+    marches = list(bd.execute(select(Marche).order_by(Marche.region, Marche.nom)).scalars())
+    return Contexte(
+        mois_reunion=mois_reunion, mois_cible=affichage.mois_suivant(mois_reunion),
+        mois_origine=publication.mois_origine if publication else dernier, dernier_mois_publie=dernier,
+        horizon=h, etat=etat, lignes=grille, choisies=[l for l in grille if l.selectionnee],
+        notes=notes, marches=marches)

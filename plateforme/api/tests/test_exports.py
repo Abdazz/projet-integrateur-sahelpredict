@@ -1,0 +1,208 @@
+"""Tests des exports : note de réunion PDF, sélection et liste Excel, carte SVG."""
+import io
+
+import pytest
+from openpyxl import load_workbook
+from pypdf import PdfReader
+
+from sahelapi import confiance
+from sahelapi.confiance import EtatConfiance
+from sahelapi.exports import carte_svg
+from sahelapi.modeles import Marche, Prevision, Selection
+from sahelapi.schemas import LignePrevision, Qualite
+
+EX = "/api/v1/exports"
+SOURCE = "Source : PAM, Burkina Faso - Food Prices (HDX), licence CC BY-IGO"
+AVERTISSEMENT = "Aide à la décision : ne remplace ni l'avis de l'analyste ni les enquêtes de terrain."
+PDF_MIME = "application/pdf"
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def texte_pdf(contenu: bytes) -> str:
+    return " ".join(p.extract_text() for p in PdfReader(io.BytesIO(contenu)).pages).replace("\xa0", " ")
+
+
+def cellules(contenu: bytes) -> str:
+    wb = load_workbook(io.BytesIO(contenu))
+    return " | ".join(str(c.value) for ws in wb for ligne in ws.iter_rows() for c in ligne if c.value is not None)
+
+
+def _selectionner(bd, compte_id, *elements, notes=None):
+    for nom, cereale in elements:
+        mid = bd.query(Marche).filter(Marche.nom == nom).one().market_id
+        bd.add(Selection(compte_id=compte_id, mois_reunion="2026-12", market_id=mid, cereale=cereale,
+                         note=(notes or {}).get((nom, cereale), "")))
+    bd.commit()
+
+
+def _compte_id(bd):
+    return bd.execute(__import__("sqlalchemy").text("select id from comptes")).scalar()
+
+
+def _lignes(client):
+    return client.get("/api/v1/reunions/2026-12").json()["lignes"]
+
+
+def test_pdf_contenu(client_connecte, base_archives):
+    lignes = _lignes(client_connecte)
+    # Les archives n'ont aucune alerte : on en force une en base pour la première ligne avec prévision.
+    cible = next(l for l in lignes if l["prevision"] is not None and l["marche"] != "Boromo")
+    base_archives.query(Prevision).filter(
+        Prevision.market_id == cible["market_id"], Prevision.cereale == cible["cereale"],
+        Prevision.mois_cible == "2027-01").update({"alerte": True})
+    base_archives.commit()
+    alerte = next(l for l in _lignes(client_connecte) if l["alerte"])
+    sans = next(l for l in lignes if l["prevision"] is None)
+    _selectionner(base_archives, _compte_id(base_archives), ("Boromo", "mil"),
+                  (alerte["marche"], alerte["cereale"]), (sans["marche"], sans["cereale"]))
+    r = client_connecte.get(f"{EX}/2026-12/note.pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == PDF_MIME
+    assert r.headers["content-disposition"] == 'attachment; filename="SahelPredict_note_2026-12.pdf"'
+    assert r.content.startswith(b"%PDF")
+    t = texte_pdf(r.content)
+    for attendu in ("Note de réunion", "Boromo", "risque de hausse", "CC BY-IGO", "pas de prévision",
+                    "intervalle à 80", "décembre 2026", "janvier 2027", "FCFA/kg", AVERTISSEMENT, SOURCE):
+        assert attendu in t, attendu
+    assert "▲" in t and "▼" in t
+    assert "dont 1 avec risque de hausse" in t
+
+
+def test_pdf_ligne_sans_prevision_hors_alerte(client_connecte, base_archives):             # Review Focus n° 2
+    sans = next(l for l in _lignes(client_connecte) if l["prevision"] is None)
+    _selectionner(base_archives, _compte_id(base_archives), (sans["marche"], sans["cereale"]))
+    t = texte_pdf(client_connecte.get(f"{EX}/2026-12/note.pdf").content)
+    assert "pas de prévision" in t and "avec risque de hausse" not in t
+
+
+def test_pdf_echappe_la_note(client_connecte, base_archives):
+    _selectionner(base_archives, _compte_id(base_archives), ("Boromo", "mil"),
+                  notes={("Boromo", "mil"): "<b>gras</b> & <script>x</script>"})
+    t = texte_pdf(client_connecte.get(f"{EX}/2026-12/note.pdf").content)
+    assert "<b>gras</b>" in t and "<script>x</script>" in t
+
+
+def test_exports_selection_vide(client_connecte, base_archives):                           # Review Focus n° 5
+    pdf = client_connecte.get(f"{EX}/2026-12/note.pdf")
+    assert pdf.status_code == 200 and "Aucun marché sélectionné pour cette réunion" in texte_pdf(pdf.content)
+    xlsx = client_connecte.get(f"{EX}/2026-12/selection.xlsx")
+    assert xlsx.status_code == 200 and "Aucun marché sélectionné pour cette réunion" in cellules(xlsx.content)
+
+
+def test_excel_liste(client_connecte, base_archives):
+    r = client_connecte.get(f"{EX}/2026-12/liste.xlsx")
+    assert r.status_code == 200 and r.headers["content-type"] == XLSX_MIME
+    assert r.headers["content-disposition"] == 'attachment; filename="SahelPredict_liste_2026-12.xlsx"'
+    ws = load_workbook(io.BytesIO(r.content))["Liste"]
+    entetes = [c.value for c in ws[1]]
+    assert entetes[0] == "Marché" and "Région" in entetes and "Risque de hausse" in entetes
+    donnees = [ligne for ligne in ws.iter_rows(min_row=2, values_only=True) if ligne[0] and not str(ligne[0]).startswith("Source")]
+    assert len(donnees) == 120
+    assert str(ws.cell(ws.max_row, 1).value).startswith("Source : PAM")
+    colonne = entetes.index("Prévision (FCFA/kg)")
+    nombres = [l[colonne] for l in donnees if l[colonne] is not None]
+    assert nombres and all(isinstance(n, (int, float)) for n in nombres)
+    absentes = [l for l in donnees if l[colonne] is None]
+    assert absentes and all("pas de prévision" in l for l in absentes)
+    alertes = [l for l in donnees if l[entetes.index("Risque de hausse")] == "risque de hausse"]
+    assert len(alertes) == client_connecte.get("/api/v1/reunions/2026-12").json()["chiffres"]["alertes"]
+
+
+def test_excel_selection_et_notes(client_connecte, base_archives):
+    _selectionner(base_archives, _compte_id(base_archives), ("Boromo", "mil"), ("Boromo", "mais"),
+                  notes={("Boromo", "mil"): "à surveiller"})
+    r = client_connecte.get(f"{EX}/2026-12/selection.xlsx")
+    assert r.headers["content-disposition"] == 'attachment; filename="SahelPredict_selection_2026-12.xlsx"'
+    ws = load_workbook(io.BytesIO(r.content))["Sélection"]
+    donnees = [l for l in ws.iter_rows(min_row=2, values_only=True) if l[0] == "Boromo"]
+    assert len(donnees) == 2
+    assert any("à surveiller" in l for l in donnees)
+    assert str(ws.cell(ws.max_row, 1).value).startswith("Source : PAM")
+
+
+def test_excel_injection_de_formule(client_connecte, base_archives):
+    notes = {("Boromo", "mil"): "=HYPERLINK(\"http://x\",\"a\")", ("Boromo", "mais"): "+1+1",
+             ("Boromo", "sorgho"): "@SUM(1)"}
+    _selectionner(base_archives, _compte_id(base_archives), ("Boromo", "mil"), ("Boromo", "mais"),
+                  ("Boromo", "sorgho"), notes=notes)
+    ws = load_workbook(io.BytesIO(client_connecte.get(f"{EX}/2026-12/selection.xlsx").content))["Sélection"]
+    colonne = [c.value for c in ws[1]].index("Note")
+    trouvees = {ws.cell(i, colonne + 1).value: ws.cell(i, colonne + 1) for i in range(2, ws.max_row)}
+    for valeur in notes.values():
+        cellule = trouvees[valeur]
+        assert cellule.data_type == "s" and cellule.value == valeur
+
+
+def test_exports_personnels(client_connecte, base_archives, bd):
+    from tests.conftest import creer_compte_actif
+    autre = creer_compte_actif(bd, "autre@example.org")
+    _selectionner(bd, autre.id, ("Boromo", "mil"))
+    assert "Aucun marché sélectionné pour cette réunion" in cellules(
+        client_connecte.get(f"{EX}/2026-12/selection.xlsx").content)
+
+
+def test_regles_de_reunion(client_connecte, base_archives):
+    for nom in ("note.pdf", "selection.xlsx", "liste.xlsx"):
+        assert client_connecte.get(f"{EX}/2026-13/{nom}").status_code == 422
+        r404 = client_connecte.get(f"{EX}/2026-06/{nom}")
+        assert r404.status_code == 404 and "Aucune publication pour la réunion de 2026-06" in r404.json()["detail"]
+    assert client_connecte.get(f"{EX}/2026-12/autre.pdf").status_code == 404
+
+
+def test_donnees_trop_anciennes(client_connecte, base_archives):
+    r = client_connecte.get(f"{EX}/2027-06/note.pdf")
+    assert r.status_code == 200
+    t = texte_pdf(r.content)
+    assert "Les derniers prix publiés datent de trop longtemps" in t and "Aucune prévision" in t
+    xlsx = client_connecte.get(f"{EX}/2027-06/liste.xlsx")
+    assert xlsx.status_code == 200
+    assert "Aucune prévision n'est affichée pour cette réunion" in cellules(xlsx.content)
+
+
+def test_mode_reference_exporte_la_grille_affichee(client_connecte, base_archives, monkeypatch):
+    monkeypatch.setattr(confiance, "etat_reunion", lambda bd, h: EtatConfiance(
+        "reference", "reference", confiance.MESSAGE_REFERENCE, False, None, None, 3))
+    ws = load_workbook(io.BytesIO(client_connecte.get(f"{EX}/2026-12/liste.xlsx").content))["Liste"]
+    entetes = [c.value for c in ws[1]]
+    affichee = next(l for l in client_connecte.get("/api/v1/reunions/2026-12").json()["lignes"]
+                    if l["cereale"] == "mil" and l["prevision"] is not None)
+    ligne_x = next(l for l in ws.iter_rows(min_row=2, values_only=True)
+                   if l[0] == affichee["marche"] and l[2] == "mil")
+    assert ligne_x[entetes.index("Prévision (FCFA/kg)")] == pytest.approx(affichee["prevision"])
+    assert ligne_x[entetes.index("Autre méthode")] == "modèle"
+    t = texte_pdf(client_connecte.get(f"{EX}/2026-12/note.pdf").content)
+    assert "affiche la référence" in t
+
+
+def test_exports_exigent_une_session(client, base_archives):
+    for nom in ("note.pdf", "selection.xlsx", "liste.xlsx"):
+        assert client.get(f"{EX}/2026-12/{nom}").status_code == 401
+
+
+# --- carte SVG ---
+
+def _ligne(mid, variation, alerte=False, prevision=True):
+    return LignePrevision(
+        market_id=mid, marche=f"M{mid}", region="R", cereale="mil", mois_origine="2026-10",
+        mois_cible="2027-01", horizon=3, dernier_prix=200.0, prevision=210.0 if prevision else None,
+        borne_basse=None, borne_haute=None, variation_pct=variation if prevision else None, alerte=alerte,
+        reference=None, libelle_reference="naïve corrigée", motif_absence=None if prevision else "x",
+        qualite=Qualite(figees_24m=0, manquants_24m=0, suspects_24m=0), selectionnee=mid == 1)
+
+
+def test_carte_svg_contour_de_repli():
+    marches = [Marche(market_id=i, nom=f"M{i}", region="R", latitude=11 + i, longitude=-2 + i * 0.5)
+               for i in (1, 2, 3, 4, 5)]
+    lignes = [_ligne(1, -5.0), _ligne(2, 0.5), _ligne(3, 4.0), _ligne(4, 9.0, alerte=True), _ligne(5, 0, prevision=False)]
+    svg = carte_svg.dessiner(lignes, carte_svg.CONTOUR_REPLI, marches)
+    assert svg.startswith("<svg") and 'viewBox="0 0 600 520"' in svg
+    for couleur in ("#8A949B", "#C9CED2", "#EBCB8B", "#A63A1E"):
+        assert couleur in svg
+    assert svg.count("<circle") >= 5 + 1          # un cercle par marché, plus l'anneau de l'alerte
+    assert "Sahel non couvert" in svg
+    assert "<path" in svg                          # contour
+
+
+def test_carte_svg_echappe_les_noms():
+    marches = [Marche(market_id=1, nom="A<b>&", region="R", latitude=12, longitude=-1)]
+    svg = carte_svg.dessiner([_ligne(1, 1.0)], carte_svg.CONTOUR_REPLI, marches)
+    assert "A<b>&" not in svg and "A&lt;b&gt;&amp;" in svg
