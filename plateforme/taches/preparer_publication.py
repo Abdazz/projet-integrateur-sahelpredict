@@ -32,8 +32,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from sahelapi import db
+from sahelapi.audit import journaliser
 from sahelapi.config import reglages
 from sahelapi.confiance import NBSP, entier_fr
+from sahelapi.gestion_comptes import ORIGINE_CLI
 from sahelapi.libelles import ETAPES, NIVEAUX_CONTROLE, STATUTS_ETAPE
 from sahelapi.modeles import Publication, Travail
 
@@ -157,13 +159,18 @@ def _demarrer(travail_id: int, dossier: Path):
         )
 
 
-def lancer(bd: Session, *, auteur_id: int | None, fichier: Path | None, attendre: bool) -> Travail:
+def lancer(bd: Session, *, auteur_id: int | None, fichier: Path | None, attendre: bool,
+           ip: str | None = None) -> Travail:
     """Crée un travail de préparation et lance son sous-processus.
 
     Sous le verrou de transaction ``sahelpredict:lancement`` : refus si un brouillon attend sa relecture,
     ou si une préparation est en cours (un travail « en_cours » de plus de 60 s dont le verrou de session
     ``sahelpredict:preparation`` est libre est d'abord marqué interrompu). ``attendre`` : attend la fin du
     sous-processus et renvoie le travail relu ; sinon un fil démon récupère le processus à sa fin.
+
+    L'entrée ``preparation_lancee`` du journal est validée dans la même transaction que le travail (seul
+    point de journalisation, pour la route comme pour la ligne de commande) ; ``auteur_id=None`` désigne
+    la ligne de commande (``details.origine``).
     """
     if fichier is not None:
         fichier = Path(fichier)
@@ -197,6 +204,8 @@ def lancer(bd: Session, *, auteur_id: int | None, fichier: Path | None, attendre
             except OSError as e:
                 raise ErreurPreparation(f"Fichier illisible{NBSP}: {fichier}.") from e
         travail.dossier = _relatif(dossier)
+        journaliser(bd, "preparation_lancee", acteur_id=auteur_id, cible=f"travail:{travail.id}",
+                    details={**(ORIGINE_CLI if auteur_id is None else {}), "source": travail.source}, ip=ip)
         bd.commit()
     except BaseException:
         bd.rollback()

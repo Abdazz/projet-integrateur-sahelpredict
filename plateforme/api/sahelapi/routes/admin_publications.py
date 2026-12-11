@@ -10,7 +10,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import affichage, publications
-from ..audit import journaliser
 from ..confiance import NBSP
 from ..db import session
 from ..modeles import Compte, Publication, Travail
@@ -116,16 +115,13 @@ def lancer_preparation(
     chemin = _enregistrer(fichier) if fichier is not None and fichier.filename else None
     try:
         try:
-            travail = pp.lancer(bd, auteur_id=acteur.id, fichier=chemin, attendre=False)
+            # lancer journalise « preparation_lancee » dans la transaction qui crée le travail.
+            travail = pp.lancer(bd, auteur_id=acteur.id, fichier=chemin, attendre=False, ip=ip)
         except pp.ErreurPreparation as e:
             raise HTTPException(409, str(e)) from None
     finally:
         if chemin is not None:  # lancer a copié le fichier dans le dossier du travail
             shutil.rmtree(chemin.parent, ignore_errors=True)
-    # lancer valide (ou annule) sa propre transaction : l'entrée du journal a sa propre validation.
-    journaliser(bd, "preparation_lancee", acteur_id=acteur.id, cible=f"travail:{travail.id}",
-                details={"source": travail.source}, ip=ip)
-    bd.commit()
     return _travail_sortie(bd, travail)
 
 

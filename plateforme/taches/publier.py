@@ -1,5 +1,10 @@
 """Publication calculée : enregistre les prévisions du modèle (h = 3 et h = 4) pour une origine.
 
+``publier`` n'amorce qu'une base sans publication calculée (usage de ``taches.initialiser``) : il
+refuse toute origine déjà publiée et toute base qui contient déjà une publication calculée. La
+publication mensuelle passe uniquement par ``taches.preparer_publication`` (interface ou ligne de
+commande), qui seul assure relecture, contrôles de qualité, verrou et journal.
+
 Exécution : ``python -m taches.publier [AAAA-MM]`` (depuis plateforme/).
 """
 import hashlib
@@ -10,12 +15,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import predire
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sahelapi.affichage import dernier_mois_publie
 from sahelapi.config import reglages
 from sahelapi.confiance import NBSP
 from sahelapi.modeles import Prevision, Publication
+
+MSG_PREPARATION = (
+    "la publication mensuelle passe par «\u00a0python -m taches.preparer_publication\u00a0» (ou par l'interface)"
+)
 
 
 def _sha256(chemin) -> str:
@@ -102,13 +112,27 @@ def creer_publication(bd: Session, origine: str, *, statut: str, chemin_donnees:
 
 
 def publier(bd: Session, mois_origine: str | None = None) -> int:
-    """Crée une publication publiée source « calcul » (méthode « modele ») et renvoie son identifiant.
+    """Amorce une base : crée la première publication publiée source « calcul » (méthode « modele ») et
+    renvoie son identifiant.
 
-    Lève ``predire.EntreeInvalide`` si l'origine est postérieure au dernier mois publié, ou
-    antérieure au dernier mois chargé en base : les origines passées ne sont jamais recalculées
-    (spec, section 12), sinon le lot final (origine 2026-07) deviendrait une « réunion ».
+    Lève ``predire.EntreeInvalide`` si l'origine est déjà publiée ou si la base contient déjà une
+    publication calculée publiée (la suite passe par ``preparer_publication``), si l'origine est
+    postérieure au dernier mois publié, ou antérieure au dernier mois chargé en base : les origines
+    passées ne sont jamais recalculées (spec, section 12), sinon le lot final (origine 2026-07)
+    deviendrait une « réunion ».
     """
     origine = predire.mois_valide(mois_origine) if mois_origine else predire.dernier_mois_publie()
+    # Les archives importées (source « archive ») ne comptent pas : elles précèdent l'amorçage.
+    calculees = set(bd.scalars(
+        select(Publication.mois_origine).where(Publication.visible(), Publication.source == "calcul")
+    ))
+    if origine in calculees:
+        raise predire.EntreeInvalide(f"Origine {origine} déjà publiée{NBSP}: {MSG_PREPARATION}.")
+    if calculees:
+        raise predire.EntreeInvalide(
+            f"La base contient déjà une publication calculée (origine {max(calculees)}){NBSP}: "
+            f"{MSG_PREPARATION}."
+        )
     return creer_publication(bd, origine, statut="publiee",
                              chemin_donnees=reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
 

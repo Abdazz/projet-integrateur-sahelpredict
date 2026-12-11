@@ -18,7 +18,7 @@ from sqlalchemy import func
 from sahelapi import config
 from sahelapi.confiance import NBSP
 from sahelapi.config import reglages
-from sahelapi.modeles import Prevision, Prix, Publication, Travail
+from sahelapi.modeles import EntreeJournal, Prevision, Prix, Publication, Travail
 from taches import preparer_publication, source_pam
 from taches.preparer_publication import ErreurPreparation
 from tests import fabrique_pam
@@ -297,9 +297,9 @@ def test_fichier_introuvable(bd, tmp_path, dossier_travail, sans_sous_processus)
 # --- publier du lot 1 et creer_publication ---
 
 def test_publier_du_lot1_inchange(bd):
-    """``publier`` du lot 1 garde son comportement (les tests de ``test_taches_publication.py`` et
-    ``test_publier_refuse_une_origine_anterieure`` restent dans la suite) : publication publiée et datée,
-    empreinte du CSV de data/processed, même origine republiable (lot 1), origine antérieure refusée."""
+    """``publier`` du lot 1 garde son comportement d'amorçage (les tests de ``test_taches_publication.py``
+    et ``test_publier_refuse_une_origine_anterieure`` restent dans la suite) : publication publiée et datée,
+    empreinte du CSV de data/processed ; ensuite, toute nouvelle publication passe par la préparation."""
     import predire
     from taches import charger_donnees, publier
 
@@ -310,9 +310,63 @@ def test_publier_du_lot1_inchange(bd):
     assert (pub.source, pub.methode, pub.fichier_source) == ("calcul", "modele", None)
     assert pub.empreinte_donnees == sha256(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
     assert pub.empreinte_modele == sha256(reglages().racine_depot / "modeles/modele_h3.joblib")
-    assert publier.publier(bd) != pid  # origine par défaut : dernier mois des données, toujours acceptée
-    with pytest.raises(predire.EntreeInvalide, match=r"antérieur au dernier mois publié \(2026-10\)"):
+    with pytest.raises(predire.EntreeInvalide, match=r"déjà une publication calculée \(origine 2026-10\)"):
         publier.publier(bd, "2026-07")
+
+
+def test_publier_refuse_une_origine_deja_publiee(bd):
+    """``publier`` n'amorce qu'une base sans publication calculée : une seconde publication de la même
+    origine (ou de toute autre) passerait sans relecture, contrôles, verrou ni journal."""
+    import predire
+    from taches import charger_donnees, publier
+
+    charger_donnees.charger(bd)
+    pid = publier.publier(bd, "2026-10")
+    for origine in ("2026-10", None):
+        with pytest.raises(predire.EntreeInvalide, match=r"preparer_publication"):
+            publier.publier(bd, origine)
+    assert [p.id for p in bd.query(Publication).filter_by(source="calcul")] == [pid]
+
+
+def test_publier_refuse_si_une_publication_calculee_existe(bd):
+    """Une publication calculée publiée, quelle que soit son origine, ferme ``publier``."""
+    import predire
+    from taches import charger_donnees, publier
+
+    charger_donnees.charger(bd)
+    publier.creer_publication(bd, "2026-10", statut="publiee",
+                              chemin_donnees=reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
+    bd.query(Publication).update({"mois_origine": "2026-09"})
+    bd.commit()
+    with pytest.raises(predire.EntreeInvalide, match=r"déjà une publication calculée \(origine 2026-09\)"):
+        publier.publier(bd, "2026-10")
+    assert bd.query(Publication).count() == 1
+
+
+def test_lancer_en_ligne_de_commande_journalise(bd, sans_sous_processus):
+    t = preparer_publication.lancer(bd, auteur_id=None, fichier=None, attendre=False)
+    bd.expire_all()
+    (e,) = bd.query(EntreeJournal).filter_by(action="preparation_lancee").all()
+    assert (e.acteur_id, e.cible, e.ip) == (None, f"travail:{t.id}", None)
+    assert e.details == {"origine": "ligne_de_commande", "source": "hdx"}
+
+
+def test_lancer_par_un_administrateur_journalise_sans_origine(bd, sans_sous_processus):
+    from tests.conftest import creer_compte_actif
+
+    admin = creer_compte_actif(bd, "admin@sp.org", role="administrateur")
+    t = preparer_publication.lancer(bd, auteur_id=admin.id, fichier=None, attendre=False, ip="10.0.0.9")
+    bd.expire_all()
+    (e,) = bd.query(EntreeJournal).filter_by(action="preparation_lancee").all()
+    assert (e.acteur_id, e.cible, e.ip, e.details) == (admin.id, f"travail:{t.id}", "10.0.0.9", {"source": "hdx"})
+
+
+def test_lancer_refuse_ne_journalise_rien(bd, sans_sous_processus):
+    preparer_publication.lancer(bd, auteur_id=None, fichier=None, attendre=False)
+    with pytest.raises(ErreurPreparation):
+        preparer_publication.lancer(bd, auteur_id=None, fichier=None, attendre=False)
+    bd.expire_all()
+    assert bd.query(EntreeJournal).filter_by(action="preparation_lancee").count() == 1
 
 
 def test_creer_publication_brouillon_exige_un_mois_nouveau(bd, tmp_path):

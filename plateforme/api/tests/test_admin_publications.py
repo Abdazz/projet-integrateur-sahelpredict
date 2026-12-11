@@ -52,9 +52,10 @@ def lancement_factice(monkeypatch):
     """Remplace ``preparer_publication.lancer`` : enregistre ses arguments et le contenu du fichier reçu."""
     appels = []
 
-    def lancer(bd, *, auteur_id, fichier, attendre):
+    def lancer(bd, *, auteur_id, fichier, attendre, ip=None):
         contenu = Path(fichier).read_bytes() if fichier is not None else None
-        appels.append({"auteur_id": auteur_id, "fichier": fichier, "contenu": contenu, "attendre": attendre})
+        appels.append({"auteur_id": auteur_id, "fichier": fichier, "contenu": contenu, "attendre": attendre,
+                       "ip": ip})
         travail = Travail(type="preparation_publication", statut="en_cours",
                           source="fichier" if fichier is not None else "hdx",
                           etapes=preparer_publication.etapes_initiales(), cree_par=auteur_id)
@@ -82,15 +83,34 @@ def test_lancer_une_preparation(client, bd, admin, lancement_factice):
     assert appel["contenu"] == b"date,price\n1,2\n"
     # Fichier temporaire propre à la route, supprimé après le lancement.
     assert appel["fichier"].is_absolute() and not appel["fichier"].exists()
-    (e,) = entrees(bd, "preparation_lancee")
-    assert (e.acteur_id, e.cible, e.details) == (admin.id, f"travail:{corps['id']}", {"source": "fichier"})
+    assert appel["auteur_id"] == admin.id and appel["ip"]  # lancer journalise lui-même (acteur, adresse)
+    assert entrees(bd, "preparation_lancee") == []  # la route n'ajoute aucune entrée de son côté
 
 
 def test_lancer_sans_fichier_telecharge_hdx(client, bd, admin, lancement_factice):
     r = client.post(f"{URL}/publications/preparations")
     assert r.status_code == 202, r.text
     assert lancement_factice[0]["fichier"] is None and r.json()["source"] == "hdx"
-    assert entrees(bd, "preparation_lancee")[0].details == {"source": "hdx"}
+
+
+def test_lancer_par_la_route_journalise_une_seule_fois(client, bd, admin, monkeypatch, tmp_path):
+    """Avec le vrai ``lancer`` (sous-processus remplacé) : une seule entrée, au nom de l'administrateur."""
+    monkeypatch.setenv("SAHELPREDICT_DOSSIER_TRAVAIL", str(tmp_path / "travail"))
+    config.reglages.cache_clear()
+
+    class Processus:
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(preparer_publication, "_demarrer", lambda travail_id, dossier: Processus())
+    try:
+        r = client.post(f"{URL}/publications/preparations")
+    finally:
+        config.reglages.cache_clear()
+    assert r.status_code == 202, r.text
+    (e,) = entrees(bd, "preparation_lancee")
+    assert (e.acteur_id, e.cible, e.details) == (admin.id, f"travail:{r.json()['id']}", {"source": "hdx"})
+    assert e.ip
 
 
 def test_lancer_refuse_un_chemin_du_client(client, bd, admin, lancement_factice):

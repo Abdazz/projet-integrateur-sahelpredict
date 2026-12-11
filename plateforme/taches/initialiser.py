@@ -1,8 +1,8 @@
 """Initialisation complète de la base : migrations, données, archives et publication calculée.
 
 Exécution : ``python -m taches.initialiser`` (depuis plateforme/). Idempotente : une seconde
-exécution ne crée rien de nouveau (la publication calculée n'est refaite que si l'origine
-a changé). Le rechargement des prix de ``data/processed`` se fait en insertion seule
+exécution ne crée rien de nouveau (la publication calculée d'amorçage n'est créée que si la base
+n'en contient aucune ; les suivantes passent par ``taches.preparer_publication``). Le rechargement des prix de ``data/processed`` se fait en insertion seule
 (``charger_donnees.charger``) : il ne modifie jamais un prix existant ni n'enregistre de révision, pour ne
 pas défaire les prix chargés par une publication mensuelle.
 """
@@ -37,8 +37,7 @@ def initialiser(bd: Session) -> dict:
     origine = predire.dernier_mois_publie()
     existante = bd.scalar(
         select(func.count()).select_from(Publication).where(
-            Publication.source == "calcul", Publication.methode == "modele", Publication.visible(),
-            Publication.mois_origine == origine,
+            Publication.source == "calcul", Publication.visible(),
         )
     )
     publication = None if existante else publier.publier(bd, origine)
@@ -54,7 +53,7 @@ def main() -> None:
     if r["publication_creee"]:
         print(f"Publication calculée créée pour l'origine {r['origine']} (n° {r['publication_creee']}).")
     else:
-        print(f"Publication calculée déjà présente pour l'origine {r['origine']} : rien à faire.")
+        print("Publication calculée déjà présente (les suivantes passent par taches.preparer_publication) : rien à faire.")
 
 
 if __name__ == "__main__":
