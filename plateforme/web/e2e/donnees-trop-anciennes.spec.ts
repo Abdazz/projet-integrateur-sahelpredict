@@ -1,16 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { ETAT_SESSION, ID_BOROMO, moisSuivant } from "./aides";
+import { ETAT_SESSION, ID_BOROMO, moisLointain } from "./aides";
 
 // Réunion lointaine (horizon de 5 mois ou plus) : chaque page montre le bandeau « données trop anciennes »
 // et aucun tableau vide qui laisserait croire à l'absence de risque.
 test.use({ storageState: ETAT_SESSION });
-
-function moisLointain(): string {
-  const d = new Date();
-  let mois = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-  for (let i = 0; i < 12; i += 1) mois = moisSuivant(mois);
-  return mois;
-}
 
 const PAGES = ["/", "/carte", "/marches", "/regions", "/selection", `/marches/${ID_BOROMO}`];
 

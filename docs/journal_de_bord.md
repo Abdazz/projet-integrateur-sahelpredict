@@ -35,6 +35,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 03/12/2026 | A. A. ZOROM | J7 : modèles livrés, fiche du modèle, API, tableau de bord protégé, 13 tests, Dockerfile (image construite et testée), surveillance, script de la vidéo | src/entrainer.py, src/predire.py, src/api.py, app/interface.py, tests/, docs/ |
 | 10/12/2026 | A. A. ZOROM | Exception à la règle de relecture : pull request n° 15 (J6, J7 et corrections des retours J2 à J5) fusionnée sans relecture, à la demande de A. A. ZOROM ; relecture a posteriori demandée aux deux autres membres | Pull request n° 15 |
 | 11/12/2026 | A. A. ZOROM | Plateforme web, lot 1 : API FastAPI et base PostgreSQL, site Next.js, pile Docker complète (db, mailpit, api, web), tests de bout en bout (parcours, accessibilité WCAG 2.2 AA, mobile, réseau limité) et mesures Lighthouse ; code produit avec l'assistance d'une IA (Claude), relu et vérifié tâche par tâche avant intégration ; démonstration locale seulement | plateforme/, plateforme/README.md |
+| 11/12/2026 | A. A. ZOROM | Plateforme web, lot 2 : publication mensuelle en étapes contrôlées, statut des publications, suivi de la fiabilité, tableau de surveillance, journal d'audit et administration des comptes ; code produit avec l'assistance d'une IA (Claude), relu et vérifié tâche par tâche avant intégration ; démonstration locale seulement | plateforme/, plateforme/README.md |
 
 ## Rétrospectives (samedi, 10 minutes)
 

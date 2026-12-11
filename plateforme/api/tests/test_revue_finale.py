@@ -1,6 +1,7 @@
 """Corrections de la revue finale du lot 1 : bandeau par publication, mode référence, IP derrière Caddy,
 publication, suivi, sélections, prévisions passées, purge et garde-fous des tests."""
 import io
+import ipaddress
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -53,6 +54,27 @@ def _ip_de_caddy_et_drapeaux() -> tuple[str, str]:
 def test_seul_caddy_est_un_relais_de_confiance():
     caddy, autorisees = _ip_de_caddy_et_drapeaux()
     assert caddy == autorisees
+
+
+def test_ip_range_exclut_caddy():
+    """Les adresses dynamiques du réseau relais (ip_range) ne peuvent jamais prendre l'adresse fixe de Caddy."""
+    texte = COMPOSE.read_text(encoding="utf-8")
+    # Bloc du réseau relais dans la section racine « networks: » (jusqu'à la section racine suivante).
+    bloc = re.search(r"\nnetworks:\n  relais:\n((?:[ #].*\n|\n)*)", texte)
+    assert bloc, "réseau relais attendu dans la section networks de la composition"
+    sous_reseau = re.search(r"- subnet:\s*([\d./]+)", bloc.group(1))
+    plage = re.search(r"\n\s+ip_range:\s*([\d./]+)", bloc.group(1))
+    assert sous_reseau and plage, "subnet et ip_range attendus dans l'IPAM du réseau relais"
+    sous_reseau, plage = ipaddress.ip_network(sous_reseau.group(1)), ipaddress.ip_network(plage.group(1))
+    caddy, _ = _ip_de_caddy_et_drapeaux()
+    assert sous_reseau == ipaddress.ip_network("172.30.41.0/24")
+    assert plage.subnet_of(sous_reseau)
+    assert ipaddress.ip_address(caddy) in sous_reseau
+    assert ipaddress.ip_address(caddy) not in plage
+    passerelle = re.search(r"\n\s+gateway:\s*([\d.]+)", bloc.group(1))
+    assert passerelle, "passerelle fixée attendue (sinon Docker la prend dans ip_range)"
+    assert ipaddress.ip_address(passerelle.group(1)) in sous_reseau
+    assert passerelle.group(1) != caddy
 
 
 def _appli_ip(confiance_ip: str):

@@ -1,18 +1,38 @@
 import { expect, test } from "@playwright/test";
-import { ETAT_SESSION, ID_BOROMO } from "./aides";
+import { ETAT_SESSION, ETAT_SESSION_ADMIN, ID_BOROMO } from "./aides";
 
 test.use({ storageState: ETAT_SESSION });
 
 test.describe("mobile 360 × 740", () => {
-  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  // Un contexte par page : session de l'analyste, ou de l'administrateur pour l'espace d'administration.
+  const PAGES = [
+    { chemin: "/", etat: ETAT_SESSION },
+    { chemin: "/marches", etat: ETAT_SESSION },
+    { chemin: `/marches/${ID_BOROMO}`, etat: ETAT_SESSION },
+    { chemin: "/suivi", etat: ETAT_SESSION },
+    { chemin: "/admin", etat: ETAT_SESSION_ADMIN },
+    { chemin: "/admin/comptes", etat: ETAT_SESSION_ADMIN },
+    { chemin: "/admin/publications", etat: ETAT_SESSION_ADMIN },
+    { chemin: "/admin/surveillance", etat: ETAT_SESSION_ADMIN },
+    { chemin: "/admin/journal", etat: ETAT_SESSION_ADMIN },
+  ];
 
-  for (const chemin of ["/", "/marches", `/marches/${ID_BOROMO}`]) {
-    test(`${chemin} ne déborde pas horizontalement`, async ({ page }) => {
+  for (const { chemin, etat } of PAGES) {
+    test(`${chemin} ne déborde pas horizontalement`, async ({ browser }) => {
+      const contexte = await browser.newContext({
+        storageState: etat,
+        viewport: { width: 360, height: 740 },
+        isMobile: true,
+        hasTouch: true,
+        locale: "fr-FR",
+      });
+      const page = await contexte.newPage();
       await page.goto(chemin);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       const largeur = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(largeur).toBeLessThanOrEqual(360);
+      expect(largeur, chemin).toBeLessThanOrEqual(360);
+      await contexte.close();
     });
   }
 });

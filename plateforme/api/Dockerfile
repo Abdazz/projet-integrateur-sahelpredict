@@ -23,7 +23,10 @@ COPY plateforme/api/ plateforme/api/
 COPY plateforme/taches/ plateforme/taches/
 COPY plateforme/donnees/ plateforme/donnees/
 
-RUN useradd --system --create-home --uid 10001 sahel && chown -R sahel /app
+# Dossier de travail des préparations (point de montage du volume sahelpredict_travail) : créé avant le chown,
+# pour qu'un volume neuf hérite du propriétaire sahel.
+RUN mkdir -p plateforme/donnees/travail \
+    && useradd --system --create-home --uid 10001 sahel && chown -R sahel /app
 USER sahel
 WORKDIR /app/plateforme/api
 # Git est absent de l'image : le commit des publications calculées vient de cet argument

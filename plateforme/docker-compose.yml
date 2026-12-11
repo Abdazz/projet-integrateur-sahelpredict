@@ -51,6 +51,10 @@ services:
               "--proxy-headers", "--forwarded-allow-ips=172.30.41.10"]
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      # Dossiers de travail des préparations de publication (fichiers du PAM, CSV préparés) : conservés entre
+      # deux reconstructions de l'image, jamais dans data/raw ni data/processed.
+      - sahelpredict_travail:/app/plateforme/donnees/travail
     networks:
       - default
       - relais
@@ -90,6 +94,12 @@ networks:
     ipam:
       config:
         - subnet: 172.30.41.0/24
+          # Adresses dynamiques prises dans 172.30.41.128 à 172.30.41.255 seulement : aucun conteneur ne peut
+          # recevoir l'adresse fixe de Caddy (172.30.41.10), la seule crue pour X-Forwarded-For.
+          ip_range: 172.30.41.128/25
+          # Passerelle fixée (sinon Docker la prend dans ip_range) : adresse vue par l'API pour un navigateur de l'hôte.
+          gateway: 172.30.41.1
 
 volumes:
   sahelpredict_pgdata:
+  sahelpredict_travail:

@@ -1,31 +1,48 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { ETAT_SESSION, ID_BOROMO, fixerTheme } from "./aides";
+import { ETAT_SESSION, ETAT_SESSION_ADMIN, ID_BOROMO, fixerTheme, moisLointain } from "./aides";
 
 // Normes visées : WCAG 2.2 niveaux A et AA.
 const ETIQUETTES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-const PAGES = [
-  { chemin: "/connexion", public: true },
-  { chemin: "/", public: false },
-  { chemin: "/carte", public: false },
-  { chemin: "/marches", public: false },
-  { chemin: `/marches/${ID_BOROMO}`, public: false },
-  { chemin: "/selection", public: false },
-  { chemin: "/regions", public: false },
-  { chemin: "/methode", public: false },
-  { chemin: "/compte", public: false },
+type Session = "aucune" | "analyste" | "administrateur";
+
+const PAGES: { chemin: string; session: Session }[] = [
+  { chemin: "/connexion", session: "aucune" },
+  { chemin: "/", session: "analyste" },
+  // Accueil en état « données trop anciennes » (bandeau, message sans horizon, aucune prévision).
+  { chemin: `/?reunion=${moisLointain()}`, session: "analyste" },
+  { chemin: "/carte", session: "analyste" },
+  { chemin: "/marches", session: "analyste" },
+  { chemin: `/marches/${ID_BOROMO}`, session: "analyste" },
+  { chemin: "/selection", session: "analyste" },
+  { chemin: "/regions", session: "analyste" },
+  { chemin: "/suivi", session: "analyste" },
+  { chemin: "/methode", session: "analyste" },
+  { chemin: "/compte", session: "analyste" },
+  // Espace d'administration : session du compte administrateur e2e.
+  { chemin: "/admin", session: "administrateur" },
+  { chemin: "/admin/comptes", session: "administrateur" },
+  { chemin: "/admin/publications", session: "administrateur" },
+  { chemin: "/admin/surveillance", session: "administrateur" },
+  { chemin: "/admin/journal", session: "administrateur" },
 ];
+
+function etatDeSession(session: Session) {
+  if (session === "aucune") return { cookies: [], origins: [] };
+  return session === "analyste" ? ETAT_SESSION : ETAT_SESSION_ADMIN;
+}
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`accessibilité, thème ${theme === "light" ? "clair" : "sombre"}`, () => {
     test.use({ storageState: ETAT_SESSION, colorScheme: theme });
 
-    for (const { chemin, public: publique } of PAGES) {
+    for (const { chemin, session } of PAGES) {
       test(`${chemin} sans violation WCAG 2.2 A et AA`, async ({ browser }) => {
-        // La page de connexion se teste sans session (sinon l'accueil serait servi à la place).
+        // La page de connexion se teste sans session (sinon l'accueil serait servi à la place) ;
+        // les pages d'administration avec la session de l'administrateur (404 pour tout autre compte).
         const contexte = await browser.newContext({
-          storageState: publique ? { cookies: [], origins: [] } : ETAT_SESSION,
+          storageState: etatDeSession(session),
           colorScheme: theme,
           locale: "fr-FR",
         });

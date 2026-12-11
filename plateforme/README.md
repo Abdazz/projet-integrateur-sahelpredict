@@ -1,4 +1,4 @@
-# SahelPredict : plateforme web (lot 1)
+# SahelPredict : plateforme web (lots 1 et 2)
 
 Plateforme de consultation des prévisions à un horizon de 3 à 4 mois du prix de détail du mil, du sorgho et du maïs sur 40 marchés du Burkina Faso, destinée aux analystes de la sécurité alimentaire qui préparent la réunion de programmation du mois. Le lot 1 reprend le modèle du prototype J7 (Gradient Boosting résiduel combiné à la naïve corrigée de la saisonnalité, à poids égaux) derrière une API, une base de données et un site web. Démonstration locale seulement.
 
@@ -8,7 +8,7 @@ Prérequis : Docker avec Compose. Depuis la racine du dépôt :
 
 ```bash
 SAHELPREDICT_COMMIT=$(git rev-parse --short HEAD) docker compose -f plateforme/docker-compose.yml up -d --build
-docker compose -f plateforme/docker-compose.yml exec -T api python -m taches.initialiser
+docker compose -f plateforme/docker-compose.yml exec -T api python -m taches.initialiser   # migrations comprises
 docker compose -f plateforme/docker-compose.yml exec api python -m taches.comptes creer prenom.nom@exemple.org \
   --nom "Prénom Nom" --organisation "Organisation" --fonction "Analyste"
 ```
@@ -25,11 +25,36 @@ Le mot de passe est demandé en saisie masquée (12 caractères au moins). Ouvri
 
 Tous les ports publiés sont liés à la boucle locale (127.0.0.1) : depuis le réseau, personne ne lit les liens de réinitialisation ni les liens d'accès de Mailpit, ni ne se connecte à PostgreSQL. Contrôle : `ss -ltn` ne doit montrer 5434, 1025, 8025, 3000 et 8000 que sur 127.0.0.1.
 
-**Adresse du client.** Caddy (`plateforme/caddy/Caddyfile`) réécrit `X-Forwarded-For` avec l'adresse réelle de la connexion (une valeur envoyée par le client est écrasée) et a une adresse fixe, 172.30.41.10, sur le réseau `relais`. L'API est lancée avec `uvicorn --proxy-headers --forwarded-allow-ips=172.30.41.10` : elle ne croit `X-Forwarded-For` que lorsqu'il vient de Caddy. La limitation des tentatives porte donc sur l'appareil du client (adresse de la passerelle Docker, 172.30.41.1, pour un navigateur de la machine hôte), et non plus sur le conteneur du site. Le relais `/api` de `next.config.ts` ne sert qu'au développement sans Docker (`npm run dev`). Caddy ajoute `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (sauf `/reinitialiser`, qui garde `no-referrer`) et retire `Server` et `Via` ; Next n'envoie plus `X-Powered-By`.
+**Adresse du client.** Caddy (`plateforme/caddy/Caddyfile`) réécrit `X-Forwarded-For` avec l'adresse réelle de la connexion (une valeur envoyée par le client est écrasée) et a une adresse fixe, 172.30.41.10, sur le réseau `relais`. Les adresses dynamiques de ce réseau sont prises dans `ip_range: 172.30.41.128/25` (passerelle fixée à 172.30.41.1) : aucun autre conteneur ne peut recevoir l'adresse de Caddy. Après une modification du réseau dans la composition, relancer avec `up -d --force-recreate api web caddy` (un conteneur seulement redémarré peut recevoir une adresse dynamique) et contrôler par `docker network inspect plateforme_relais` que Caddy a bien 172.30.41.10. L'API est lancée avec `uvicorn --proxy-headers --forwarded-allow-ips=172.30.41.10` : elle ne croit `X-Forwarded-For` que lorsqu'il vient de Caddy. La limitation des tentatives porte donc sur l'appareil du client (adresse de la passerelle Docker, 172.30.41.1, pour un navigateur de la machine hôte), et non plus sur le conteneur du site. Le relais `/api` de `next.config.ts` ne sert qu'au développement sans Docker (`npm run dev`). Caddy ajoute `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (sauf `/reinitialiser`, qui garde `no-referrer`) et retire `Server` et `Via` ; Next n'envoie plus `X-Powered-By`.
 
 La variable `SAHELPREDICT_COMMIT` n'est lue qu'à la construction de l'image de l'API : Git est absent de l'image, et le commit enregistré avec chaque publication calculée provient de cet argument (valeur « inconnu » si elle est omise). Les identifiants de la base et de Mailpit dans `docker-compose.yml` sont des identifiants de développement, à remplacer avant toute mise en ligne.
 
-Gestion des comptes (depuis le conteneur de l'API) : `python -m taches.comptes lister|valider|refuser|desactiver|creer`. Purge mensuelle (à planifier) : `python -m taches.purger` supprime les tentatives de plus de 12 mois et les sessions expirées. Publication : `python -m taches.publier [AAAA-MM]` n'accepte que le dernier mois publié (une origine passée n'est jamais recalculée). Une demande d'accès faite sur le site reste « en attente » jusqu'à `valider`, qui envoie à l'intéressé un lien de 72 heures pour choisir son mot de passe.
+Gestion des comptes (depuis le conteneur de l'API, ou depuis l'espace d'administration du site, voir plus bas) : `python -m taches.comptes lister|valider|refuser|desactiver|reactiver|role|supprimer|creer`. Purge mensuelle (à planifier) : `python -m taches.purger` supprime les tentatives et les entrées du journal d'audit de plus de 12 mois et les sessions expirées. Publication : `python -m taches.publier [AAAA-MM]` n'accepte que le dernier mois publié (une origine passée n'est jamais recalculée). Une demande d'accès faite sur le site reste « en attente » jusqu'à `valider`, qui envoie à l'intéressé un lien de 72 heures pour choisir son mot de passe.
+
+## Lot 2 : administration et suivi
+
+L'espace d'administration (`/admin`) n'est visible que des comptes administrateurs : l'entrée « Administration » de l'en-tête n'apparaît que pour eux, et toute page `/admin` renvoie 404 (et non 403) à un autre compte, comme une adresse inconnue ; les routes d'API `/api/v1/admin/*` exigent le rôle administrateur et le contrôle de l'en-tête `Origin`. Créer un administrateur : `python -m taches.comptes creer COURRIEL --nom ... --organisation ... --fonction ... --admin` (ou « Rendre administrateur » dans `/admin/comptes`).
+
+**Préparer une publication.** Dans `/admin/publications`, « Préparer une publication » lance la préparation du mois, en téléchargeant les deux fichiers du PAM sur HDX, ou à partir du fichier du PAM déposé (CSV, 50 Mo au plus, recours quand HDX est injoignable). En ligne de commande (depuis le conteneur de l'API) : `python -m taches.preparer_publication [--fichier CHEMIN]`. La préparation tourne dans un sous-processus et passe par six étapes affichées en direct : téléchargement (empreintes SHA-256), nettoyage (restreint aux 40 marchés retenus), contrôles de qualité, calcul des prévisions à 3 et 4 mois, relecture par l'administrateur, publication. Tout est écrit dans `plateforme/donnees/travail/<numéro>/`, jamais dans `data/raw` ni `data/processed` ; dans la pile Docker, ce dossier est le volume `sahelpredict_travail` (conservé entre deux reconstructions de l'image, exclu de l'image et ignoré par Git). Une seule préparation à la fois, et un seul brouillon : une préparation est refusée tant qu'un brouillon attend sa relecture.
+
+**Contrôles de qualité.** Chaque contrôle (nouveau mois de données, marchés retenus présents, nouvelles valeurs figées, marchés sans prix récent, retard de publication, dérive des entrées, prix révisés, critères de sélection) a un niveau : « Conforme », « À examiner » ou « Bloquant ». Un contrôle bloquant arrête la préparation (par exemple des données sans aucun mois plus récent que le dernier publié : « Nouveau mois de données »). Un contrôle « À examiner » laisse publier, mais seulement après avoir coché « J'ai pris connaissance des contrôles à examiner ».
+
+**Publier ou abandonner.** La page du brouillon (`/admin/publications/<numéro>`) montre les étapes, le rapport de qualité et l'aperçu des prévisions (avec leur intervalle à 80 % et l'autre méthode), invisible des analystes. « Publier » charge à ce moment les prix nouveaux et révisés, rend la publication visible de tous et la fige (aucune modification possible ensuite) ; « Abandonner » la retire sans rien charger. Les deux actions demandent une confirmation et sont inscrites au journal d'audit. Une publication publiée n'est jamais modifiée.
+
+**Suivi de la fiabilité.** La page `/suivi` (tous les utilisateurs) compare, pour chaque mois cible arrivé depuis novembre 2026, les prévisions publiées avant l'arrivée des prix à ce qui s'est passé : erreur moyenne (MAE) du modèle et de la règle de référence (naïve corrigée de la saisonnalité), avantage, couverture de l'intervalle à 80 %, risques de hausse justes, manqués et fausses alertes, ventilation par région et par céréale, à 3 ou à 4 mois (`?horizon=4`). Un mois cible sans publication archivée avant l'arrivée de ses prix n'est pas compté. Le bandeau de confiance suit la règle « 3 mois consécutifs » : il s'agit de 3 mois évalués consécutifs (un mois sans publication archivée est sauté, pas compté comme un mois favorable), et l'erreur affichée est celle à 3 mois. Le lot final d'octobre 2026 n'entre pas dans le suivi : il est présenté dans la page Méthode. Aujourd'hui, la page affiche « Aucun mois de suivi pour l'instant : les prix de novembre 2026 sont attendus entre mi-décembre et fin janvier. »
+
+**Surveillance et journal.** `/admin/surveillance` présente les cinq indicateurs de `docs/surveillance.md` (erreur du modèle, avantage sur la référence, calibration de l'intervalle, qualité des données, dérive des entrées), avec leur seuil et leur statut, et l'état courant du bandeau. `/admin/journal` liste le journal d'audit (connexions, gestion des comptes, préparations et publications), filtrable par action, période et acteur ; il ne contient ni mot de passe ni secret, et ses entrées sont purgées après 12 mois. `/admin/comptes` permet de valider une demande d'accès (lien de 72 h envoyé), de la refuser avec un motif (envoyé par courriel et conservé), de désactiver, réactiver, changer de rôle et supprimer un compte ; un administrateur ne peut ni se désactiver ni retirer son propre rôle, et au moins un administrateur actif doit rester.
+
+**Limite de taille des dépôts.** Caddy refuse (413) toute requête de plus de 51 Mio sur `/api/v1/admin/publications/preparations` avant qu'elle n'atteigne l'API ; l'API applique sa propre limite de 50 Mio au fichier, avec son message.
+
+**Test de bout en bout qui publie.** `e2e/publication.spec.ts` est le seul test qui écrit dans la base de démonstration (prix fabriqués de novembre 2026, publication). Il sauvegarde la base avant (`pg_dump -Fc` vers `plateforme/web/e2e/.tmp/sauvegarde.dump`), la restaure après (`pg_restore --clean --if-exists`), supprime les dossiers de travail créés, puis contrôle que `GET /api/v1/reunions` est identique et qu'aucun prix de 2026-11 ne reste. Il refuse de démarrer si la base contient déjà des prix de 2026-11 ou un brouillon. Si la restauration échoue, la sauvegarde reste dans `e2e/.tmp/` (ignoré par Git) ; restauration à la main depuis la racine du dépôt :
+
+```bash
+docker compose -f plateforme/docker-compose.yml exec -T db pg_restore --clean --if-exists -U sahelpredict -d sahelpredict \
+  < plateforme/web/e2e/.tmp/sauvegarde.dump
+```
+
+Le fichier déposé est fabriqué par `python -m tests.fabrique_pam --mois-en-plus 1` (depuis `plateforme/api`, avec `SAHELPREDICT_PYTHON`, par défaut `~/.venvs/sahelpredict-plateforme/bin/python`) : données réelles plus un mois synthétique, sans accès au réseau.
 
 ## Architecture
 
@@ -45,15 +70,17 @@ Les images de l'API et du site se construisent depuis la racine du dépôt avec 
 
 | Niveau | Commande | Résultat au 11/12/2026 |
 |---|---|---|
-| API (pytest, base PostgreSQL de test sur le port 5434, nom finissant obligatoirement par `_test`) | `cd plateforme/api && pytest` | 192 réussis |
-| Site (Vitest) | `cd plateforme/web && npm run test` | 236 réussis (25 fichiers) |
+| API (pytest, base PostgreSQL de test sur le port 5434, nom finissant obligatoirement par `_test` ; tests lents de préparation compris, exclus par `-m "not lent"`) | `cd plateforme/api && pytest` | 326 réussis |
+| Site (Vitest) | `cd plateforme/web && npm run test` | 407 réussis (43 fichiers) |
 | Site (ESLint, TypeScript, construction) | `npm run lint`, `npm run typecheck`, `npm run build` | sans erreur |
 | Prototype J7 (racine) | `python -m pytest tests` | 13 réussis |
-| Bout en bout (Playwright, pile Docker lancée, à travers Caddy) | `cd plateforme/web && npm run e2e` | 37 réussis, deux exécutions consécutives |
+| Bout en bout (Playwright, pile Docker lancée, à travers Caddy) | `cd plateforme/web && npm run e2e` | 70 réussis, deux exécutions consécutives (base de démonstration identique avant et après) |
 
-Les tests de bout en bout (`plateforme/web/e2e`) couvrent le parcours de l'analyste (connexion, accueil, carte, fiche de Boromo, sélection avec note, note PDF, thème, déconnexion ; mois de réunion lu dans l'API et l'horloge, jamais codé en dur), le renvoi vers la connexion avec une session invalide (8 pages), l'état « données trop anciennes » sur 6 pages, l'accessibilité (axe-core, WCAG 2.2 A et AA, 9 pages en mode clair et en mode sombre, aucune exclusion nécessaire), l'absence de débordement horizontal à 360 × 740 et l'affichage du bandeau de fiabilité en moins de 3 secondes avec un réseau limité à 1,6 Mbit/s en réception, 750 kbit/s en émission et 300 ms de latence (environ 1,1 s mesuré). La préparation globale initialise la base, crée ou remet à zéro le compte `e2e@sahelpredict.local` et ouvre une session. Le mot de passe vient de `SAHELPREDICT_E2E_MDP` ; s'il est absent, un mot de passe aléatoire est tiré à chaque exécution (jamais affiché ni enregistré). La sélection du compte est vidée avant et après le parcours.
+Les tests de bout en bout (`plateforme/web/e2e`) couvrent le parcours de l'analyste (connexion, accueil, carte, fiche de Boromo, sélection avec note, note PDF, thème, déconnexion ; mois de réunion lu dans l'API et l'horloge, jamais codé en dur), le renvoi vers la connexion avec une session invalide (8 pages), l'état « données trop anciennes » sur 6 pages, l'accessibilité (axe-core, WCAG 2.2 A et AA, 16 pages en mode clair et en mode sombre, dont l'accueil en état « données trop anciennes », `/suivi` et les cinq pages d'administration ; aucune exclusion nécessaire), l'absence de débordement horizontal à 360 × 740 (9 pages, dont `/suivi` et l'administration) et l'affichage du bandeau de fiabilité en moins de 3 secondes avec un réseau limité à 1,6 Mbit/s en réception, 750 kbit/s en émission et 300 ms de latence (environ 1,1 s mesuré). Le lot 2 ajoute l'administration (404 et absence de l'entrée « Administration » pour un utilisateur sur les cinq pages `/admin` ; validation d'une demande d'accès avec le lien `/reinitialiser?jeton=` reçu dans Mailpit ; refus avec le motif « Organisation inconnue » repris dans le courriel ; journal filtré sur « Compte refusé » ; dépôt de plus de 51 Mio refusé par Caddy), la publication de bout en bout (voir plus haut) et le suivi (message de l'état vide, lien vers `/methode#lot-final`, bascule « à 4 mois » dans l'adresse). Le parcours de l'analyste choisit une réunion qui a des prévisions (le mois courant s'il en a, sinon la plus récente publiée) : il ne dépend plus du mois où il est lancé.
 
-### Lighthouse (mobile, accueil, session ouverte, à travers Caddy)
+La préparation globale initialise la base (insertion seule : aucun prix existant n'est réécrit), crée ou remet à zéro le compte `e2e@sahelpredict.local` et le compte administrateur `e2e-admin@sahelpredict.local`, supprime les restes de demandes d'accès des tests (domaine `e2e.sahelpredict.local`) et ouvre une session pour chacun (`e2e/.auth/`, ignoré par Git). Les mots de passe viennent de `SAHELPREDICT_E2E_MDP` et `SAHELPREDICT_E2E_MDP_ADMIN` ; s'ils sont absents, ils sont tirés au hasard à chaque exécution (jamais affichés ni enregistrés). La sélection du compte est vidée avant et après le parcours ; les demandes d'accès créées par les tests sont supprimées à la fin.
+
+### Lighthouse (mobile, accueil et suivi, session ouverte, à travers Caddy)
 
 ```bash
 # Ouvrir une session (cookie sp_session) puis écrire, hors du dépôt, entetes.json : {"Cookie": "sp_session=<valeur>"}
@@ -63,11 +90,15 @@ CHROME_PATH=<chromium de Playwright> node node_modules/lighthouse/cli/index.js h
 
 `cookies.txt` et `entetes.json` sont ignorés par Git dans `plateforme/web` (ils contiennent un cookie de session).
 
-| Mesure (11/12/2026, une exécution, à travers Caddy) | Performance | Accessibilité |
-|---|---|---|
-| Score | 99 | 100 |
+Même commande pour `http://localhost:3000/suivi`.
 
-Cibles : performance d'au moins 90, accessibilité d'au moins 95. FCP et LCP de 0,6 s, TBT de 100 ms, CLS de 0. Mesure faite sur une machine de développement avec l'émulation mobile et le ralentissement simulé par défaut de Lighthouse ; elle varie d'une exécution à l'autre (trois exécutions avant Caddy : 100, 100 et 99).
+| Mesure (11/12/2026, à travers Caddy) | Performance | Accessibilité |
+|---|---|---|
+| Accueil, lot 1 (une exécution) | 99 | 100 |
+| Accueil, lot 2 (trois exécutions) | 100, 100, 100 | 100, 100, 100 |
+| `/suivi`, lot 2 (trois exécutions) | 100, 100, 100 | 100, 100, 100 |
+
+Cibles : performance d'au moins 90, accessibilité d'au moins 95. Lot 2 : FCP et LCP de 0,6 s, TBT de 70 à 90 ms sur l'accueil et de 20 à 30 ms sur `/suivi`, CLS de 0. Mesure faite sur une machine de développement avec l'émulation mobile et le ralentissement simulé par défaut de Lighthouse ; elle varie d'une exécution à l'autre (trois exécutions avant Caddy : 100, 100 et 99).
 
 ## Limites connues
 

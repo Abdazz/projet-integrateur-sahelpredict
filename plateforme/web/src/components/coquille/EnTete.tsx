@@ -31,7 +31,9 @@ function actif(chemin: string, href: string): boolean {
 /**
  * En-tête de l'application : logo, navigation, choix de la réunion, thème, compte.
  * Sous 768 px, tout est replié dans un menu. Les liens conservent `?reunion=` quand il désigne
- * un mois qui existe. Entre 768 et 1024 px, la navigation passe sur une seconde ligne.
+ * un mois qui existe. Dès 768 px, la navigation occupe une seconde ligne, sous le logo et les commandes : le
+ * sélecteur de réunion (17 rem, 21 rem avec l'étiquette « Réunion » visible dès 1536 px) affiche ainsi en entier
+ * le libellé le plus long, « septembre AAAA (mois en cours) », y compris avec l'entrée « Administration ».
  * « Administration » n'apparaît que pour un administrateur (`estAdministrateur`, rôle lu par la coquille) ;
  * la garde réelle reste côté serveur (404 pour tout autre compte).
  */
@@ -83,14 +85,10 @@ export function EnTete({
     ...(estAdministrateur ? [{ href: LIEN_ADMIN.href, libelle: LIEN_ADMIN.libelle, courant: actif(chemin, LIEN_ADMIN.href) }] : []),
   ];
 
-  // Avec « Suivi » (et « Administration » pour un administrateur), la ligne unique des écrans larges (xl) est resserrée : liens et
-  // sélecteur un peu plus étroits, pour que la navigation ne repousse pas les commandes sur une seconde ligne.
-  const serre = true;
-
   return (
     <header className="border-b border-bordure bg-fond">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href={lien("/")} className="mr-auto block shrink-0 rounded-md md:mr-0 xl:mr-2" aria-label="SahelPredict : accueil">
+        <Link href={lien("/")} className="mr-auto block shrink-0 rounded-md md:mr-0" aria-label="SahelPredict : accueil">
           <span className="sm:hidden">
             <Logo hauteur={28} priorite={false} />
           </span>
@@ -101,7 +99,7 @@ export function EnTete({
 
         <nav
           aria-label="Navigation principale"
-          className="order-last hidden w-full md:flex md:items-center md:gap-1 xl:order-none xl:w-auto xl:flex-1"
+          className="order-last hidden w-full md:flex md:items-center md:gap-1"
         >
           <ul className="flex flex-nowrap items-center gap-1">
             {liens.map(({ href, libelle, courant }) => (
@@ -109,9 +107,7 @@ export function EnTete({
                 <Link
                   href={href}
                   aria-current={courant ? "page" : undefined}
-                  className={`relative inline-flex h-10 items-center rounded-md px-3 text-sm hover:bg-surface ${
-                    serre ? "xl:px-2 xl:after:inset-x-2" : ""
-                  } ${
+                  className={`relative inline-flex h-10 items-center rounded-md px-3 text-sm whitespace-nowrap hover:bg-surface ${
                     courant
                       ? "font-bold text-marque after:absolute after:inset-x-3 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-ocre"
                       : "text-texte"
@@ -124,8 +120,8 @@ export function EnTete({
           </ul>
         </nav>
 
-        <div className="hidden items-center gap-3 md:ml-auto md:flex xl:ml-0">
-          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className={estAdministrateur ? "w-52 xl:w-40" : "w-52 xl:w-48"}
+        <div className="hidden items-center gap-3 md:ml-auto md:flex">
+          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className="w-68 2xl:w-84"
             etiquetteReduite />
           <BoutonTheme />
           <MenuCompte nom={nom} />

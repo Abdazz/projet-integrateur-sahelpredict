@@ -55,6 +55,9 @@ next-env.d.ts
 # session ouverte par la préparation des tests de bout en bout (cookie : jamais versionné)
 /e2e/.auth/
 
+# fichiers de travail des tests de bout en bout (sauvegarde de la base de démonstration, fichier fabriqué) : jamais versionnés
+/e2e/.tmp/
+
 # fichiers de travail contenant un cookie de session ou des en-têtes (Lighthouse, essais curl) : jamais versionnés
 cookies.txt
 entetes.json

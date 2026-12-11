@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { formatMois } from "../src/lib/format";
-import { COURRIEL, ID_BOROMO, moisReunionParDefaut, moisSuivant, ouvrirSession, motDePasse, retirerBoromo } from "./aides";
+import { COURRIEL, ID_BOROMO, moisCourant, moisReunionParDefaut, moisSuivant, ouvrirSession, motDePasse, retirerBoromo } from "./aides";
 
 // Parcours complet d'un analyste, dans l'ordre d'une réunion : connexion, accueil, carte, fiche,
 // sélection avec note, export PDF, thème, déconnexion. Le test commence sans session.
@@ -23,9 +23,12 @@ test("parcours de l'analyste, de la connexion à la déconnexion", async ({ page
   await page.locator('input[name="mot_de_passe"]').fill(motDePasse());
   await page.getByRole("button", { name: "Se connecter" }).click();
 
-  // Accueil : réunion par défaut (mois courant si servi, sinon la plus récente) et bandeau de fiabilité.
+  // Accueil : réunion qui a des prévisions (le mois courant s'il en a, sinon la plus récente publiée) et bandeau
+  // de fiabilité. Quand le mois courant est en « données trop anciennes » (aucune prévision, aucun bouton de
+  // sélection), la réunion est choisie par l'adresse ; les liens de l'en-tête conservent ensuite `?reunion=`.
   await expect(page).not.toHaveURL(/\/connexion/);
   const mois = await moisReunionParDefaut(page.context());
+  if (mois !== moisCourant()) await page.goto(`/?reunion=${mois}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     new RegExp(`Réunion de ${formatMois(mois)}\\s*:\\s*prévisions pour ${formatMois(moisSuivant(mois))}`),
   );

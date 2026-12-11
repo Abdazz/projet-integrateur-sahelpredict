@@ -17,6 +17,8 @@
 **/.pytest_cache
 plateforme/api/tests
 plateforme/api/Dockerfile*
+# Dossiers de travail locaux des préparations (fichiers du PAM, CSV préparés) : jamais dans l'image
+plateforme/donnees/travail
 **/.venv
 **/venv
 **/node_modules
