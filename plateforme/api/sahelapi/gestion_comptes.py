@@ -166,9 +166,9 @@ def valider(bd: Session, compte: Compte, acteur_id: int | None = None, ip: str |
     courriels.envoyer_sans_erreur(
         compte.courriel, "Votre accès à SahelPredict est ouvert",
         f"Bonjour {compte.nom},\n\nVotre demande d'accès à SahelPredict a été acceptée. "
-        "Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures :"
+        f"Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures{NBSP}:"
         f"\n\n{reglages().url_web}/reinitialiser?jeton={jeton}\n\n"
-        "Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion."
+        f"Passé ce délai, utilisez «{NBSP}Mot de passe oublié{NBSP}» sur la page de connexion."
         "\n\nL'équipe SahelPredict\n",
     )
     return compte

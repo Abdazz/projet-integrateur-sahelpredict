@@ -63,7 +63,10 @@ def test_valider_envoie_le_lien_et_journalise(client, bd):
     vider_mailpit()
     r = client.post(f"{URL}/{cible.id}/valider")
     assert r.status_code == 200 and r.json()["statut"] == "actif" and r.json()["valide_le"]
-    assert "/reinitialiser?jeton=" in courriels_recus("ana@ong.org")[0]["Text"]
+    texte = courriels_recus("ana@ong.org")[0]["Text"]
+    assert "/reinitialiser?jeton=" in texte
+    assert f"valable 72 heures{NBSP}:" in texte
+    assert f"«{NBSP}Mot de passe oublié{NBSP}»" in texte
     e = entrees(bd, "compte_valide")
     assert len(e) == 1 and e[0].acteur_id == admin.id and e[0].cible == f"compte:{cible.id}"
     assert bd.query(JetonReinitialisation).filter_by(compte_id=cible.id).count() == 1

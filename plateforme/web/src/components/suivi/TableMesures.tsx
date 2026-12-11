@@ -79,7 +79,7 @@ export function TableMesures({
               <Cellule etiquette="MAE du modèle (FCFA/kg)" numerique>{MAE(l.mesures.mae_modele)}</Cellule>
               <Cellule etiquette="MAE de la référence (FCFA/kg)" numerique>{MAE(l.mesures.mae_reference)}</Cellule>
               <Cellule etiquette="Avantage">{libelleAvantage(l.mesures.avantage)}</Cellule>
-              <Cellule etiquette="Couverture de l'intervalle à 80 %" numerique>
+              <Cellule etiquette="Couverture de l'intervalle à 80 %" numerique>
                 {formatCouverture(l.mesures.couverture_pct)}
                 {l.mesures.couverture_pct !== null ? (
                   <span className="block text-sm text-texte-doux">sur {l.mesures.cas_bornes}</span>

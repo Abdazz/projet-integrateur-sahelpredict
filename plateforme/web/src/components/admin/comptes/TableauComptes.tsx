@@ -37,7 +37,7 @@ function confirmation(action: Action, nom: string) {
     case "retrograder":
       return {
         titre: `Retirer le rôle d'administrateur à ${nom}${NBSP}?`,
-        description: `${nom} redeviendra utilisateur : l'accès à l'espace d'administration lui sera retiré immédiatement.`,
+        description: `${nom} redeviendra utilisateur${NBSP}: l'accès à l'espace d'administration lui sera retiré immédiatement.`,
         libelle: "Confirmer le retrait du rôle",
       };
     default:

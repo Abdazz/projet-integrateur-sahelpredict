@@ -60,7 +60,7 @@ export default async function PageComptes({ searchParams }: Parametres) {
       </p>
       {horsLimite ? (
         <p role="status" className="max-w-2xl text-base leading-7">
-          La page {parametres.page} n&apos;existe pas : il n&apos;y a que {pages} {pages > 1 ? "pages" : "page"}.{" "}
+          La page {parametres.page} n&apos;existe pas : il n&apos;y a que {pages} {pages > 1 ? "pages" : "page"}.{" "}
           <Link href={adresseComptes({ ...parametres, page: pages })} className="font-bold text-marque underline underline-offset-4">
             Aller à la dernière page
           </Link>

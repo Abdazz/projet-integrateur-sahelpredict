@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .. import audit
 from .. import courriel as courriels
 from .. import securite
+from ..confiance import NBSP
 from ..config import reglages
 from ..db import session
 from ..modeles import Compte, JetonReinitialisation, SessionCompte
@@ -165,8 +166,8 @@ def _courriel_reinitialisation(destinataire: str, jeton: str) -> None:
     courriels.envoyer_sans_erreur(
         destinataire, "Réinitialisation de votre mot de passe SahelPredict",
         "Bonjour,\n\nUne réinitialisation du mot de passe de votre compte SahelPredict a été "
-        f"demandée. Ouvrez ce lien dans l'heure qui suit :\n\n{lien}\n\n"
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : "
+        f"demandée. Ouvrez ce lien dans l'heure qui suit{NBSP}:\n\n{lien}\n\n"
+        f"Si vous n'êtes pas à l'origine de cette demande, ignorez ce message{NBSP}: "
         "votre mot de passe reste inchangé.\n\nL'équipe SahelPredict\n",
     )
 

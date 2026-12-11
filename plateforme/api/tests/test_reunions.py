@@ -8,7 +8,7 @@ from sahelapi.confiance import EtatConfiance
 from sahelapi.modeles import Marche, Prix, Selection
 from tests.conftest import lire_csv_archive_j7
 
-MOTIF = "Pas de prix récent : aucune prévision pour ce marché et cette céréale."
+MOTIF = "Pas de prix récent\u00a0: aucune prévision pour ce marché et cette céréale."
 
 
 def test_reunion_de_decembre(client_connecte, base_archives):

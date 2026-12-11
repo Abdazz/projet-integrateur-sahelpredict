@@ -230,7 +230,7 @@ export function TableauPrevisions({
                   <th scope="col" className="px-3 py-2 font-bold">Céréale</th>
                   <th scope="col" className="px-3 py-2 text-right font-bold">Dernier prix <span className="block text-xs font-normal text-texte-doux">FCFA/kg</span></th>
                   <th scope="col" className="px-3 py-2 text-right font-bold">Prévision <span className="block text-xs font-normal text-texte-doux">FCFA/kg</span></th>
-                  <EnTeteTriable tri="largeur" libelle="Intervalle à 80 %" params={params} onTri={cliquerTri} />
+                  <EnTeteTriable tri="largeur" libelle="Intervalle à 80 %" params={params} onTri={cliquerTri} />
                   <EnTeteTriable tri="variation" libelle="Variation" params={params} onTri={cliquerTri} />
                   <th scope="col" className="px-3 py-2 font-bold">Autre méthode</th>
                   <th scope="col" className="px-3 py-2 text-center font-bold">Qualité</th>
@@ -314,7 +314,7 @@ export function TableauPrevisions({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-texte-doux">Intervalle à 80 %</dt>
+                    <dt className="text-texte-doux">Intervalle à 80 %</dt>
                     <dd className="tabular-nums">{intervalle(l) ?? "non disponible"}</dd>
                   </div>
                   <div>

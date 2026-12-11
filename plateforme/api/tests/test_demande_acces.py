@@ -155,6 +155,8 @@ def test_reinitialisation_complete(client, bd):
     messages = courriels_recus("ana@ong.org")
     assert len(messages) == 1
     jeton = _jeton_du_courriel(messages[0])
+    assert "dans l'heure qui suit\u00a0:" in messages[0]["Text"]
+    assert "ignorez ce message\u00a0: votre mot de passe" in messages[0]["Text"]
     # seule l'empreinte est stockée, valable environ une heure
     j = bd.query(JetonReinitialisation).one()
     assert j.empreinte == empreinte(jeton) and jeton not in j.empreinte

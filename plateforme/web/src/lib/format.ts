@@ -39,7 +39,7 @@ export function formatPct(p: number): string {
 export function formatMois(m: `${number}-${number}` | string): string {
   const correspondance = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m);
   if (!correspondance) {
-    throw new Error(`Mois invalide : « ${m} » (format attendu AAAA-MM)`);
+    throw new Error(`Mois invalide : « ${m} » (format attendu AAAA-MM)`);
   }
   return `${MOIS[Number(correspondance[2]) - 1]} ${correspondance[1]}`;
 }

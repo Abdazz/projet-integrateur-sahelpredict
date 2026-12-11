@@ -48,12 +48,12 @@ def initialiser(bd: Session) -> dict:
 def main() -> None:
     with db.SessionLocal() as bd:
         r = initialiser(bd)
-    print(f"Base initialisée : {r['marches']} marchés et {r['prix']} prix traités (insertions ou mises à jour).")
-    print(f"Archives de prévisions importées : {r['archives_importees']} nouvelle(s) publication(s).")
+    print(f"Base initialisée : {r['marches']} marchés et {r['prix']} prix traités (insertions ou mises à jour).")
+    print(f"Archives de prévisions importées : {r['archives_importees']} nouvelle(s) publication(s).")
     if r["publication_creee"]:
         print(f"Publication calculée créée pour l'origine {r['origine']} (n° {r['publication_creee']}).")
     else:
-        print("Publication calculée déjà présente (les suivantes passent par taches.preparer_publication) : rien à faire.")
+        print("Publication calculée déjà présente (les suivantes passent par taches.preparer_publication) : rien à faire.")
 
 
 if __name__ == "__main__":

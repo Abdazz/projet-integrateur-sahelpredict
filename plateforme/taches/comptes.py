@@ -81,7 +81,7 @@ def _parseur() -> argparse.ArgumentParser:
     c.add_argument("--nom", required=True)
     c.add_argument("--organisation", required=True)
     c.add_argument("--fonction", required=True)
-    c.add_argument("--mot-de-passe", help=f"{LONGUEUR_MIN_MDP} caractères au moins ; "
+    c.add_argument("--mot-de-passe", help=f"{LONGUEUR_MIN_MDP} caractères au moins ; "
                    "visible dans ps et l'historique, de préférence omis (saisie masquée)")
     c.add_argument("--admin", action="store_true", help="Rôle administrateur")
     return p
@@ -97,27 +97,27 @@ def main(argv: list[str] | None = None) -> int:
             elif args.commande == "creer":
                 mdp = args.mot_de_passe
                 if mdp is None:
-                    mdp = getpass.getpass("Mot de passe : ")
-                    if mdp != getpass.getpass("Confirmer le mot de passe : "):
+                    mdp = getpass.getpass("Mot de passe : ")
+                    if mdp != getpass.getpass("Confirmer le mot de passe : "):
                         raise ErreurCompte("Les deux saisies ne correspondent pas.")
                 c = creer(bd, args.courriel, args.nom, args.organisation, args.fonction,
                           mdp, args.admin)
-                print(f"Compte créé : {c.courriel} ({c.role}).")
+                print(f"Compte créé : {c.courriel} ({c.role}).")
             elif args.commande == "supprimer":
                 gestion_comptes.supprimer(bd, gestion_comptes.trouver(bd, args.courriel))
-                print(f"{args.courriel} : supprimé.")
+                print(f"{args.courriel} : supprimé.")
             elif args.commande == "role":
                 c = changer_role(bd, args.courriel, args.role)
-                print(f"{c.courriel} : {c.role}.")
+                print(f"{c.courriel} : {c.role}.")
             elif args.commande == "refuser":
                 c = refuser(bd, args.courriel, args.motif)
-                print(f"{c.courriel} : {c.statut}.")
+                print(f"{c.courriel} : {c.statut}.")
             else:
                 c = {"valider": valider, "desactiver": desactiver, "reactiver": reactiver}[args.commande](
                     bd, args.courriel)
-                print(f"{c.courriel} : {c.statut}.")
+                print(f"{c.courriel} : {c.statut}.")
     except ErreurCompte as e:
-        print(f"Erreur : {e}", file=sys.stderr)
+        print(f"Erreur : {e}", file=sys.stderr)
         return 1
     return 0
 

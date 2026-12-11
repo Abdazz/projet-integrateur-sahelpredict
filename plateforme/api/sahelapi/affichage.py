@@ -18,7 +18,7 @@ from .config import reglages
 from .modeles import CEREALES, Marche, Prevision, Prix, Publication, Selection
 from .schemas import LignePrevision, Qualite
 
-MOTIF_ABSENCE = "Pas de prix récent : aucune prévision pour ce marché et cette céréale."
+MOTIF_ABSENCE = f"Pas de prix récent{confiance.NBSP}: aucune prévision pour ce marché et cette céréale."
 FENETRE_QUALITE = 24  # mois, jusqu'au dernier mois publié
 CALIBRATION = "plateforme/donnees/reference_calibration.json"
 FICHE_MODELE = "modeles/fiche_modele.json"
