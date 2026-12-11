@@ -42,8 +42,19 @@ export default async function Accueil({ searchParams }: Parametres) {
   const demande = Array.isArray(brut) ? brut[0] : brut;
   const api = await apiServeur();
 
-  const { data: liste } = await api.GET("/api/v1/reunions");
-  const mois = (liste ?? []).map((r) => r.mois_reunion);
+  const liste = await api
+    .GET("/api/v1/reunions")
+    .then((r) => r.data)
+    .catch(() => undefined);
+  if (!liste) {
+    return (
+      <Message
+        titre="Service momentanément indisponible"
+        texte="Service momentanément indisponible, réessayez."
+      />
+    );
+  }
+  const mois = liste.map((r) => r.mois_reunion);
   const parDefaut = moisParDefaut(mois, new Date());
 
   if (parDefaut === null) {
@@ -71,19 +82,20 @@ export default async function Accueil({ searchParams }: Parametres) {
   }
 
   const reunion = demande ?? parDefaut;
-  const { data, response } = await api.GET("/api/v1/reunions/{mois_reunion}", {
-    params: { path: { mois_reunion: reunion } },
-  });
+  const resultat = await api
+    .GET("/api/v1/reunions/{mois_reunion}", { params: { path: { mois_reunion: reunion } } })
+    .catch(() => null);
+  const data = resultat?.data;
 
   if (!data) {
-    const absente = response.status === 404;
+    const absente = resultat?.response.status === 404;
     return (
       <Message
         titre="Réunion introuvable"
         texte={
           absente
             ? `Aucune prévision n'a été publiée pour la réunion de ${formatMois(reunion)}. Choisissez une autre réunion dans la liste de l'en-tête.`
-            : "La réunion demandée n'a pas pu être chargée. Réessayez dans un instant."
+            : "Service momentanément indisponible, réessayez."
         }
         lien={retour}
       />
@@ -124,6 +136,7 @@ export default async function Accueil({ searchParams }: Parametres) {
               lignes={data.lignes}
               alertes={data.chiffres.alertes}
               hrefTout={avecReunion("/marches", reunionPortee)}
+              etat={data.etat.etat}
             />
             <ApercuCarte href={avecReunion("/carte", reunionPortee)} marches={data.chiffres.marches_suivis} />
           </div>

@@ -41,7 +41,8 @@ export function BadgeVariation({
     <span
       data-classe={classe}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-sm font-bold tabular-nums",
+        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-bold tabular-nums",
+        variationPct === null ? "text-center" : "whitespace-nowrap",
         STYLES[classe],
         className,
       )}

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { BoutonTheme } from "@/components/theme/BoutonTheme";
 import { avecReunion, reunionValide } from "@/lib/reunion";
-import { MenuCompte, seDeconnecter } from "./MenuCompte";
+import { MenuCompte, useDeconnexion } from "./MenuCompte";
 import { SelecteurReunion } from "./SelecteurReunion";
 
 const LIENS = [
@@ -32,7 +32,9 @@ export function EnTete({
   mois,
   parDefaut,
   nom,
+  indisponible = false,
 }: {
+  indisponible?: boolean;
   mois: string[];
   parDefaut: string | null;
   nom: string;
@@ -41,6 +43,7 @@ export function EnTete({
   const params = useSearchParams();
   const demande = params.get("reunion");
   const [menuOuvert, setMenuOuvert] = useState(false);
+  const { erreur: erreurDeconnexion, deconnecter } = useDeconnexion();
   const [cheminMenu, setCheminMenu] = useState(chemin);
 
   // Le menu mobile se referme quand on change de page (ajustement d'état pendant le rendu).
@@ -102,7 +105,7 @@ export function EnTete({
         </nav>
 
         <div className="hidden items-center gap-3 md:ml-auto md:flex xl:ml-0">
-          <SelecteurReunion mois={mois} parDefaut={parDefaut} className="w-52 2xl:w-64" etiquetteReduite />
+          <SelecteurReunion mois={mois} parDefaut={parDefaut} indisponible={indisponible} className="w-52 2xl:w-64" etiquetteReduite />
           <BoutonTheme />
           <MenuCompte nom={nom} />
         </div>
@@ -124,7 +127,7 @@ export function EnTete({
 
       {menuOuvert ? (
         <div id="menu-mobile" className="border-t border-bordure bg-fond px-4 pt-3 pb-5 md:hidden">
-          <SelecteurReunion mois={mois} parDefaut={parDefaut} className="mb-3" />
+          <SelecteurReunion mois={mois} parDefaut={parDefaut} indisponible={indisponible} className="mb-3" />
           <nav aria-label="Navigation principale (menu)">
             <ul>
               {liens.map(({ href, libelle, courant }) => (
@@ -149,11 +152,16 @@ export function EnTete({
             </Link>
             <button
               type="button"
-              onClick={() => void seDeconnecter()}
+              onClick={() => void deconnecter()}
               className="flex h-12 w-full items-center px-3 text-left text-base"
             >
               Se déconnecter
             </button>
+            {erreurDeconnexion ? (
+              <p role="alert" className="px-3 py-2 text-sm">
+                {erreurDeconnexion}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

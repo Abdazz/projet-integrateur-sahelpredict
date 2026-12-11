@@ -16,6 +16,12 @@ const notoSans = localFont({
   ],
 });
 
+/**
+ * Initialisation du thème avant le premier affichage (évite l'éclair de mode clair).
+ * Même règle que next-themes : choix mémorisé (« theme »), sinon préférence du système.
+ */
+const SCRIPT_THEME = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+
 export const metadata: Metadata = {
   title: {
     default: "SahelPredict",
@@ -30,6 +36,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const connecte = (await cookies()).has(COOKIE_SESSION);
   return (
     <html lang="fr" className={`${notoSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <FournisseurTheme connecte={connecte}>{children}</FournisseurTheme>
       </body>

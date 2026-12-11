@@ -15,12 +15,15 @@ export function SelecteurReunion({
   parDefaut,
   className = "",
   etiquetteReduite = false,
+  indisponible = false,
 }: {
   mois: string[];
   parDefaut: string | null;
   className?: string;
   /** Étiquette « Réunion » visible seulement à partir de 1536 px (reste lue par les lecteurs d'écran). */
   etiquetteReduite?: boolean;
+  /** Vrai si la liste des réunions n'a pas pu être chargée : sélecteur désactivé. */
+  indisponible?: boolean;
   labelMasque?: boolean;
 }) {
   const router = useRouter();
@@ -36,7 +39,7 @@ export function SelecteurReunion({
     router.push(`${chemin}?${suivant.toString()}`);
   }
 
-  if (mois.length === 0) return null;
+  if (mois.length === 0 && !indisponible) return null;
 
   return (
     <label className={`flex items-center gap-2 text-sm font-bold ${className}`}>
@@ -44,12 +47,13 @@ export function SelecteurReunion({
       <span className="relative min-w-0 flex-1">
         <select
           value={dansLaListe ? courant : ""}
+          disabled={indisponible}
           onChange={(e) => changer(e.target.value)}
           className="h-10 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-bordure-forte bg-fond py-0 pr-9 pl-3 text-sm font-normal text-texte"
         >
           {dansLaListe ? null : (
             <option value="" disabled>
-              Mois sans publication
+              {indisponible ? "Service indisponible" : "Mois sans publication"}
             </option>
           )}
           {mois.map((m) => (

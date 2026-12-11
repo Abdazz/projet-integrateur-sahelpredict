@@ -36,5 +36,6 @@ describe("BadgeVariation", () => {
     const { container } = render(<BadgeVariation variationPct={null} alerte={null} />);
     expect(container.textContent).toContain("pas de prévision");
     expect(container.firstElementChild).toHaveAttribute("data-classe", "aucune");
+    expect(container.firstElementChild?.className).not.toContain("whitespace-nowrap");
   });
 });

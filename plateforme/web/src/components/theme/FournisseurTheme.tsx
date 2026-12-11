@@ -25,6 +25,9 @@ export function FournisseurTheme({
         defaultTheme="system"
         enableSystem
         disableTransitionOnChange
+        // Le script d'initialisation est rendu par le layout racine (serveur) : celui de next-themes
+        // déclenche, côté client, l'avertissement React 19 « script tag » et la surcouche d'erreur en dev.
+        scriptProps={{ type: "application/json" }}
       >
         {children}
       </ThemeProvider>

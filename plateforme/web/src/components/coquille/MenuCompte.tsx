@@ -5,16 +5,29 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { apiClient } from "@/lib/api/client";
 
-/** Se déconnecte (POST, l'en-tête Origin est envoyé par le navigateur) puis recharge vers /connexion. */
-export async function seDeconnecter(): Promise<void> {
-  try {
-    await apiClient.POST("/api/v1/auth/deconnexion");
-  } catch {
-    // Même si l'API ne répond pas, on quitte la page : la session expirera d'elle-même.
+/**
+ * Déconnexion : POST (l'en-tête Origin est envoyé par le navigateur), puis navigation complète vers /connexion.
+ * Si l'API refuse ou ne répond pas, on reste sur la page et un message s'affiche (la session est peut-être encore ouverte).
+ */
+export function useDeconnexion() {
+  const [erreur, setErreur] = useState<string | null>(null);
+  async function deconnecter() {
+    setErreur(null);
+    let ok = false;
+    try {
+      const { response } = await apiClient.POST("/api/v1/auth/deconnexion");
+      ok = response.ok;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setErreur("La déconnexion a échoué. Réessayez dans un instant.");
+      return;
+    }
+    // Navigation complète : elle vide l'état du client avec la session.
+    window.location.assign(new URL("/connexion", window.location.origin).href);
   }
-  // Navigation complète voulue : elle vide l'état du client avec la session.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/connexion");
+  return { erreur, deconnecter };
 }
 
 /** Menu du compte (écrans larges) : « Mon compte » et « Se déconnecter ». */
@@ -22,6 +35,7 @@ export function MenuCompte({ nom }: { nom: string }) {
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
   const idPanneau = useId();
+  const { erreur, deconnecter } = useDeconnexion();
 
   useEffect(() => {
     if (!ouvert) return;
@@ -75,12 +89,17 @@ export function MenuCompte({ nom }: { nom: string }) {
           </Link>
           <button
             type="button"
-            onClick={() => void seDeconnecter()}
+            onClick={() => void deconnecter()}
             className="flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-surface"
           >
             <LogOut aria-hidden="true" className="size-4" />
             Se déconnecter
           </button>
+          {erreur ? (
+            <p role="alert" className="px-3 py-2 text-sm text-texte">
+              {erreur}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/types";
+import { formatNombre, formatPct } from "@/lib/format";
 import { classeVariation, sensVariation } from "@/lib/variation";
 import { Compteur } from "./Compteur";
 
@@ -7,13 +8,12 @@ type Ligne = components["schemas"]["LignePrevision"];
 
 const CEREALES = ["mil", "sorgho", "mais"] as const;
 
-const COULEURS = {
-  alerte: "bg-donnee-alerte",
-  hausse: "bg-donnee-hausse",
-  baisse: "bg-donnee-baisse",
-  stable: "bg-donnee-stable",
-  aucune: "bg-transparent border border-bordure-forte",
-} as const;
+/** Phrase lue par les lecteurs d'écran : le nom de la céréale vient des lignes de l'API. */
+function phrase(nom: string, v: number): string {
+  const valeur = `${formatNombre(Math.abs(v), 1)}\u00a0%`;
+  if (classeVariation(v, false) === "stable") return `${nom}\u00a0: variation moyenne stable (${formatPct(v)})`;
+  return `${nom}\u00a0: ${v > 0 ? "hausse" : "baisse"} moyenne prévue de ${valeur}`;
+}
 
 /**
  * Chiffres clés de la réunion : risques de hausse (le chiffre qui compte), marchés suivis et
@@ -51,27 +51,30 @@ export function ChiffresCles({ chiffres, lignes }: { chiffres: Chiffres; lignes:
           <ul className="grid gap-y-3 sm:grid-cols-3 sm:gap-x-3">
             {CEREALES.map((cle) => {
               const v = chiffres.variation_moyenne_pct[cle];
-              const classe = classeVariation(v, false);
-              const sens = sensVariation(v);
+              const nom = libelleCereale(cle);
               return (
-                <li key={cle} className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-                  <p className="text-sm font-bold">{libelleCereale(cle)}</p>
-                  <p className="flex items-baseline gap-1.5 sm:mt-1 text-2xl font-bold tabular-nums">
-                    {v === null ? (
-                      <span className="text-base font-normal text-texte-doux">pas de prévision</span>
-                    ) : (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className={`inline-block size-2.5 shrink-0 self-center rounded-full ${COULEURS[classe]}`}
-                        />
-                        <span aria-hidden="true" className="text-sm">
-                          {sens}
-                        </span>
-                        <Compteur valeur={v} format="pct" />
-                      </>
-                    )}
-                  </p>
+                <li key={cle} className="min-w-0">
+                  {v === null ? (
+                    <span className="sr-only">{`${nom}\u00a0: pas de prévision`}</span>
+                  ) : (
+                    <span className="sr-only">{phrase(nom, v)}</span>
+                  )}
+                  <div
+                    aria-hidden="true"
+                    className="flex items-baseline justify-between gap-3 sm:block"
+                  >
+                    <p className="text-sm font-bold">{nom}</p>
+                    <p className="flex items-baseline gap-1.5 text-2xl font-bold tabular-nums sm:mt-1">
+                      {v === null ? (
+                        <span className="text-base font-normal text-texte-doux">pas de prévision</span>
+                      ) : (
+                        <>
+                          <span className="text-sm">{sensVariation(v)}</span>
+                          <Compteur valeur={v} format="pct" />
+                        </>
+                      )}
+                    </p>
+                  </div>
                 </li>
               );
             })}

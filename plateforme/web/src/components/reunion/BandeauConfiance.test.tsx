@@ -33,9 +33,16 @@ describe("BandeauConfiance", () => {
     );
   });
 
-  test("dit à quel horizon l'erreur est mesurée", () => {
-    render(<BandeauConfiance etat={etat({})} />);
-    expect(screen.getByRole("status")).toHaveTextContent("horizon de 3 mois");
+  test("erreur mesurée : l'horizon est annoncé", () => {
+    render(<BandeauConfiance etat={etat({ erreur_modele_3m: 20.5, erreur_reference_3m: 19.9 })} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Erreur mesurée à un horizon de 3 mois.");
+  });
+
+  test("suivi insuffisant sans erreur mesurée : formulation au futur", () => {
+    render(<BandeauConfiance etat={etat({ etat: "suivi_insuffisant" })} />);
+    const bandeau = screen.getByRole("status");
+    expect(bandeau).toHaveTextContent("La fiabilité sera mesurée à un horizon de 3 mois.");
+    expect(bandeau).not.toHaveTextContent("Erreur mesurée");
   });
 
   test("un état par couleur : data-etat reprend l'état de l'API", () => {

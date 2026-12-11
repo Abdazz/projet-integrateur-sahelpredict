@@ -13,20 +13,24 @@ const FORMATS = {
 export type FormatCompteur = keyof typeof FORMATS;
 
 /**
- * Nombre qui monte de 0 à sa valeur à l'apparition (700 ms). Le rendu serveur et les lecteurs d'écran
- * reçoivent toujours la valeur finale ; l'animation est désactivée si `prefers-reduced-motion`.
+ * Nombre qui monte de 0 à sa valeur quand il entre dans la fenêtre (700 ms). La valeur affichée vaut
+ * toujours `valeur` tant qu'aucune animation ne tourne : rendu serveur, mouvement réduit, hors écran,
+ * changement de réunion. Les lecteurs d'écran reçoivent la valeur finale (ou `libelleLecteur`).
  */
 export function Compteur({
   valeur,
   format,
+  libelleLecteur,
   className,
 }: {
   valeur: number;
   format: FormatCompteur;
+  libelleLecteur?: string;
   className?: string;
 }) {
   const formater = FORMATS[format];
-  const [affichee, setAffichee] = useState(valeur);
+  // Valeur en cours d'animation, liée à la `valeur` qu'elle anime : si `valeur` change, elle est ignorée.
+  const [anim, setAnim] = useState<{ pour: number; courant: number } | null>(null);
   const racine = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -36,16 +40,14 @@ export function Compteur({
 
     let image = 0;
     const observateur = new IntersectionObserver(([entree]) => {
-      if (!entree.isIntersecting) return;
+      if (!entree?.isIntersecting) return;
       observateur.disconnect();
       const debut = performance.now();
       const pas = (maintenant: number) => {
         const t = Math.min(1, (maintenant - debut) / DUREE_MS);
-        const doux = 1 - Math.pow(1 - t, 3);
-        setAffichee(valeur * doux);
+        setAnim(t < 1 ? { pour: valeur, courant: valeur * (1 - Math.pow(1 - t, 3)) } : null);
         if (t < 1) image = requestAnimationFrame(pas);
       };
-      setAffichee(0);
       image = requestAnimationFrame(pas);
     });
     observateur.observe(element);
@@ -55,10 +57,12 @@ export function Compteur({
     };
   }, [valeur]);
 
+  const affichee = anim && anim.pour === valeur ? anim.courant : valeur;
+
   return (
     <span ref={racine} className={className}>
       <span aria-hidden="true">{formater(affichee)}</span>
-      <span className="sr-only">{formater(valeur)}</span>
+      <span className="sr-only">{libelleLecteur ?? formater(valeur)}</span>
     </span>
   );
 }

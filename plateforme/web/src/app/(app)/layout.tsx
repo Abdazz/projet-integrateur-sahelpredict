@@ -10,13 +10,15 @@ import { moisParDefaut } from "@/lib/reunion";
  */
 export default async function MiseEnPageApplication({ children }: { children: ReactNode }) {
   const api = await apiServeur();
+  // Une API injoignable ne doit pas faire tomber la coquille : le sélecteur est alors désactivé.
   const [reunions, moi] = await Promise.all([
-    api.GET("/api/v1/reunions"),
-    api.GET("/api/v1/moi"),
+    api.GET("/api/v1/reunions").catch(() => null),
+    api.GET("/api/v1/moi").catch(() => null),
   ]);
-  const mois = (reunions.data ?? []).map((r) => r.mois_reunion);
+  const indisponible = !reunions?.data;
+  const mois = (reunions?.data ?? []).map((r) => r.mois_reunion);
   const parDefaut = moisParDefaut(mois, new Date());
-  const nom = moi.data?.nom ?? "Mon compte";
+  const nom = moi?.data?.nom ?? "Mon compte";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -27,7 +29,7 @@ export default async function MiseEnPageApplication({ children }: { children: Re
         Aller au contenu
       </a>
       <Suspense fallback={<div className="h-[61px] border-b border-bordure" />}>
-        <EnTete mois={mois} parDefaut={parDefaut} nom={nom} />
+        <EnTete mois={mois} parDefaut={parDefaut} nom={nom} indisponible={indisponible} />
       </Suspense>
       <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 outline-none sm:px-6">
         {children}

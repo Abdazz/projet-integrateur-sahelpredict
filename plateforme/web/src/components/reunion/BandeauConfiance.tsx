@@ -27,6 +27,14 @@ export function BandeauConfiance({ etat }: { etat: Etat }) {
     etat.etat === "modele" && etat.sous_surveillance
       ? "Modèle sous surveillance"
       : (TITRES[etat.etat] ?? "Fiabilité");
+  // Aucune erreur affichée sans valeur mesurée : sinon, au démarrage du suivi, une phrase au futur.
+  const note = ancien
+    ? null
+    : etat.erreur_modele_3m !== null
+      ? `Erreur mesurée à un horizon de ${HORIZON_SUIVI} mois.`
+      : etat.etat === "suivi_insuffisant"
+        ? `La fiabilité sera mesurée à un horizon de ${HORIZON_SUIVI} mois.`
+        : null;
   const Icone = ancien ? TriangleAlert : Info;
 
   return (
@@ -51,7 +59,7 @@ export function BandeauConfiance({ etat }: { etat: Etat }) {
         <p className="text-base font-bold">{titre}</p>
         <p className="text-base leading-7">{etat.message}</p>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-texte-doux">
-          {ancien ? null : <span>Erreur mesurée à un horizon de {HORIZON_SUIVI} mois.</span>}
+          {note ? <span>{note}</span> : null}
           <Link href="/methode" className="font-bold text-marque underline underline-offset-4">
             Comprendre la fiabilité
           </Link>

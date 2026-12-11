@@ -42,3 +42,29 @@ export function avecReunion(chemin: string, reunion: string | null | undefined):
   if (!reunionValide(reunion)) return chemin;
   return `${chemin}${chemin.includes("?") ? "&" : "?"}reunion=${reunion}`;
 }
+
+/** Seuil (en %) au-dessus duquel une prévision est une hausse notable (même seuil que `sensVariation`). */
+const SEUIL_HAUSSE_NOTABLE = 2;
+
+/**
+ * Phrase d'introduction de « À surveiller », déduite des lignes réellement affichées :
+ * jamais « hausses » pour des lignes qui baissent.
+ */
+export function introASurveiller(
+  alertes: number,
+  affichees: readonly { variation_pct: number | null }[],
+): string {
+  const n = affichees.length;
+  if (alertes === 0) {
+    const notable = affichees.some(
+      (l) => l.variation_pct !== null && l.variation_pct > SEUIL_HAUSSE_NOTABLE,
+    );
+    return `Aucun risque de hausse ce mois-ci. Voici les ${n} prévisions les plus élevées${
+      notable ? "" : " (aucune hausse notable)"
+    }.`;
+  }
+  const nombre = alertes === 1 ? "1 risque de hausse" : `${alertes} risques de hausse`;
+  return alertes > n
+    ? `${nombre}\u00a0; voici les ${n} plus marqués.`
+    : `${nombre}, puis les prévisions les plus élevées.`;
+}

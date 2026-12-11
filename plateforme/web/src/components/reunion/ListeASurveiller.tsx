@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { components } from "@/lib/api/types";
 import { formatNombre } from "@/lib/format";
-import { trierASurveiller } from "@/lib/reunion";
+import { introASurveiller, trierASurveiller } from "@/lib/reunion";
 import { BadgeVariation } from "./BadgeVariation";
 
 type Ligne = components["schemas"]["LignePrevision"];
@@ -19,7 +19,9 @@ function Detail({ ligne }: { ligne: Ligne }) {
       ? ` (intervalle à 80\u00a0%\u00a0: ${prix(ligne.borne_basse)} à ${prix(ligne.borne_haute)})`
       : "";
   const autre =
-    ligne.reference !== null ? `, référence (${ligne.libelle_reference})\u00a0: ${prix(ligne.reference)}` : "";
+    ligne.reference !== null
+      ? `, autre méthode (${ligne.libelle_reference})\u00a0: ${prix(ligne.reference)}`
+      : "";
   return (
     <span>
       Prévu {prix(ligne.prevision)} FCFA/kg{intervalle}
@@ -36,18 +38,16 @@ export function ListeASurveiller({
   lignes,
   alertes,
   hrefTout,
+  etat,
 }: {
   lignes: Ligne[];
   alertes: number;
   hrefTout: string;
+  /** État du bandeau de confiance : en mode « reference », chaque ligne porte une étiquette. */
+  etat: string;
 }) {
   const premieres = trierASurveiller(lignes).slice(0, NOMBRE_AFFICHE);
-  const intro =
-    alertes === 0
-      ? `Aucun risque de hausse ce mois-ci. Voici les ${premieres.length} plus fortes hausses prévues.`
-      : alertes === 1
-        ? "Un risque de hausse, puis les plus fortes hausses prévues."
-        : `${alertes} risques de hausse, puis les plus fortes hausses prévues.`;
+  const intro = introASurveiller(alertes, premieres);
 
   return (
     <section aria-labelledby="titre-surveiller" className="min-w-0">
@@ -65,6 +65,11 @@ export function ListeASurveiller({
             <div className="min-w-0">
               <p className="text-base font-bold">
                 {l.marche} <span className="font-normal text-texte-doux">· {l.cereale_libelle}</span>
+                {etat === "reference" ? (
+                  <span className="ml-2 inline-block rounded border border-bordure-forte px-1.5 py-0.5 align-middle text-xs font-normal text-texte-doux">
+                    règle de référence
+                  </span>
+                ) : null}
               </p>
               <p className="text-sm text-texte-doux">
                 {l.region_libelle} · <Detail ligne={l} />
