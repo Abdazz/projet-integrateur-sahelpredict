@@ -167,7 +167,7 @@ Chiffres annoncés et fichiers qui les contiennent :
 
 - 40 marchés seulement ; la région du Sahel n'est pas couverte (Dori écarté pour prix figés) ; les zones
   d'insécurité sont sous-représentées.
-- Découpage administratif : les données du PAM utilisent les 13 anciennes régions ; le Burkina Faso compte 17 régions depuis le Conseil des ministres du 2      juillet 2025, et la correspondance des marchés avec les nouvelles régions reste à établir.
+- Découpage administratif : les données du PAM utilisent les 13 anciennes régions ; le Burkina Faso compte 17 régions depuis le Conseil des ministres du 2 juillet 2025, et la correspondance des marchés avec les nouvelles régions reste à établir.
 - Intervalle à 80 % large (environ 80 FCFA/kg) ; baisses de récolte précoces et chocs mal anticipés.
 - Les alertes repèrent environ la moitié des fortes hausses avec une alerte juste sur dix : elles aident à trier,
   elles ne remplacent pas l'analyste.
