@@ -258,6 +258,22 @@ def test_dernier_administrateur_protege(client, bd):
         gestion_comptes.changer_role(bd, seul, "utilisateur")
 
 
+def test_supprimer_garde_le_dernier_administrateur(bd):
+    """Un administrateur actif dont la suppression a été demandée ne peut pas être supprimé s'il est le
+    dernier ; il peut l'être dès qu'un autre administrateur actif existe."""
+    seul = creer_compte_actif(bd, "admin@sp.org", role="administrateur")
+    seul.suppression_demandee_le = datetime.now(timezone.utc)
+    bd.commit()
+    with pytest.raises(gestion_comptes.ActionInterdite, match="Au moins un administrateur actif"):
+        gestion_comptes.supprimer(bd, seul)                      # ligne de commande, acteur nul
+    bd.expire_all()
+    assert bd.get(Compte, seul.id) is not None and entrees(bd, "compte_supprime") == []
+    creer_compte_actif(bd, "autre@sp.org", role="administrateur")
+    assert gestion_comptes.supprimer(bd, bd.get(Compte, seul.id)) == seul.id
+    bd.expire_all()
+    assert bd.get(Compte, seul.id) is None
+
+
 def test_retrogradations_croisees_simultanees(bd):
     a = creer_compte_actif(bd, "a@sp.org", role="administrateur")
     b = creer_compte_actif(bd, "b@sp.org", role="administrateur")

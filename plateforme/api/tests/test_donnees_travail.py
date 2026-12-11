@@ -2,7 +2,7 @@
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
@@ -148,3 +148,32 @@ def test_deux_revisions_successives_apres_la_publication(client_connecte, base_a
     entre = confiance.prix_connus(bd, datetime(2027, 3, 22, tzinfo=UTC), "2026-12")[cle]
     assert entre[0] == origine[0] + 50.0
     assert confiance.prix_connus(bd, None, "2026-12")[cle][0] == origine[0] + 30.0
+
+
+def test_prix_connus_revision_vers_un_prix_nul(base_archives):
+    """Un prix révisé vers « nul » : connu (valeur d'avant) jusqu'à la révision, absent ensuite."""
+    bd = base_archives
+    x = bd.query(Prix).filter_by(mois="2026-10").filter(Prix.prix.is_not(None)).first()
+    cle = (x.market_id, x.cereale, "2026-11")
+    t0, t1 = datetime(2026, 12, 15, tzinfo=UTC), datetime(2027, 1, 10, tzinfo=UTC)
+
+    def ligne(prix):
+        return pd.DataFrame([{"market_id": cle[0], "cereale": cle[1], "mois": cle[2], "prix_brut": prix,
+                              "prix": prix, "fige": False, "suspect": False, "interpole": False}])
+
+    assert charger_donnees.fusionner_prix(bd, ligne(250.0), t0).nouveaux == 1
+    bd.commit()
+    fusion = charger_donnees.fusionner_prix(bd, ligne(float("nan")), t1)
+    bd.commit()
+    assert [(r.ancien, r.nouveau) for r in fusion.revises] == [(250.0, None)]
+    (rev,) = bd.query(RevisionPrix).all()
+    assert (rev.ancien_prix, rev.nouveau_prix, rev.ancien_charge_le) == (250.0, None, t0)
+
+    assert cle not in confiance.prix_connus(bd, None, "2026-11")           # valeur courante nulle
+    assert cle not in confiance.prix_connus(bd, t0, "2026-11")             # pas encore chargé (strict)
+    avant_revision = datetime(2027, 1, 9, tzinfo=UTC)
+    assert confiance.prix_connus(bd, avant_revision, "2026-11")[cle] == (250.0, t0)
+    # Strict : à l'instant même de la révision, elle n'est pas encore connue ; juste après, plus de prix.
+    assert confiance.prix_connus(bd, t1, "2026-11")[cle] == (250.0, t0)
+    assert cle not in confiance.prix_connus(bd, t1 + timedelta(microseconds=1), "2026-11")
+    assert cle not in confiance.prix_connus(bd, datetime(2027, 2, 1, tzinfo=UTC), "2026-11")
