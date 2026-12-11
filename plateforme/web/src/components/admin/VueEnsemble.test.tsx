@@ -60,6 +60,7 @@ function apercu(partiel: Partial<Apercu> = {}): Apercu {
     derniere_publication: publication({}),
     brouillon: null,
     travail_en_cours: null,
+    notifications_derniere_publication: null,
     bandeau: {
       etat: "suivi_insuffisant",
       grandeur: "modele",

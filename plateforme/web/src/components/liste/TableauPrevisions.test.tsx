@@ -206,3 +206,57 @@ describe("sansSelection (aperçu d'un brouillon)", () => {
     expect(screen.getByRole("columnheader", { name: /Intervalle à 80/ })).toBeInTheDocument();
   });
 });
+
+describe("marchés suivis", () => {
+  function monterSuivis(suivis: number[] | null) {
+    return render(
+      <TableauPrevisions lignes={LIGNES} etat="modele" moisReunion="2026-12" reunion={null} suivis={suivis} />,
+    );
+  }
+
+  test("suivis=1 : seules les lignes des marchés suivis ; case cochée", () => {
+    requete = "suivis=1";
+    monterSuivis([2, 3]);
+    expect(nbLignesTableau()).toBe(2);
+    expect(within(screen.getAllByRole("table")[0]).queryByText("Kaya")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Seulement mes marchés suivis" })).toBeChecked();
+  });
+
+  test("la case écrit suivis=1 dans l'adresse puis le retire", async () => {
+    monterSuivis([2]);
+    const caseSuivis = screen.getByRole("checkbox", { name: "Seulement mes marchés suivis" });
+    await userEvent.click(caseSuivis);
+    expect(window.location.search).toContain("suivis=1");
+    expect(nbLignesTableau()).toBe(1);
+    await userEvent.click(caseSuivis);
+    expect(window.location.search).not.toContain("suivis");
+    expect(nbLignesTableau()).toBe(3);
+  });
+
+  test("un marché suivi porte une étoile décorative et le texte masqué « (suivi) »", () => {
+    monterSuivis([2]);
+    const ligneDori = within(screen.getAllByRole("table")[0]).getByRole("rowheader", { name: "Dori (suivi)" });
+    expect(ligneDori.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(within(screen.getAllByRole("table")[0]).getByRole("rowheader", { name: "Kaya" })).toBeInTheDocument();
+  });
+
+  test("aucun marché suivi et filtre actif : invitation à suivre des marchés depuis leur fiche", () => {
+    requete = "suivis=1";
+    monterSuivis([]);
+    expect(screen.getByText(/Vous ne suivez aucun marché/)).toBeInTheDocument();
+  });
+
+  test("marchés suivis indisponibles : ni case ni étoile, filtre ignoré et signalé", () => {
+    requete = "suivis=1";
+    monterSuivis(null);
+    expect(screen.queryByRole("checkbox", { name: "Seulement mes marchés suivis" })).not.toBeInTheDocument();
+    expect(nbLignesTableau()).toBe(3);
+    expect(screen.getByText(/marchés suivis n'ont pas pu être chargés/)).toBeInTheDocument();
+  });
+
+  test("sans la prop (aperçu de l'administration) : ni case ni message", () => {
+    monter();
+    expect(screen.queryByRole("checkbox", { name: "Seulement mes marchés suivis" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/marchés suivis/)).not.toBeInTheDocument();
+  });
+});

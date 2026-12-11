@@ -148,6 +148,7 @@ describe("paramètres d'URL", () => {
       regions: ["Nord", "Centre-Est"],
       cereales: ["mil"],
       alertesSeules: true,
+      suivisSeuls: true,
       recherche: "dédougou",
       tri: "largeur",
       sens: "asc",
@@ -159,6 +160,29 @@ describe("paramètres d'URL", () => {
     expect(lireParametres(new URLSearchParams("tri=bidon&sens=x")).tri).toBe("priorite");
     expect(queryDepuisParametres(PARAMETRES_DEFAUT, "2026-12")).toBe("reunion=2026-12");
     expect(queryDepuisParametres(PARAMETRES_DEFAUT, null)).toBe("");
+  });
+});
+
+describe("marchés suivis (suivis=1)", () => {
+  const lignes = [ligne({ market_id: 1 }), ligne({ market_id: 2, cereale: "sorgho" }), ligne({ market_id: 2 }), ligne({ market_id: 3 })];
+
+  test("lecture et écriture de suivis=1 ; ?reunion= conservé", () => {
+    expect(lireParametres(new URLSearchParams("suivis=1")).suivisSeuls).toBe(true);
+    expect(lireParametres(new URLSearchParams("suivis=oui")).suivisSeuls).toBe(false);
+    expect(queryDepuisParametres({ ...base, suivisSeuls: true }, "2026-12")).toBe("reunion=2026-12&suivis=1");
+  });
+
+  test("seules les lignes des marchés suivis (toutes céréales)", () => {
+    const r = filtrerEtTrier(lignes, { ...base, suivisSeuls: true }, new Set([2]));
+    expect(r.map((l) => l.market_id)).toEqual([2, 2]);
+  });
+
+  test("filtre inactif : la liste des marchés suivis ne change rien", () => {
+    expect(filtrerEtTrier(lignes, base, new Set([2]))).toHaveLength(4);
+  });
+
+  test("marchés suivis inconnus (API indisponible) : filtre ignoré", () => {
+    expect(filtrerEtTrier(lignes, { ...base, suivisSeuls: true }, null)).toHaveLength(4);
   });
 });
 

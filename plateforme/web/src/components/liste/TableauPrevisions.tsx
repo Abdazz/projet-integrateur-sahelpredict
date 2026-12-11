@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Download } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Star } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { BadgeVariation } from "@/components/reunion/BadgeVariation";
@@ -70,11 +70,22 @@ function EnTeteTriable({
   );
 }
 
+/** Étoile décorative d'un marché suivi (couleur de la marque) ; le texte masqué la dit aux lecteurs d'écran. */
+function MarqueSuivi() {
+  return (
+    <>
+      <Star aria-hidden="true" className="ml-1.5 inline-block size-3.5 fill-current align-[-0.125em] text-marque" />{" "}
+      <span className="sr-only">(suivi)</span>
+    </>
+  );
+}
+
 /**
  * Liste complète des prévisions du mois : filtres, tri, recherche, sélection, export.
  * L'état de la liste (filtres, tri, recherche) vit dans l'adresse (`?region=...&tri=...`), écrite par
  * `history.replaceState` (partage App Router sans nouvel aller-retour serveur) ; `?reunion=` est conservé.
- * Sous 768 px, une carte par ligne remplace le tableau.
+ * Sous 768 px, une carte par ligne remplace le tableau. `suivis=1` garde les marchés suivis (filtre côté client,
+ * comme les autres : la réunion entière est déjà chargée).
  */
 export function TableauPrevisions({
   lignes,
@@ -82,6 +93,7 @@ export function TableauPrevisions({
   moisReunion,
   reunion,
   sansSelection = false,
+  suivis,
 }: {
   lignes: Ligne[];
   etat: string;
@@ -94,6 +106,12 @@ export function TableauPrevisions({
    * sur la réunion publiée. Le reste de la liste est inchangé.
    */
   sansSelection?: boolean;
+  /**
+   * Identifiants des marchés suivis par le compte (`GET /favoris`) : étoile sur leurs lignes et case « Seulement mes
+   * marchés suivis ». `null` : liste indisponible (case masquée, filtre ignoré et signalé) ; absent : sans objet
+   * (aperçu de l'administration).
+   */
+  suivis?: readonly number[] | null;
 }) {
   const searchParams = useSearchParams();
   const courant = searchParams.toString();
@@ -148,9 +166,16 @@ export function TableauPrevisions({
 
   const regions = useMemo(() => distinctes(lignes, (l) => l.region, (l) => l.region_libelle), [lignes]);
   const cereales = useMemo(() => distinctes(lignes, (l) => l.cereale, (l) => l.cereale_libelle), [lignes]);
-  const visibles = useMemo(() => filtrerEtTrier(lignes, params), [lignes, params]);
+  const ensembleSuivis = useMemo(() => (suivis ? new Set(suivis) : null), [suivis]);
+  const visibles = useMemo(() => filtrerEtTrier(lignes, params, ensembleSuivis), [lignes, params, ensembleSuivis]);
+  const filtreSuivis = params.suivisSeuls && ensembleSuivis !== null;
   const actifs =
-    params.regions.length > 0 || params.cereales.length > 0 || params.alertesSeules || params.recherche.trim() !== "";
+    params.regions.length > 0 ||
+    params.cereales.length > 0 ||
+    params.alertesSeules ||
+    filtreSuivis ||
+    params.recherche.trim() !== "";
+  const suiviDe = (l: Ligne) => (ensembleSuivis?.has(l.market_id) ? <MarqueSuivi /> : null);
   const reference = etat === "reference";
 
   const caseDe = (l: Ligne) => (
@@ -176,7 +201,15 @@ export function TableauPrevisions({
         onChange={modifier}
         onReinitialiser={reinitialiser}
         actifs={actifs}
+        avecSuivis={ensembleSuivis !== null}
       />
+
+      {suivis === null && params.suivisSeuls ? (
+        <p className="rounded-lg border border-bordure bg-surface px-4 py-3 text-sm">
+          Vos marchés suivis n&apos;ont pas pu être chargés{"\u00a0"}: le filtre «{"\u00a0"}Seulement mes marchés
+          suivis{"\u00a0"}» est ignoré. Rechargez la page pour réessayer.
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p role="status" aria-live="polite" className="text-base font-bold">
@@ -205,7 +238,14 @@ export function TableauPrevisions({
 
       {n === 0 ? (
         <div className="rounded-lg border border-bordure bg-surface p-6 text-base">
-          <p>Aucune prévision ne correspond à ces filtres.</p>
+          {filtreSuivis && ensembleSuivis?.size === 0 ? (
+            <p>
+              Vous ne suivez aucun marché pour l&apos;instant. Suivez des marchés depuis leur fiche (bouton «{"\u00a0"}Suivre
+              ce marché{"\u00a0"}») pour les retrouver ici.
+            </p>
+          ) : (
+            <p>Aucune prévision ne correspond à ces filtres.</p>
+          )}
           <button
             type="button"
             onClick={reinitialiser}
@@ -240,7 +280,10 @@ export function TableauPrevisions({
               <tbody className="divide-y divide-bordure">
                 {visibles.map((l) => (
                   <tr key={cle(l)} className={selectionnee(l) ? "bg-marque/[0.07]" : "hover:bg-surface/60"}>
-                    <th scope="row" className="px-3 py-2 font-bold">{l.marche}</th>
+                    <th scope="row" className="px-3 py-2 font-bold">
+                      {l.marche}
+                      {suiviDe(l)}
+                    </th>
                     <td className="px-3 py-2">{l.region_libelle}</td>
                     <td className="px-3 py-2">{l.cereale_libelle}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
@@ -292,7 +335,10 @@ export function TableauPrevisions({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-base font-bold">{l.marche}</p>
+                    <p className="text-base font-bold">
+                      {l.marche}
+                      {suiviDe(l)}
+                    </p>
                     <p className="text-sm text-texte-doux">
                       {l.region_libelle}, {l.cereale_libelle}
                     </p>

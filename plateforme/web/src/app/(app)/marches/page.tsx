@@ -3,6 +3,7 @@ import { TableauPrevisions } from "@/components/liste/TableauPrevisions";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { MessageDonneesAnciennes } from "@/components/reunion/MessageDonneesAnciennes";
+import { chargerFavoris } from "@/lib/favoris-serveur";
 import { formatMois } from "@/lib/format";
 import { chargerReunion } from "@/lib/reunion-serveur";
 
@@ -17,6 +18,8 @@ export default async function PageMarches({ searchParams }: Parametres) {
   }
   const { data } = resultat;
   const ancien = data.etat.etat === "donnees_trop_anciennes";
+  // Marchés suivis (étoile et filtre `suivis=1`) ; `null` si l'API ne répond pas.
+  const favoris = ancien ? null : await chargerFavoris();
 
   return (
     <div className="space-y-6">
@@ -39,6 +42,7 @@ export default async function PageMarches({ searchParams }: Parametres) {
             etat={data.etat.etat}
             moisReunion={data.mois_reunion}
             reunion={resultat.demande}
+            suivis={favoris ? favoris.map((m) => m.market_id) : null}
           />
         </Suspense>
       )}

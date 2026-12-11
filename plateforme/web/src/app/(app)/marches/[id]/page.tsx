@@ -2,6 +2,7 @@ import { siIndisponible } from "@/lib/api/serveur";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BoutonSuivre } from "@/components/fiche/BoutonSuivre";
 import { ContenuFiche, type DonneesCereale } from "@/components/fiche/ContenuFiche";
 import { QualiteDonnees } from "@/components/fiche/QualiteDonnees";
 import { Voisins } from "@/components/fiche/Voisins";
@@ -9,6 +10,7 @@ import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { formatMois } from "@/lib/format";
 import { avecReunion } from "@/lib/reunion";
+import { chargerFavoris } from "@/lib/favoris-serveur";
 import { chargerFiche } from "@/lib/fiche-serveur";
 import { chargerReunionPartagee } from "@/lib/reunion-serveur";
 
@@ -62,7 +64,7 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
   const f = reponse.fiche;
 
   // Séries et prévisions passées des trois céréales : le basculement du graphique est alors immédiat.
-  const parCereale: DonneesCereale[] = await Promise.all(
+  const series: Promise<DonneesCereale[]> = Promise.all(
     CEREALES.map(async (code) => {
       const [serie, passees] = await Promise.all([
         api.GET("/api/v1/marches/{market_id}/series", { params: { path: { market_id: marketId }, query: { cereale: code } } }).catch(siIndisponible),
@@ -75,6 +77,8 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
       return { code, libelle: ligne?.cereale_libelle ?? f.libelles_cereales[code] ?? code, points: serie?.data ?? null, passees: passees?.data ?? null };
     }),
   );
+  // Marchés suivis : `null` si l'API ne répond pas, le bouton est alors masqué plutôt que faux.
+  const [parCereale, favoris] = await Promise.all([series, chargerFavoris()]);
 
   const libelles = f.libelles_cereales;
   const ancien = data.etat.etat === "donnees_trop_anciennes";
@@ -95,11 +99,14 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
         </ol>
       </nav>
 
-      <header className="space-y-1">
-        <h1 className="text-3xl leading-tight font-bold tracking-tight md:text-4xl">{f.nom}</h1>
-        <p className="text-base text-texte-doux">
-          {f.region_libelle}, réunion de {formatMois(data.mois_reunion)}, prix prévus pour {formatMois(data.mois_cible)}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-3xl leading-tight font-bold tracking-tight md:text-4xl">{f.nom}</h1>
+          <p className="text-base text-texte-doux">
+            {f.region_libelle}, réunion de {formatMois(data.mois_reunion)}, prix prévus pour {formatMois(data.mois_cible)}
+          </p>
+        </div>
+        {favoris ? <BoutonSuivre marketId={f.market_id} suivi={favoris.some((m) => m.market_id === f.market_id)} /> : null}
       </header>
 
       <BandeauConfiance etat={data.etat} />

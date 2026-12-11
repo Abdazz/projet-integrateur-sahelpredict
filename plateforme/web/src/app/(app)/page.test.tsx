@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const chargerReunion = vi.fn();
 vi.mock("@/lib/reunion-serveur", () => ({ chargerReunion: (...a: unknown[]) => chargerReunion(...a) }));
 vi.mock("@/lib/api/serveur", () => ({ siIndisponible: () => null }));
+const chargerFavoris = vi.fn();
+vi.mock("@/lib/favoris-serveur", () => ({ chargerFavoris: () => chargerFavoris() }));
+const chargerMoi = vi.fn();
+vi.mock("@/lib/moi-serveur", () => ({ chargerMoi: () => chargerMoi() }));
 
 import Accueil from "./page";
 
@@ -36,7 +40,11 @@ function reunion(partiel: Record<string, unknown>) {
   };
 }
 
-beforeEach(() => chargerReunion.mockReset());
+beforeEach(() => {
+  for (const f of [chargerReunion, chargerFavoris, chargerMoi]) f.mockReset();
+  chargerFavoris.mockResolvedValue([{ market_id: 1, marche: "Kaya", region: "Centre-Nord", region_libelle: "Centre-Nord", cree_le: "2026-12-01T10:00:00Z" }]);
+  chargerMoi.mockResolvedValue({ notifications_publication: false });
+});
 
 describe("accueil, données trop anciennes", () => {
   test("sous-titre sans horizon, message sans « pas encore été publiés »", async () => {
@@ -53,5 +61,44 @@ describe("accueil, données trop anciennes", () => {
     const { container } = render(await Accueil({ searchParams: Promise.resolve({}) }));
     expect(container).toHaveTextContent("Aucun prix publié");
     expect(container.textContent).not.toMatch(/horizon/i);
+  });
+});
+
+describe("accueil, carte « Vos marchés suivis »", () => {
+  const publiee = () =>
+    reunion({
+      mois_origine: "2027-01",
+      horizon: 3,
+      chiffres: { alertes: 0, marches_suivis: 40, variation_moyenne_pct: { mil: null, sorgho: null, mais: null } },
+      etat: { ...reunion({}).data.etat, etat: "modele", grandeur: "modele", message: "Prévisions du modèle." },
+    });
+
+  test("réunion publiée : carte présente, lien vers la liste filtrée et vers /compte#notifications", async () => {
+    const r = publiee();
+    r.api.GET.mockResolvedValue({ data: [] });
+    chargerReunion.mockResolvedValue({ ...r, demande: "2027-03" });
+    render(await Accueil({ searchParams: Promise.resolve({ reunion: "2027-03" }) }));
+    expect(screen.getByRole("heading", { name: "Vos marchés suivis" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Voir vos marchés suivis/ })).toHaveAttribute(
+      "href",
+      "/marches?suivis=1&reunion=2027-03",
+    );
+    expect(screen.getByRole("link", { name: "Recevoir un courriel à chaque publication" })).toBeInTheDocument();
+  });
+
+  test("marchés suivis indisponibles : pas de carte", async () => {
+    const r = publiee();
+    r.api.GET.mockResolvedValue({ data: [] });
+    chargerReunion.mockResolvedValue(r);
+    chargerFavoris.mockResolvedValue(null);
+    render(await Accueil({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("heading", { name: "Vos marchés suivis" })).not.toBeInTheDocument();
+  });
+
+  test("données trop anciennes : pas de carte, marchés suivis non demandés", async () => {
+    chargerReunion.mockResolvedValue(reunion({}));
+    render(await Accueil({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("heading", { name: "Vos marchés suivis" })).not.toBeInTheDocument();
+    expect(chargerFavoris).not.toHaveBeenCalled();
   });
 });

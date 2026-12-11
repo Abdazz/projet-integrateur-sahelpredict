@@ -13,7 +13,8 @@ export interface paths {
         };
         /**
          * Apercu
-         * @description Demandes en attente, dernière publication, brouillon, travail en cours et état du bandeau.
+         * @description Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,
+         *     travail en cours et état du bandeau.
          */
         get: operations["apercu_api_v1_admin_apercu_get"];
         put?: never;
@@ -243,7 +244,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publier */
+        /**
+         * Publier
+         * @description Publie le brouillon ; les courriels des comptes abonnés partent après la réponse (tâche de
+         *     fond, nouvelle session) : une panne d'envoi ne change ni la publication ni la réponse.
+         */
         post: operations["publier_api_v1_admin_publications__publication_id__publier_post"];
         delete?: never;
         options?: never;
@@ -453,6 +458,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/favoris": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Favoris */
+        get: operations["lister_favoris_api_v1_favoris_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/favoris/{market_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Suivre
+         * @description Suit le marché (idempotent : un second appel ne crée rien et garde la date d'origine).
+         *
+         *     Insertion ou lecture de la ligne existante dans la même transaction ; si un DELETE simultané retire
+         *     la ligne entre les deux, l'insertion est rejouée (jamais d'erreur 500).
+         */
+        put: operations["suivre_api_v1_favoris__market_id__put"];
+        post?: never;
+        /** Ne Plus Suivre */
+        delete: operations["ne_plus_suivre_api_v1_favoris__market_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marches": {
         parameters: {
             query?: never;
@@ -608,6 +654,29 @@ export interface paths {
          *     Les essais du mot de passe actuel sont limités comme les connexions (mêmes compteurs).
          */
         post: operations["changer_mot_de_passe_api_v1_moi_mot_de_passe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/desabonnement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desabonnement
+         * @description Passe la préférence du compte du lien à faux (idempotent) ; 404 si le lien est inconnu.
+         *
+         *     Contrôle d'origine (dépendance de l'application) et limitation des tentatives par adresse IP,
+         *     comme les autres routes publiques.
+         */
+        post: operations["desabonnement_api_v1_notifications_desabonnement_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -797,6 +866,7 @@ export interface components {
             derniere_publication: components["schemas"]["PublicationAdmin"] | null;
             /** Mois Reunion */
             mois_reunion: string;
+            notifications_derniere_publication: components["schemas"]["DecompteNotifications"] | null;
             /** Suppressions Demandees */
             suppressions_demandees: number;
             travail_en_cours: components["schemas"]["TravailSortie"] | null;
@@ -888,6 +958,8 @@ export interface components {
             fonction: string;
             /** Nom */
             nom: string;
+            /** Notifications Publication */
+            notifications_publication: boolean;
             /** Organisation */
             organisation: string;
             /** Role */
@@ -934,6 +1006,20 @@ export interface components {
             /** Valeur */
             valeur?: number | null;
         };
+        /**
+         * DecompteNotifications
+         * @description Courriels de la dernière publication, par statut d'envoi.
+         */
+        DecompteNotifications: {
+            /** Echec */
+            echec: number;
+            /** En Attente */
+            en_attente: number;
+            /** Envoyees */
+            envoyees: number;
+            /** Ignorees */
+            ignorees: number;
+        };
         /** DemandeAccesEntree */
         DemandeAccesEntree: {
             /** Courriel */
@@ -946,6 +1032,14 @@ export interface components {
             nom: string;
             /** Organisation */
             organisation: string;
+        };
+        /**
+         * DesabonnementEntree
+         * @description Jeton du lien de désabonnement reçu par courriel (jamais dans une URL de l'API).
+         */
+        DesabonnementEntree: {
+            /** Jeton */
+            jeton: string;
         };
         /** EntreeJournalSortie */
         EntreeJournalSortie: {
@@ -1010,6 +1104,22 @@ export interface components {
             seuil_alerte_pct: number | null;
             /** Sous Surveillance */
             sous_surveillance: boolean;
+        };
+        /** FavoriSortie */
+        FavoriSortie: {
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Marche */
+            marche: string;
+            /** Market Id */
+            market_id: number;
+            /** Region */
+            region: string;
+            /** Region Libelle */
+            region_libelle: string;
         };
         /** FicheMarche */
         FicheMarche: {
@@ -1252,6 +1362,8 @@ export interface components {
             fonction?: string | null;
             /** Nom */
             nom?: string | null;
+            /** Notifications Publication */
+            notifications_publication?: boolean | null;
             /** Organisation */
             organisation?: string | null;
             /** Theme */
@@ -2309,6 +2421,86 @@ export interface operations {
             };
         };
     };
+    lister_favoris_api_v1_favoris_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriSortie"][];
+                };
+            };
+        };
+    };
+    suivre_api_v1_favoris__market_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriSortie"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ne_plus_suivre_api_v1_favoris__market_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lister_marches_api_v1_marches_get: {
         parameters: {
             query?: never;
@@ -2540,6 +2732,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desabonnement_api_v1_notifications_desabonnement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesabonnementEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
             };
             /** @description Validation Error */
             422: {

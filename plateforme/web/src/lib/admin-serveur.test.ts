@@ -16,6 +16,7 @@ function compte(role: string): Compte {
     fonction: "Analyste",
     role,
     theme: "systeme",
+    notifications_publication: false,
   };
 }
 

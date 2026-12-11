@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChampMotDePasse, ChampTexte } from "@/components/formulaires/ChampTexte";
 import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires/erreursFormulaire";
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
@@ -12,19 +12,24 @@ import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
 import { messageReponse } from "@/lib/api/messages";
 import type { components } from "@/lib/api/types";
+import { changerSuivi } from "@/lib/favoris";
 import { erreurMotDePasseNouveau, erreurObligatoire } from "@/lib/validation";
 import { DialogueSuppression } from "./DialogueSuppression";
 
 type Compte = components["schemas"]["CompteSortie"];
+type Favori = components["schemas"]["FavoriSortie"];
+
+const NBSP = "\u00a0";
 
 const BOUTON =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque disabled:opacity-60";
 const BOUTON_PRINCIPAL = `${BOUTON} bg-marque text-primary-foreground hover:opacity-90`;
 const BOUTON_SECONDAIRE = `${BOUTON} border border-bordure-forte bg-fond text-texte hover:bg-surface`;
 
-function Bloc({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
+/** `id` : identifiant du titre ; `ancre` : identifiant de la section, cible d'un lien (`/compte#notifications`). */
+function Bloc({ id, ancre, titre, children }: { id: string; ancre?: string; titre: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="max-w-2xl space-y-4 rounded-lg border border-bordure p-5 sm:p-6">
+    <section id={ancre} aria-labelledby={id} className="max-w-2xl space-y-4 rounded-lg border border-bordure p-5 sm:p-6">
       <h2 id={id} className="text-xl font-bold">
         {titre}
       </h2>
@@ -175,6 +180,172 @@ function ChoixTheme() {
   );
 }
 
+/**
+ * Préférence « courriel à chaque publication » (désactivée par défaut : consentement explicite) : bascule optimiste,
+ * annulée si l'API refuse (message de l'API en alerte).
+ */
+function PreferenceNotifications({ compte }: { compte: Compte }) {
+  const routeur = useRouter();
+  const id = useId();
+  const [active, setActive] = useState(compte.notifications_publication);
+  const [recue, setRecue] = useState(compte.notifications_publication);
+  if (compte.notifications_publication !== recue) {
+    setRecue(compte.notifications_publication);
+    setActive(compte.notifications_publication);
+  }
+  const [erreur, setErreur] = useState<string>();
+  const [confirmation, setConfirmation] = useState<string>();
+  const [enCours, setEnCours] = useState(false);
+
+  async function changer(valeur: boolean) {
+    if (enCours) return;
+    setActive(valeur);
+    setEnCours(true);
+    setErreur(undefined);
+    setConfirmation(undefined);
+    let message: string | null = null;
+    try {
+      const { response, error } = await apiClient.PATCH("/api/v1/moi", { body: { notifications_publication: valeur } });
+      if (!response.ok) message = messageReponse(response.status, error);
+    } catch {
+      message = MESSAGE_RESEAU;
+    }
+    if (message === null) {
+      setConfirmation(
+        valeur
+          ? `Vous recevrez un courriel à chaque publication, à l'adresse ${compte.courriel}.`
+          : "Vous ne recevrez plus de courriel à chaque publication.",
+      );
+      routeur.refresh();
+    } else {
+      setActive(!valeur);
+      setErreur(message);
+    }
+    setEnCours(false);
+  }
+
+  return (
+    <div className="space-y-3">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-base font-bold">
+        <input
+          type="checkbox"
+          checked={active}
+          aria-describedby={`${id}-aide`}
+          aria-busy={enCours}
+          onChange={(e) => void changer(e.target.checked)}
+          className="mt-1 size-5 shrink-0 cursor-pointer accent-marque"
+        />
+        Recevoir un courriel à chaque nouvelle publication
+      </label>
+      <p id={`${id}-aide`} className="text-sm leading-6 text-texte-doux">
+        {`Un courriel est envoyé à ${compte.courriel} à chaque publication des prévisions, en général une fois par mois${NBSP}: la réunion concernée, le message de confiance de la réunion et les risques de hausse sur vos marchés suivis. Chaque courriel contient un lien pour vous désabonner en un clic. Cette option est désactivée tant que vous ne l'avez pas cochée.`}
+      </p>
+      <MessageErreur>{erreur}</MessageErreur>
+      <div role="status" aria-live="polite">
+        {confirmation ? <p className="text-sm font-medium">{confirmation}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Marchés suivis du compte, chacun avec « Ne plus suivre » (DELETE /favoris/{id}). */
+function ListeMarchesSuivis({ favoris }: { favoris: Favori[] | null }) {
+  const routeur = useRouter();
+  const [liste, setListe] = useState(favoris);
+  const [recue, setRecue] = useState(favoris);
+  if (favoris !== recue) {
+    setRecue(favoris);
+    setListe(favoris);
+  }
+  const [erreur, setErreur] = useState<string>();
+  const [annonce, setAnnonce] = useState<string>();
+  const [enCours, setEnCours] = useState<number | null>(null);
+  // Après un retrait, le focus passe au marché suivant (ou précédent), sinon au titre de la liste.
+  const [cible, setCible] = useState<number | "titre" | null>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const boutons = useRef(new Map<number, HTMLButtonElement>());
+
+  useEffect(() => {
+    if (cible === null) return;
+    (cible === "titre" ? titre.current : boutons.current.get(cible))?.focus();
+  }, [cible]);
+
+  async function retirer(f: Favori) {
+    if (enCours !== null || liste === null) return;
+    setEnCours(f.market_id);
+    setErreur(undefined);
+    setAnnonce(undefined);
+    const message = await changerSuivi(f.market_id, false);
+    if (message === null) {
+      const rang = liste.findIndex((m) => m.market_id === f.market_id);
+      const voisin = liste[rang + 1] ?? liste[rang - 1];
+      setListe(liste.filter((m) => m.market_id !== f.market_id));
+      setAnnonce(`${f.marche} n'est plus suivi.`);
+      setCible(voisin ? voisin.market_id : "titre");
+      routeur.refresh();
+    } else {
+      setErreur(message);
+    }
+    setEnCours(null);
+  }
+
+  return (
+    <div className="space-y-3">
+      <h3 id="titre-liste-suivis" ref={titre} tabIndex={-1} className="text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque">
+        Marchés suivis
+      </h3>
+      <MessageErreur>{erreur}</MessageErreur>
+      <div role="status" aria-live="polite">
+        {annonce ? <p className="text-sm font-medium">{annonce}</p> : null}
+      </div>
+      {liste === null ? (
+        <p className="text-base leading-7">
+          La liste de vos marchés suivis est momentanément indisponible. Rechargez la page pour réessayer.
+        </p>
+      ) : liste.length === 0 ? (
+        <p className="text-base leading-7">
+          {`Vous ne suivez aucun marché. Ouvrez la fiche d'un marché (depuis la carte, par exemple) et choisissez «${NBSP}Suivre ce marché${NBSP}»${NBSP}: vous retrouverez ses prévisions sur l'accueil et dans la liste filtrée.`}
+        </p>
+      ) : (
+        <ul aria-labelledby="titre-liste-suivis" className="divide-y divide-bordure rounded-lg border border-bordure">
+          {liste.map((f) => (
+            <li key={f.market_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+              <div className="min-w-0">
+                <Link href={`/marches/${f.market_id}`} className="font-bold text-marque underline underline-offset-4">
+                  {f.marche}
+                </Link>
+                <p className="text-sm text-texte-doux">{f.region_libelle}</p>
+              </div>
+              <button
+                type="button"
+                ref={(el) => {
+                  if (el) boutons.current.set(f.market_id, el);
+                  else boutons.current.delete(f.market_id);
+                }}
+                onClick={() => void retirer(f)}
+                aria-busy={enCours === f.market_id}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-3 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque"
+              >
+                {enCours === f.market_id ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+                Ne plus suivre <span className="sr-only">{f.marche}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Notifications({ compte, favoris }: { compte: Compte; favoris: Favori[] | null }) {
+  return (
+    <Bloc id="titre-notifications" ancre="notifications" titre="Notifications et marchés suivis">
+      <PreferenceNotifications compte={compte} />
+      <ListeMarchesSuivis favoris={favoris} />
+    </Bloc>
+  );
+}
+
 function FormulaireMotDePasse() {
   const formulaire = useRef<HTMLFormElement>(null);
   const [erreurs, setErreurs] = useState<Record<string, string | undefined>>({});
@@ -316,11 +487,13 @@ function Suppression() {
   );
 }
 
-export function CompteContenu({ compte }: { compte: Compte }) {
+/** `favoris` : marchés suivis (`GET /favoris`) ; `null` si l'API ne les a pas fournis. */
+export function CompteContenu({ compte, favoris }: { compte: Compte; favoris: Favori[] | null }) {
   return (
     <div className="space-y-6">
       <FormulaireProfil compte={compte} />
       <ChoixTheme />
+      <Notifications compte={compte} favoris={favoris} />
       <FormulaireMotDePasse />
       <Sessions />
       <Suppression />

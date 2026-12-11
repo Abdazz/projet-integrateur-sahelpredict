@@ -11,6 +11,8 @@ export type ParametresListe = {
   /** Codes de céréale (liste vide : toutes). */
   cereales: string[];
   alertesSeules: boolean;
+  /** Seulement les marchés suivis par le compte (`suivis=1`). */
+  suivisSeuls: boolean;
   recherche: string;
   tri: Tri;
   sens: Sens;
@@ -20,6 +22,7 @@ export const PARAMETRES_DEFAUT: ParametresListe = {
   regions: [],
   cereales: [],
   alertesSeules: false,
+  suivisSeuls: false,
   recherche: "",
   tri: "priorite",
   sens: "desc",
@@ -55,14 +58,20 @@ function valeurTri(l: Ligne, tri: Tri): number | null {
 /**
  * Filtre puis trie. `priorite` : risque de hausse d'abord, puis variation décroissante (sens `desc`, ordre naturel) ;
  * `asc` inverse l'ordre. Les lignes sans prévision (ou sans la valeur triée) sont toujours en fin de liste.
+ * `suivis` : identifiants des marchés suivis ; s'ils sont inconnus (`null`, API indisponible), `suivisSeuls` est ignoré.
  */
-export function filtrerEtTrier(lignes: readonly Ligne[], p: ParametresListe): Ligne[] {
+export function filtrerEtTrier(
+  lignes: readonly Ligne[],
+  p: ParametresListe,
+  suivis: ReadonlySet<number> | null = null,
+): Ligne[] {
   const requete = normaliser(p.recherche);
   const gardees = lignes.filter(
     (l) =>
       (p.regions.length === 0 || p.regions.includes(l.region)) &&
       (p.cereales.length === 0 || p.cereales.includes(l.cereale)) &&
       (!p.alertesSeules || l.alerte) &&
+      (!p.suivisSeuls || suivis === null || suivis.has(l.market_id)) &&
       (requete === "" || normaliser(l.marche).includes(requete)),
   );
   const signe = p.sens === "desc" ? 1 : -1;
@@ -89,6 +98,7 @@ export function lireParametres(q: URLSearchParams): ParametresListe {
     regions: q.getAll("region"),
     cereales: q.getAll("cereale"),
     alertesSeules: q.get("alertes") === "1",
+    suivisSeuls: q.get("suivis") === "1",
     recherche: q.get("q") ?? "",
     tri: TRIS.includes(tri as Tri) ? (tri as Tri) : PARAMETRES_DEFAUT.tri,
     sens: sens === "asc" || sens === "desc" ? sens : PARAMETRES_DEFAUT.sens,
@@ -102,6 +112,7 @@ export function queryDepuisParametres(p: ParametresListe, reunion?: string | nul
   for (const r of p.regions) q.append("region", r);
   for (const c of p.cereales) q.append("cereale", c);
   if (p.alertesSeules) q.set("alertes", "1");
+  if (p.suivisSeuls) q.set("suivis", "1");
   if (p.recherche.trim() !== "") q.set("q", p.recherche);
   if (p.tri !== PARAMETRES_DEFAUT.tri) q.set("tri", p.tri);
   if (p.sens !== PARAMETRES_DEFAUT.sens) q.set("sens", p.sens);

@@ -1,11 +1,14 @@
 import { siIndisponible } from "@/lib/api/serveur";
 import { ApercuCarte } from "@/components/reunion/ApercuCarte";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
+import { CarteMarchesSuivis } from "@/components/reunion/CarteMarchesSuivis";
 import { ChiffresCles } from "@/components/reunion/ChiffresCles";
 import { ListeASurveiller } from "@/components/reunion/ListeASurveiller";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { MessageDonneesAnciennes } from "@/components/reunion/MessageDonneesAnciennes";
+import { chargerFavoris } from "@/lib/favoris-serveur";
 import { formatMois } from "@/lib/format";
+import { chargerMoi } from "@/lib/moi-serveur";
 import { avecReunion } from "@/lib/reunion";
 import { chargerReunion } from "@/lib/reunion-serveur";
 
@@ -25,9 +28,12 @@ export default async function Accueil({ searchParams }: Parametres) {
   const mois_cible = formatMois(data.mois_cible);
   const ancien = data.etat.etat === "donnees_trop_anciennes";
   const reunionPortee = resultat.demande;
-  const marches = ancien
-    ? []
-    : ((await api.GET("/api/v1/marches").catch(siIndisponible))?.data ?? []);
+  // En « données trop anciennes », ni carte ni marchés suivis : rien n'est demandé. `chargerMoi` est partagé avec la
+  // coquille (un seul GET /moi) ; marchés suivis indisponibles (`null`) : la carte est masquée plutôt que fausse.
+  const [reponseMarches, favoris, moi] = ancien
+    ? [null, null, null]
+    : await Promise.all([api.GET("/api/v1/marches").catch(siIndisponible), chargerFavoris(), chargerMoi()]);
+  const marches = reponseMarches?.data ?? [];
 
   return (
     <div className="space-y-8">
@@ -55,6 +61,14 @@ export default async function Accueil({ searchParams }: Parametres) {
       ) : (
         <>
           <ChiffresCles chiffres={data.chiffres} lignes={data.lignes} />
+          {favoris ? (
+            <CarteMarchesSuivis
+              lignes={data.lignes}
+              suivis={favoris.map((m) => m.market_id)}
+              notifications={moi?.notifications_publication ?? false}
+              hrefListe={avecReunion("/marches?suivis=1", reunionPortee)}
+            />
+          ) : null}
           <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <ListeASurveiller
               lignes={data.lignes}

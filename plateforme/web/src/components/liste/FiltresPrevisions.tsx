@@ -20,7 +20,7 @@ function basculer(liste: string[], valeur: string): string[] {
   return liste.includes(valeur) ? liste.filter((v) => v !== valeur) : [...liste, valeur];
 }
 
-/** Recherche, filtres (régions, céréales, risques de hausse) et tri. Tout passe par `onChange(patch)`. */
+/** Recherche, filtres (régions, céréales, risques de hausse, marchés suivis) et tri. Tout passe par `onChange(patch)`. */
 export function FiltresPrevisions({
   params,
   regions,
@@ -30,6 +30,7 @@ export function FiltresPrevisions({
   onChange,
   onReinitialiser,
   actifs,
+  avecSuivis = false,
 }: {
   params: ParametresListe;
   regions: Option[];
@@ -39,6 +40,8 @@ export function FiltresPrevisions({
   onChange: (patch: Partial<ParametresListe>) => void;
   onReinitialiser: () => void;
   actifs: boolean;
+  /** Case « Seulement mes marchés suivis » (absente si les marchés suivis sont inconnus ou hors sujet). */
+  avecSuivis?: boolean;
 }) {
   const id = useId();
   const descendant = params.sens === "desc";
@@ -120,6 +123,18 @@ export function FiltresPrevisions({
           />
           Risques de hausse seulement
         </label>
+
+        {avecSuivis ? (
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={params.suivisSeuls}
+              onChange={(e) => onChange({ suivisSeuls: e.target.checked })}
+              className="size-4 cursor-pointer accent-marque"
+            />
+            Seulement mes marchés suivis
+          </label>
+        ) : null}
 
         <details className="group min-w-0">
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque [&::-webkit-details-marker]:hidden">
