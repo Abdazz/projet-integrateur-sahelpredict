@@ -1,8 +1,11 @@
 # SahelPredict : application web (Next.js)
 
 Interface de la plateforme (Next.js 16, Tailwind v4, shadcn/ui, next-themes). Elle appelle l'API FastAPI de `plateforme/api` :
-les requêtes du navigateur passent par le relais `/api/:chemin*` de `next.config.ts` (variable `SAHELPREDICT_API_INTERNE`,
-par défaut `http://localhost:8000`), et les composants serveur appellent l'API directement par `apiServeur()`.
+en développement (`npm run dev`), les requêtes du navigateur passent par le relais `/api/:chemin*` de `next.config.ts`
+(variable `SAHELPREDICT_API_INTERNE`, par défaut `http://localhost:8000`) ; dans la pile Docker, c'est Caddy qui envoie
+`/api/*` directement à l'API (le relais Next n'est alors jamais atteint). Les composants serveur appellent l'API
+directement par `apiServeur()` : une réponse 401 redirige vers `/connexion?suite=…`, et chaque `.catch` passe par
+`siIndisponible`, qui relance les redirections de Next au lieu de les avaler.
 
 ## Commandes
 
