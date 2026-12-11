@@ -62,6 +62,123 @@
         "title": "Chiffres",
         "type": "object"
       },
+      "CompteAdmin": {
+        "properties": {
+          "courriel": {
+            "title": "Courriel",
+            "type": "string"
+          },
+          "cree_le": {
+            "format": "date-time",
+            "title": "Cree Le",
+            "type": "string"
+          },
+          "fonction": {
+            "title": "Fonction",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "motif": {
+            "title": "Motif",
+            "type": "string"
+          },
+          "motif_refus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "organisation": {
+            "title": "Organisation",
+            "type": "string"
+          },
+          "refuse_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refuse Le"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "role_libelle": {
+            "readOnly": true,
+            "title": "Role Libelle",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "statut_libelle": {
+            "readOnly": true,
+            "title": "Statut Libelle",
+            "type": "string"
+          },
+          "suppression_demandee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Demandee Le"
+          },
+          "valide_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valide Le"
+          }
+        },
+        "required": [
+          "id",
+          "courriel",
+          "nom",
+          "organisation",
+          "fonction",
+          "motif",
+          "role",
+          "statut",
+          "cree_le",
+          "valide_le",
+          "refuse_le",
+          "motif_refus",
+          "suppression_demandee_le",
+          "role_libelle",
+          "statut_libelle"
+        ],
+        "title": "CompteAdmin",
+        "type": "object"
+      },
       "CompteSortie": {
         "properties": {
           "courriel": {
@@ -98,6 +215,39 @@
           "theme"
         ],
         "title": "CompteSortie",
+        "type": "object"
+      },
+      "CompteursComptes": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "integer"
+          },
+          "desactive": {
+            "title": "Desactive",
+            "type": "integer"
+          },
+          "en_attente": {
+            "title": "En Attente",
+            "type": "integer"
+          },
+          "refuse": {
+            "title": "Refuse",
+            "type": "integer"
+          },
+          "suppression_demandee": {
+            "title": "Suppression Demandee",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "en_attente",
+          "actif",
+          "desactive",
+          "refuse",
+          "suppression_demandee"
+        ],
+        "title": "CompteursComptes",
         "type": "object"
       },
       "ConnexionEntree": {
@@ -654,6 +804,41 @@
         "title": "OubliEntree",
         "type": "object"
       },
+      "PageComptes": {
+        "properties": {
+          "compteurs": {
+            "$ref": "#/components/schemas/CompteursComptes"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/CompteAdmin"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "par_page": {
+            "title": "Par Page",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elements",
+          "total",
+          "page",
+          "par_page",
+          "compteurs"
+        ],
+        "title": "PageComptes",
+        "type": "object"
+      },
       "PageJournal": {
         "properties": {
           "actions": {
@@ -847,6 +1032,22 @@
         "title": "Qualite",
         "type": "object"
       },
+      "RefusEntree": {
+        "properties": {
+          "motif": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Motif",
+            "type": "string"
+          }
+        },
+        "required": [
+          "motif"
+        ],
+        "title": "RefusEntree",
+        "type": "object"
+      },
       "ReinitialisationEntree": {
         "properties": {
           "jeton": {
@@ -958,6 +1159,23 @@
           "horizon"
         ],
         "title": "ReunionDisponible",
+        "type": "object"
+      },
+      "RoleEntree": {
+        "properties": {
+          "role": {
+            "enum": [
+              "utilisateur",
+              "administrateur"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "RoleEntree",
         "type": "object"
       },
       "SelectionEntree": {
@@ -1204,6 +1422,344 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/comptes": {
+      "get": {
+        "operationId": "lister_comptes_api_v1_admin_comptes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "statut",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(en_attente|actif|desactive|refuse)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recherche",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "in": "query",
+            "name": "suppression_demandee",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Suppression Demandee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageComptes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lister Comptes"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}": {
+      "delete": {
+        "operationId": "supprimer_api_v1_admin_comptes__compte_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Supprimer"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/desactiver": {
+      "post": {
+        "operationId": "desactiver_api_v1_admin_comptes__compte_id__desactiver_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desactiver"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/reactiver": {
+      "post": {
+        "operationId": "reactiver_api_v1_admin_comptes__compte_id__reactiver_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reactiver"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/refuser": {
+      "post": {
+        "operationId": "refuser_api_v1_admin_comptes__compte_id__refuser_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefusEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refuser"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/role": {
+      "patch": {
+        "operationId": "changer_role_api_v1_admin_comptes__compte_id__role_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Changer Role"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/valider": {
+      "post": {
+        "operationId": "valider_api_v1_admin_comptes__compte_id__valider_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Valider"
+      }
+    },
     "/api/v1/admin/journal": {
       "get": {
         "description": "Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).\n\n``acteur`` cherche (sans casse) dans le nom ou le courriel des comptes existants : les entrées\nd'un compte supprimé et les entrées système (acteur nul) ne peuvent pas y correspondre.",

@@ -32,3 +32,6 @@ ACTIONS_AUDIT = {
     "publication_publiee": "Publication publiée",
     "publication_abandonnee": "Publication abandonnée",
 }
+
+STATUTS_COMPTE = {"en_attente": "En attente", "actif": "Actif", "refuse": "Refusé", "desactive": "Désactivé"}
+ROLES = {"utilisateur": "Utilisateur", "administrateur": "Administrateur"}

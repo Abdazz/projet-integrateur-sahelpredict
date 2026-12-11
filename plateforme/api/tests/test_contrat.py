@@ -16,7 +16,7 @@ PUBLIQUES = {
 }
 # La déconnexion est idempotente : sans session elle répond 204 sans rien révéler ni modifier.
 SANS_EFFET_SANS_SESSION = {("POST", "/api/v1/auth/deconnexion"): 204}
-PLACEHOLDERS = {"mois_reunion": "2026-12", "market_id": "1", "cereale": "mil"}
+PLACEHOLDERS = {"mois_reunion": "2026-12", "market_id": "1", "cereale": "mil", "compte_id": "1"}
 
 
 def test_contrat_a_jour():

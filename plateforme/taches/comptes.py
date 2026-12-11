@@ -1,6 +1,6 @@
 """Gestion des comptes en ligne de commande.
 
-Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|creer ...``
+Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|reactiver|role|supprimer|creer ...``
 Pour ``creer``, le mot de passe est demandé deux fois en saisie masquée (``getpass``) : usage
 interactif à privilégier. L'option ``--mot-de-passe`` existe pour les scripts, mais le mot de
 passe y est visible dans la liste des processus (``ps``) et dans l'historique du shell.
@@ -12,96 +12,44 @@ boîte. Sans cette étape, la personne ne peut pas se connecter.
 import argparse
 import getpass
 import sys
-from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sahelapi import courriel as courriels
-from sahelapi.config import reglages
-from sahelapi.confiance import NBSP
+from sahelapi import gestion_comptes
 from sahelapi.db import SessionLocal
+from sahelapi.gestion_comptes import LONGUEUR_MIN_MDP, ErreurCompte  # noqa: F401 (même objet que l'API)
 from sahelapi.modeles import Compte
-from sahelapi.securite import (
-    creer_jeton_reinitialisation, fermer_sessions, hacher, normaliser_courriel,
-    supprimer_jetons_inutilises,
-)
-
-LONGUEUR_MIN_MDP = 12
-
-
-class ErreurCompte(Exception):
-    """Erreur de gestion d'un compte (message destiné à l'opérateur)."""
-
-
-def _trouver(bd: Session, courriel: str) -> Compte:
-    compte = bd.execute(
-        select(Compte).where(Compte.courriel == normaliser_courriel(courriel))
-    ).scalar_one_or_none()
-    if compte is None:
-        raise ErreurCompte(f"Aucun compte pour {normaliser_courriel(courriel)}.")
-    return compte
 
 
 def lister(bd: Session, statut: str | None = None) -> list[Compte]:
-    requete = select(Compte).order_by(Compte.cree_le, Compte.id)
-    if statut:
-        requete = requete.where(Compte.statut == statut)
-    return list(bd.execute(requete).scalars())
-
-
-def _decider(bd: Session, courriel: str, statut: str) -> Compte:
-    compte = _trouver(bd, courriel)
-    if compte.statut != "en_attente":
-        raise ErreurCompte(f"Le compte {compte.courriel} n'est pas en attente (statut{NBSP}: {compte.statut}).")
-    compte.statut = statut
-    if statut == "actif":
-        compte.valide_le = datetime.now(timezone.utc)
-    bd.commit()
-    return compte
-
-
-DUREE_LIEN_ACCES = timedelta(hours=72)
+    return gestion_comptes.lister(bd, statut)
 
 
 def valider(bd: Session, courriel: str) -> Compte:
-    """Active un compte en attente et envoie le lien (72 h) par lequel l'intéressé choisit son mot
-    de passe : le demandeur n'en a pas encore, et ce lien prouve qu'il possède la boîte. L'échec
-    d'envoi n'annule rien (l'intéressé peut alors utiliser « Mot de passe oublié »)."""
-    compte = _decider(bd, courriel, "actif")
-    jeton = creer_jeton_reinitialisation(bd, compte.id, DUREE_LIEN_ACCES)
-    bd.commit()
-    courriels.envoyer_sans_erreur(
-        compte.courriel, "Votre accès à SahelPredict est ouvert",
-        f"Bonjour {compte.nom},\n\nVotre demande d'accès à SahelPredict a été acceptée. "
-        "Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures :"
-        f"\n\n{reglages().url_web}/reinitialiser?jeton={jeton}\n\n"
-        "Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion."
-        "\n\nL'équipe SahelPredict\n",
-    )
-    return compte
+    """Active un compte en attente et envoie le lien (72 h) pour choisir son mot de passe."""
+    return gestion_comptes.valider(bd, gestion_comptes.trouver(bd, courriel))
 
 
-def refuser(bd: Session, courriel: str) -> Compte:
+def refuser(bd: Session, courriel: str, motif: str = "") -> Compte:
     """Refuse une demande d'accès en attente et en informe l'intéressé."""
-    compte = _decider(bd, courriel, "refuse")
-    courriels.envoyer_sans_erreur(
-        compte.courriel, "Votre demande d'accès à SahelPredict",
-        f"Bonjour {compte.nom},\n\nAprès examen, votre demande d'accès à SahelPredict n'a pas "
-        "pu être acceptée. Pour toute question, répondez à l'équipe qui vous a communiqué "
-        "l'adresse de la plateforme.\n\nL'équipe SahelPredict\n",
-    )
-    return compte
+    return gestion_comptes.refuser(bd, gestion_comptes.trouver(bd, courriel), motif)
 
 
 def desactiver(bd: Session, courriel: str) -> Compte:
-    """Désactive un compte et ferme immédiatement toutes ses sessions."""
-    compte = _trouver(bd, courriel)
-    compte.statut = "desactive"
-    fermer_sessions(bd, compte.id)
-    supprimer_jetons_inutilises(bd, compte.id)
-    bd.commit()
-    return compte
+    """Désactive un compte actif et ferme immédiatement toutes ses sessions."""
+    return gestion_comptes.desactiver(bd, gestion_comptes.trouver(bd, courriel))
+
+
+def reactiver(bd: Session, courriel: str) -> Compte:
+    return gestion_comptes.reactiver(bd, gestion_comptes.trouver(bd, courriel))
+
+
+def changer_role(bd: Session, courriel: str, role: str) -> Compte:
+    return gestion_comptes.changer_role(bd, gestion_comptes.trouver(bd, courriel), role)
+
+
+def supprimer(bd: Session, courriel: str) -> int:
+    return gestion_comptes.supprimer(bd, gestion_comptes.trouver(bd, courriel))
 
 
 def creer(
@@ -109,22 +57,7 @@ def creer(
     mot_de_passe: str, admin: bool = False,
 ) -> Compte:
     """Crée directement un compte actif (administrateur si ``admin``)."""
-    courriel = normaliser_courriel(courriel)
-    if "@" not in courriel:
-        raise ErreurCompte("Courriel invalide.")
-    if len(mot_de_passe) < LONGUEUR_MIN_MDP:
-        raise ErreurCompte(f"Le mot de passe doit comporter au moins {LONGUEUR_MIN_MDP} caractères.")
-    if bd.execute(select(Compte.id).where(Compte.courriel == courriel)).first():
-        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.")
-    compte = Compte(
-        courriel=courriel, nom=nom, organisation=organisation, fonction=fonction,
-        motif="Compte créé en ligne de commande", hash_mdp=hacher(mot_de_passe),
-        role="administrateur" if admin else "utilisateur", statut="actif",
-        valide_le=datetime.now(timezone.utc),
-    )
-    bd.add(compte)
-    bd.commit()
-    return compte
+    return gestion_comptes.creer(bd, courriel, nom, organisation, fonction, mot_de_passe, admin)
 
 
 def _parseur() -> argparse.ArgumentParser:
@@ -133,9 +66,16 @@ def _parseur() -> argparse.ArgumentParser:
     liste = sous.add_parser("lister", help="Liste les comptes")
     liste.add_argument("--statut", choices=("en_attente", "actif", "refuse", "desactive"))
     for nom, aide in (("valider", "Active un compte en attente"),
-                      ("refuser", "Refuse un compte en attente"),
-                      ("desactiver", "Désactive un compte et ferme ses sessions")):
+                      ("desactiver", "Désactive un compte et ferme ses sessions"),
+                      ("reactiver", "Réactive un compte désactivé"),
+                      ("supprimer", "Supprime un compte refusé, désactivé ou dont la suppression est demandée")):
         sous.add_parser(nom, help=aide).add_argument("courriel")
+    r = sous.add_parser("refuser", help="Refuse un compte en attente")
+    r.add_argument("courriel")
+    r.add_argument("--motif", default="", help="Motif du refus (500 caractères au plus), repris dans le courriel")
+    ro = sous.add_parser("role", help="Change le rôle d'un compte")
+    ro.add_argument("courriel")
+    ro.add_argument("role", choices=gestion_comptes.ROLES)
     c = sous.add_parser("creer", help="Crée un compte actif")
     c.add_argument("courriel")
     c.add_argument("--nom", required=True)
@@ -163,8 +103,17 @@ def main(argv: list[str] | None = None) -> int:
                 c = creer(bd, args.courriel, args.nom, args.organisation, args.fonction,
                           mdp, args.admin)
                 print(f"Compte créé : {c.courriel} ({c.role}).")
+            elif args.commande == "supprimer":
+                gestion_comptes.supprimer(bd, gestion_comptes.trouver(bd, args.courriel))
+                print(f"{args.courriel} : supprimé.")
+            elif args.commande == "role":
+                c = changer_role(bd, args.courriel, args.role)
+                print(f"{c.courriel} : {c.role}.")
+            elif args.commande == "refuser":
+                c = refuser(bd, args.courriel, args.motif)
+                print(f"{c.courriel} : {c.statut}.")
             else:
-                c = {"valider": valider, "refuser": refuser, "desactiver": desactiver}[args.commande](
+                c = {"valider": valider, "desactiver": desactiver, "reactiver": reactiver}[args.commande](
                     bd, args.courriel)
                 print(f"{c.courriel} : {c.statut}.")
     except ErreurCompte as e:

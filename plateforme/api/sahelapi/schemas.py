@@ -29,6 +29,17 @@ class CompteSortie(BaseModel):
     theme: str
 
 
+def courriel_plausible(v: str) -> str:
+    """Contrôle minimal d'un courriel (partie locale, « @ », domaine avec un point, sans espace).
+
+    Lève ``ValueError`` si le courriel est invalide ; renvoie la valeur inchangée sinon.
+    """
+    local, arobase, domaine = v.rpartition("@")
+    if not (local and arobase and "." in domaine and " " not in v):
+        raise ValueError("courriel invalide")
+    return v
+
+
 class DemandeAccesEntree(BaseModel):
     nom: Texte200
     organisation: Texte200
@@ -39,10 +50,7 @@ class DemandeAccesEntree(BaseModel):
     @field_validator("courriel")
     @classmethod
     def _courriel_plausible(cls, v: str) -> str:
-        local, arobase, domaine = v.rpartition("@")
-        if not (local and arobase and "." in domaine and " " not in v):
-            raise ValueError("courriel invalide")
-        return v
+        return courriel_plausible(v)
 
 
 class MessageSortie(BaseModel):
@@ -241,3 +249,60 @@ class PageJournal(BaseModel):
     page: int
     par_page: int
     actions: list[ActionJournal]
+
+
+TexteMotifRefus = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500, pattern=r"^[^\x00-\x1f\x7f]*$")
+]
+
+
+class RefusEntree(BaseModel):
+    motif: TexteMotifRefus
+
+
+class RoleEntree(BaseModel):
+    role: Literal["utilisateur", "administrateur"]
+
+
+class CompteAdmin(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    courriel: str
+    nom: str
+    organisation: str
+    fonction: str
+    motif: str
+    role: str
+    statut: str
+    cree_le: datetime
+    valide_le: datetime | None
+    refuse_le: datetime | None
+    motif_refus: str | None
+    suppression_demandee_le: datetime | None
+
+    @computed_field
+    @property
+    def role_libelle(self) -> str:
+        return libelles.ROLES[self.role]
+
+    @computed_field
+    @property
+    def statut_libelle(self) -> str:
+        return libelles.STATUTS_COMPTE[self.statut]
+
+
+class CompteursComptes(BaseModel):
+    en_attente: int
+    actif: int
+    desactive: int
+    refuse: int
+    suppression_demandee: int
+
+
+class PageComptes(BaseModel):
+    elements: list[CompteAdmin]
+    total: int
+    page: int
+    par_page: int
+    compteurs: CompteursComptes
