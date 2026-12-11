@@ -81,6 +81,7 @@ export function TableauPrevisions({
   etat,
   moisReunion,
   reunion,
+  sansSelection = false,
 }: {
   lignes: Ligne[];
   etat: string;
@@ -88,6 +89,11 @@ export function TableauPrevisions({
   moisReunion: string;
   /** `?reunion=` demandé dans l'adresse, à conserver (null : réunion par défaut). */
   reunion: string | null;
+  /**
+   * Aperçu hors réunion publiée (brouillon de l'administration) : ni case « Ma sélection », ni export, qui portent
+   * sur la réunion publiée. Le reste de la liste est inchangé.
+   */
+  sansSelection?: boolean;
 }) {
   const searchParams = useSearchParams();
   const courant = searchParams.toString();
@@ -176,17 +182,19 @@ export function TableauPrevisions({
         <p role="status" aria-live="polite" className="text-base font-bold">
           {n} {n > 1 ? "prévisions affichées" : "prévision affichée"} sur {lignes.length}
         </p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <p className="text-sm text-texte-doux">Export de toutes les prévisions du mois</p>
-          <a
-            href={`/api/v1/exports/${moisReunion}/liste.xlsx`}
-            download
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-4 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque"
-          >
-            <Download aria-hidden="true" className="size-4" />
-            Exporter (Excel)
-          </a>
-        </div>
+        {sansSelection ? null : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="text-sm text-texte-doux">Export de toutes les prévisions du mois</p>
+            <a
+              href={`/api/v1/exports/${moisReunion}/liste.xlsx`}
+              download
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-4 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Exporter (Excel)
+            </a>
+          </div>
+        )}
       </div>
 
       {selection.erreur ? (
@@ -226,7 +234,7 @@ export function TableauPrevisions({
                   <EnTeteTriable tri="variation" libelle="Variation" params={params} onTri={cliquerTri} />
                   <th scope="col" className="px-3 py-2 font-bold">Autre méthode</th>
                   <th scope="col" className="px-3 py-2 text-center font-bold">Qualité</th>
-                  <th scope="col" className="px-3 py-2 text-center font-bold">Ma sélection</th>
+                  {sansSelection ? null : <th scope="col" className="px-3 py-2 text-center font-bold">Ma sélection</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-bordure">
@@ -269,7 +277,7 @@ export function TableauPrevisions({
                     <td className="px-3 py-2 text-center">
                       <IndicateurQualite qualite={l.qualite} />
                     </td>
-                    <td className="px-3 py-2 text-center">{caseDe(l)}</td>
+                    {sansSelection ? null : <td className="px-3 py-2 text-center">{caseDe(l)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -320,10 +328,12 @@ export function TableauPrevisions({
                   <span className="flex items-center gap-1 text-sm text-texte-doux">
                     <IndicateurQualite qualite={l.qualite} className="-ml-2" />
                   </span>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
-                    {caseDe(l)}
-                    Ma sélection
-                  </label>
+                  {sansSelection ? null : (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                      {caseDe(l)}
+                      Ma sélection
+                    </label>
+                  )}
                 </div>
               </li>
             ))}
