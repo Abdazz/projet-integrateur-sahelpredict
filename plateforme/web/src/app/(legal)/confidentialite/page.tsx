@@ -26,6 +26,14 @@ export default function Confidentialite() {
             Le journal des tentatives de connexion, de demande d&apos;accès et de réinitialisation du mot de passe
             (date, adresse IP de votre appareil, courriel saisi, résultat), utilisé pour limiter les tentatives abusives.
           </li>
+          <li>
+            Le journal d&apos;audit : pour chaque connexion, demande d&apos;accès, opération sur un compte (validation,
+            refus, désactivation, changement de rôle, suppression, réinitialisation du mot de passe) et chaque
+            préparation, publication ou abandon de prévisions, le type d&apos;action, la date et l&apos;heure, le compte
+            concerné (par son identifiant), la cible, quelques détails techniques (par exemple, pour une connexion
+            échouée, le courriel saisi et le motif de l&apos;échec) et l&apos;adresse IP de l&apos;appareil. Seuls les
+            administrateurs le consultent.
+          </li>
           <li>Vos sélections de marchés et vos notes, visibles de vous seul.</li>
         </ul>
         <p>Votre mot de passe n&apos;est jamais conservé en clair : seule une empreinte calculée est stockée.</p>
@@ -37,6 +45,10 @@ export default function Confidentialite() {
           service et à conserver votre sélection de réunion. Elles ne sont ni vendues ni utilisées à des fins
           publicitaires.
         </p>
+        <p>
+          Le journal d&apos;audit sert à la sécurité du service et à la traçabilité des publications : savoir qui a
+          ouvert, modifié ou fermé un accès, et qui a publié quelles prévisions. Il n&apos;est utilisé à aucune autre fin.
+        </p>
       </SectionTexte>
 
       <SectionTexte titre="Durée de conservation">
@@ -47,8 +59,15 @@ export default function Confidentialite() {
           </li>
           <li>Demande d&apos;accès refusée : données supprimées dans les 30 jours suivant le refus.</li>
           <li>
-            Journal des tentatives : 12 mois au plus. Une tâche de purge supprime les entrées plus anciennes et les
-            sessions expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
+            Journal des tentatives et journal d&apos;audit : 12 mois au plus. La tâche de purge, lancée par la
+            commande <code>python -m taches.purger</code>, supprime les entrées plus anciennes et les sessions
+            expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
+          </li>
+          <li>
+            Suppression d&apos;un compte : le courriel est retiré des entrées du journal d&apos;audit et des
+            tentatives, et l&apos;entrée « Compte supprimé » ne garde que l&apos;identifiant du compte, qui ne désigne
+            plus personne. Les autres entrées qui le mentionnent (date, action, adresse IP) ne se rattachent plus qu&apos;à
+            cet identifiant et sont purgées au bout de 12 mois comme les autres.
           </li>
         </ul>
         <p className="font-bold">Ces durées sont une proposition de l&apos;équipe, à valider.</p>
