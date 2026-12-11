@@ -88,7 +88,7 @@ services:
       api:
         condition: service_healthy
       web:
-        condition: service_started
+        condition: service_healthy
     environment:
       SAHELPREDICT_PASSERELLE: ${SAHELPREDICT_RESEAU}.1
     volumes:

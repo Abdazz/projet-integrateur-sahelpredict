@@ -24,11 +24,11 @@ def _env(**changements):
     return env
 
 
-def _config(sans=None):
+def _config(sans=None, tmp_dir=None):
     env_file = EXEMPLE
     if sans:
         lignes = [l for l in EXEMPLE.read_text().splitlines() if not l.startswith(f"{sans}=")]
-        env_file = Path(os.environ.get("TMPDIR", "/tmp")) / f"exemple_sans_{sans}.env"
+        env_file = tmp_dir / f"exemple_sans_{sans}.env"
         env_file.write_text("\n".join(lignes) + "\n")
     env = _env()
     if sans:
@@ -120,10 +120,23 @@ def test_reseau_relais(config):
 
 @pytest.mark.parametrize("variable", ["SAHELPREDICT_VERSION", "SAHELPREDICT_RESEAU",
                                       "SAHELPREDICT_URL_PUBLIQUE", "SAHELPREDICT_SECRETS"])
-def test_variables_obligatoires(variable):
-    res = _config(sans=variable)
+def test_variables_obligatoires(variable, tmp_path):
+    res = _config(sans=variable, tmp_dir=tmp_path)
     assert res.returncode != 0
     assert variable in res.stderr
+    assert "manquante" in res.stderr  # message de la garde « :? », pas une autre erreur
+
+
+def test_isolement_du_projet(config):
+    assert config["name"] == "sahelpredict"
+    assert config["volumes"]["pgdata"]["name"] == "sahelpredict_pgdata"
+    assert config["volumes"]["travail"]["name"] == "sahelpredict_travail"
+    assert config["networks"]["relais"]["name"] == "sahelpredict_relais"
+    assert config["networks"]["default"]["name"] == "sahelpredict_default"
+
+
+def test_caddy_attend_le_site_sain(config):
+    assert config["services"]["caddy"]["depends_on"]["web"]["condition"] == "service_healthy"
 
 
 def test_caddyfile_valide():
@@ -155,3 +168,72 @@ def test_entetes_alignes_sur_la_demo():
     assert "max_size 51MiB" in CADDYFILE.read_text() and "max_size 51MiB" in CADDYFILE_DEMO.read_text()
     assert not re.search(r"^\s*log\b", CADDYFILE.read_text(), re.M)
     assert CADDYFILE.read_text().count("header_up X-Forwarded-For {client_ip}") == 2
+
+
+SCRIPTS = DOSSIER / "compose.sh"
+
+
+def _lancer_compose_sh(script, env_extra, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SAHELPREDICT_")}
+    env.update(env_extra)
+    return subprocess.run(["bash", str(script), *args], capture_output=True, text=True, env=env)
+
+
+def test_racine_obligatoire():
+    res = _lancer_compose_sh(SCRIPTS, {}, "config")
+    assert res.returncode != 0
+    assert "SAHELPREDICT_RACINE manquante" in res.stderr
+
+
+def test_projet_hors_sahelpredict_refuse(tmp_path):
+    res = _lancer_compose_sh(SCRIPTS, {"SAHELPREDICT_RACINE": str(tmp_path), "SAHELPREDICT_PROJET": "autre"}, "ps")
+    assert res.returncode == 1
+    assert "SAHELPREDICT_PROJET" in res.stderr
+
+
+def test_dossier_du_script_resolu_par_pwd_P(tmp_path):
+    """Appelé par le lien « courante », compose.sh doit monter les fichiers du dossier de version réel."""
+    version = tmp_path / "versions" / "abc1234" / "plateforme" / "deploiement"
+    version.mkdir(parents=True)
+    for nom in ("compose.sh", "docker-compose.prod.yml", "Caddyfile"):
+        (version / nom).write_bytes((DOSSIER / nom).read_bytes())
+    os.symlink(tmp_path / "versions" / "abc1234", tmp_path / "courante")
+    racine = tmp_path / "racine"
+    racine.mkdir()
+    lignes = [l for l in EXEMPLE.read_text().splitlines() if not l.startswith("SAHELPREDICT_SECRETS=")]
+    lignes.append(f"SAHELPREDICT_SECRETS={SECRETS}")
+    (racine / "sahelpredict.env").write_text("\n".join(lignes) + "\n")
+    script = tmp_path / "courante" / "plateforme" / "deploiement" / "compose.sh"
+    res = _lancer_compose_sh(script, {"SAHELPREDICT_RACINE": str(racine)}, "config", "--format", "json")
+    assert res.returncode == 0, res.stderr
+    montage = json.loads(res.stdout)["services"]["caddy"]["volumes"][0]["source"]
+    assert montage == str(tmp_path.resolve() / "versions" / "abc1234" / "plateforme" / "deploiement" / "Caddyfile")
+    assert "courante" not in montage
+
+
+def _fichiers_suivis():
+    sortie = subprocess.run(["git", "ls-files", "-s", "--", str(DOSSIER)], capture_output=True, text=True,
+                            cwd=DOSSIER, check=True).stdout
+    return [(l.split()[0], l.split("\t")[1]) for l in sortie.splitlines()]
+
+
+def test_scripts_executables_dans_git():
+    scripts = [(mode, f) for mode, f in _fichiers_suivis() if f.endswith(".sh")]
+    assert scripts
+    for mode, f in scripts:
+        assert mode == "100755", f"{f} : mode {mode} (git update-index --chmod=+x)"
+
+
+def test_aucun_utilisateur_du_serveur_dans_les_fichiers_suivis():
+    """Les valeurs interdites viennent de l'environnement de l'opérateur (jamais écrites dans le dépôt public)."""
+    hote = os.environ.get("SAHELPREDICT_HOTE", "")
+    if not hote:
+        pytest.skip("SAHELPREDICT_HOTE non défini (utilisateur@hôte) : contrôle impossible sans les valeurs à interdire")
+    utilisateur, _, machine = hote.rpartition("@")
+    interdits = [machine]
+    if utilisateur:
+        interdits += [utilisateur + "@", "/home/" + utilisateur + "/"]
+    for _, f in _fichiers_suivis():
+        texte = (DOSSIER / f).read_text(errors="ignore")  # chemins relatifs à DOSSIER (git ls-files lancé depuis DOSSIER)
+        for interdit in interdits:
+            assert interdit not in texte, f
