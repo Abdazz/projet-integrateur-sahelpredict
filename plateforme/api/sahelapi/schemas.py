@@ -1,4 +1,5 @@
 """Schémas d'entrée et de sortie de l'API."""
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -149,3 +150,43 @@ class SyntheseRegion(BaseModel):
     alertes: int
     variation_moyenne_pct: float | None
     marches_en_alerte: list[str]
+
+
+# --- Marchés, séries et fiche ---
+
+Cereale = Literal["mil", "sorgho", "mais"]
+
+
+class MarcheSortie(BaseModel):
+    market_id: int
+    nom: str
+    region: str
+    latitude: float
+    longitude: float
+
+
+class Voisin(MarcheSortie):
+    distance_km: float
+    lignes: list[LignePrevision]
+
+
+class FicheMarche(MarcheSortie):
+    voisins: list[Voisin]
+    lignes: list[LignePrevision]
+    apercu_mois_suivant: list[LignePrevision]
+    qualite: dict[str, Qualite]
+
+
+class PointSerie(BaseModel):
+    mois: str
+    prix: float | None
+    fige: bool
+    suspect: bool
+
+
+class PrevisionPassee(BaseModel):
+    mois_cible: str
+    publiee_le: datetime
+    prevision: float
+    realise: float
+    erreur: float

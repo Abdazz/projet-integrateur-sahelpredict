@@ -27,7 +27,7 @@ def lister_reunions(
     ).scalars().all()
     resultat = []
     for cible in sorted(cibles, reverse=True):
-        reunion = affichage._mois(affichage._indice(cible) - 1)
+        reunion = affichage.mois_depuis_indice(affichage.indice_mois(cible) - 1)
         publication = affichage.publication_de_reunion(bd, reunion)
         resultat.append(ReunionDisponible(
             mois_reunion=reunion, mois_cible=cible, mois_origine=publication.mois_origine,

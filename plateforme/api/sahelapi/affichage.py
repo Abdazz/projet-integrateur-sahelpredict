@@ -22,18 +22,18 @@ FENETRE_QUALITE = 24  # mois, jusqu'au dernier mois publié
 CALIBRATION = "plateforme/donnees/reference_calibration.json"
 
 
-def _indice(mois: str) -> int:
+def indice_mois(mois: str) -> int:
     """Rang du mois (mois ordinal) pour calculer des écarts."""
     annee, m = mois.split("-")
     return int(annee) * 12 + int(m) - 1
 
 
-def _mois(indice: int) -> str:
+def mois_depuis_indice(indice: int) -> str:
     return f"{indice // 12:04d}-{indice % 12 + 1:02d}"
 
 
 def mois_suivant(mois: str) -> str:
-    return _mois(_indice(mois) + 1)
+    return mois_depuis_indice(indice_mois(mois) + 1)
 
 
 def mois_reunion_courant() -> str:
@@ -43,7 +43,7 @@ def mois_reunion_courant() -> str:
 
 def horizon(mois_reunion: str, dernier_mois_publie: str) -> int:
     """h = (M + 1) - dernier mois publié, même règle que ``predire.horizon_reunion`` (sans exception)."""
-    return _indice(mois_suivant(mois_reunion)) - _indice(dernier_mois_publie)
+    return indice_mois(mois_suivant(mois_reunion)) - indice_mois(dernier_mois_publie)
 
 
 def dernier_mois_publie(bd: Session) -> str | None:
@@ -75,9 +75,9 @@ def _arrondi(x: float | None) -> float | None:
     return None if x is None else round(x, 1)
 
 
-def _qualites(bd: Session, dernier: str) -> dict[tuple[int, str], Qualite]:
+def qualites(bd: Session, dernier: str) -> dict[tuple[int, str], Qualite]:
     """Valeurs figées, manquantes et suspectes sur les 24 mois jusqu'au dernier mois publié (1 requête)."""
-    debut = _mois(_indice(dernier) - FENETRE_QUALITE + 1)
+    debut = mois_depuis_indice(indice_mois(dernier) - FENETRE_QUALITE + 1)
     lignes = bd.execute(
         select(
             Prix.market_id, Prix.cereale,
@@ -130,27 +130,48 @@ def lignes(bd: Session, mois_reunion: str, compte_id: int | None,
     h = horizon_de_publication(publication, mois_reunion)
     if etat is None:
         etat = confiance.etat_reunion(bd, h)
-    if etat.grandeur == "aucune":
-        return []
-    cible = mois_suivant(mois_reunion)
-    previsions = {
-        (p.market_id, p.cereale): p for p in bd.execute(
-            select(Prevision).where(Prevision.publication_id == publication.id, Prevision.mois_cible == cible)
-        ).scalars()
-    }
-    marches = bd.execute(select(Marche).order_by(Marche.region, Marche.nom)).scalars().all()
-    qualites = _qualites(bd, dernier)
     choisies = set()
     if compte_id is not None:
         choisies = set(bd.execute(
             select(Selection.market_id, Selection.cereale)
             .where(Selection.compte_id == compte_id, Selection.mois_reunion == mois_reunion)
         ).all())
+    return _grille(bd, publication, mois_suivant(mois_reunion), h, etat, dernier, choisies)
+
+
+def lignes_apercu(bd: Session, publication: Publication, mois_reunion: str) -> list[LignePrevision]:
+    """Lignes de la même publication à h = 4, visant M + 2 ; vide sans prévision à h = 4.
+
+    Mêmes règles d'affichage que la grille de la réunion (grandeur affichée, mode référence calibré
+    sur h = 4), appliquées à la publication déjà retenue pour la réunion.
+    """
+    dernier = dernier_mois_publie(bd)
+    cible = mois_depuis_indice(indice_mois(mois_reunion) + 2)
+    h = indice_mois(cible) - indice_mois(publication.mois_origine)
+    if dernier is None or h != 4:
+        return []
+    etat = confiance.etat_reunion(bd, h)
+    return _grille(bd, publication, cible, h, etat, dernier, set(), horizon_prevision=h)
+
+
+def _grille(bd: Session, publication: Publication, cible: str, h: int, etat: confiance.EtatConfiance,
+            dernier: str, choisies: set, horizon_prevision: int | None = None) -> list[LignePrevision]:
+    """Grille 40 marchés × 3 céréales de ``publication`` pour le mois cible ``cible``."""
+    if etat.grandeur == "aucune":
+        return []
+    requete = select(Prevision).where(Prevision.publication_id == publication.id, Prevision.mois_cible == cible)
+    if horizon_prevision is not None:
+        requete = requete.where(Prevision.horizon == horizon_prevision)
+    previsions = {(p.market_id, p.cereale): p for p in bd.execute(requete).scalars()}
+    if horizon_prevision is not None and not previsions:
+        return []
+    marches = bd.execute(select(Marche).order_by(Marche.region, Marche.nom)).scalars().all()
+    qualite = qualites(bd, dernier)
     calibration = lire_calibration() if etat.grandeur == "reference" else {}
     vide = Qualite(figees_24m=0, manquants_24m=0, suspects_24m=0)
     return [
         _ligne(m, c, previsions.get((m.market_id, c)), h, cible, publication.mois_origine, etat.grandeur,
-               calibration, qualites.get((m.market_id, c), vide), (m.market_id, c) in choisies)
+               calibration, qualite.get((m.market_id, c), vide), (m.market_id, c) in choisies)
         for m in marches for c in CEREALES
     ]
 
