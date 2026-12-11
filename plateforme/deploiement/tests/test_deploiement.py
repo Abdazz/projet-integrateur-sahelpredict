@@ -185,9 +185,10 @@ def test_preparer_racine(tmp_path):
     assert mdp not in _sortie(res2)
 
 
-def test_port_occupe_refuse(tmp_path):
+def test_port_occupe_refuse(tmp_path, nettoyer_projet):
     racine = tmp_path / "racine"
     projet = "sahelpredict-essai-port"
+    nettoyer_projet(projet)
     _preparer(racine, projet)
     # 8731 si libre ; sinon (pile de répétition en marche), un autre port libre.
     port = _port_libre(PORT)
@@ -211,6 +212,114 @@ def test_port_occupe_refuse(tmp_path):
     assert (_images("sahelpredict-api"), _images("sahelpredict-web")) == images_avant
     assert _conteneurs(projet, tous=True) == []
     assert _reglage(racine, "SAHELPREDICT_VERSION") == ""
+
+
+@pytest.fixture
+def nettoyer_projet():
+    """Retire, après le test, ce qu'un projet d'essai aurait créé si le script allait trop loin (régression)."""
+    projets = []
+    yield projets.append
+    for projet in projets:
+        assert projet.startswith("sahelpredict-essai-")
+        filtre = ["--filter", f"label=com.docker.compose.project={projet}"]
+        for objet, lister in (("container", ["docker", "ps", "-aq"]), ("volume", ["docker", "volume", "ls", "-q"]),
+                              ("network", ["docker", "network", "ls", "-q"])):
+            ids = subprocess.run(lister + filtre, capture_output=True, text=True).stdout.split()
+            if ids:
+                commande = ["docker", objet, "rm"] + (["-f"] if objet == "container" else []) + ids
+                subprocess.run(commande, capture_output=True)
+
+
+def _racine_prete(tmp_path, projet):
+    racine = tmp_path / "racine"
+    _preparer(racine, projet)
+    _regler(racine, SAHELPREDICT_RESEAU=RESEAU, SAHELPREDICT_PORT=str(_port_libre(PORT)))
+    return racine
+
+
+def test_citation_posix_comprise_par_sh():
+    """La commande envoyée par ssh est citée à la manière POSIX : un shell de connexion dash la comprend."""
+    texte = "set -e\nprintf '%s\\n' \"a b\" $HOME `x` \\\\ fin 'c'\"'\"d"
+    res = subprocess.run(["bash", "-c", 'source "$1"; citer_posix "$2"', "_", str(DOSSIER / "commun.sh"), texte],
+                         capture_output=True, text=True, check=True)
+    relu = subprocess.run(["sh", "-c", f"printf %s {res.stdout}"], capture_output=True, text=True, check=True)
+    assert relu.stdout == texte
+
+
+def test_projet_de_repetition_refuse_sur_un_hote_distant(tmp_path):
+    env = _env("sahelpredict-repetition")
+    res = subprocess.run(["bash", str(DEPLOYER), "--hote", "operateur@hote.invalid", "--racine", str(tmp_path),
+                          "--a-blanc"], capture_output=True, text=True, env=env)
+    assert res.returncode == 1
+    assert "seul le projet « sahelpredict »" in res.stderr
+
+
+def test_dossier_secrets_en_700_exige(tmp_path, nettoyer_projet):
+    projet = "sahelpredict-essai-secrets"
+    nettoyer_projet(projet)
+    racine = _racine_prete(tmp_path, projet)
+    (racine / "secrets").chmod(0o755)
+    res = _lancer(DEPLOYER, "HEAD", racine=racine, projet=projet)
+    assert res.returncode == 1, _sortie(res)
+    assert "secrets/ doit avoir les droits 700" in res.stderr
+    assert not (racine / "verrou").exists()  # verrou libéré à la sortie
+    assert _conteneurs(projet, tous=True) == []
+
+
+def test_verrou_empeche_deux_executions(tmp_path, nettoyer_projet):
+    projet = "sahelpredict-essai-verrou"
+    nettoyer_projet(projet)
+    racine = _racine_prete(tmp_path, projet)
+    (racine / "verrou").mkdir()
+    (racine / "verrou" / "qui").write_text("deployer.sh essai\n")
+    for script, args in ((DEPLOYER, ["HEAD"]), (REVENIR, [])):
+        res = _lancer(script, *args, racine=racine, projet=projet)
+        assert res.returncode == 1, _sortie(res)
+        assert "Un autre déploiement ou retour est en cours (deployer.sh essai)" in res.stderr
+        assert (racine / "verrou" / "qui").exists()  # le verrou d'autrui n'est pas retiré
+    assert not [d for d in (racine / "versions").iterdir() if not d.name.startswith(".")]
+
+
+DOCKER_FACTICE = """#!/bin/bash
+# docker factice : réponses fixes pour d_sante (aucun conteneur réel).
+case "$1" in
+    ps) for a in "$@"; do case "$a" in label=com.docker.compose.service=*) echo "id-${a##*=}" ;; esac; done ;;
+    inspect)
+        service="${!#}"; service="${service#id-}"
+        case "$3" in
+            *Health*) echo healthy ;;
+            *Config.Image*) echo "sahelpredict-$service:abc123abc123" ;;
+            *Networks*) echo "172.30.42.10" ;;
+        esac ;;
+    compose) cat "$(dirname "$0")/environnement" ;;
+esac
+"""
+CURL_FACTICE = """#!/bin/bash
+case " $* " in *" -w "*) echo 200 ;; *) echo '{"statut":"ok","base":"ok"}' ;; esac
+"""
+
+
+@pytest.mark.parametrize("environnement,attendu", [("production", 0), ("developpement", 1)])
+def test_sante_exige_l_environnement_de_production(tmp_path, environnement, attendu):
+    faux = tmp_path / "bin"
+    faux.mkdir()
+    for nom, texte in (("docker", DOCKER_FACTICE), ("curl", CURL_FACTICE)):
+        (faux / nom).write_text(texte)
+        (faux / nom).chmod(0o755)
+    (faux / "environnement").write_text(environnement + "\n")
+    racine = tmp_path / "racine"
+    version = racine / "versions" / "abc123abc123" / "plateforme" / "deploiement"
+    version.mkdir(parents=True)
+    (version / "compose.sh").write_bytes((DOSSIER / "compose.sh").read_bytes())
+    (racine / "sahelpredict.env").write_text(f"SAHELPREDICT_PORT=8731\nSAHELPREDICT_RESEAU={RESEAU}\n")
+    env = _env("sahelpredict-essai-sante")
+    env["PATH"] = f"{faux}:{env['PATH']}"
+    res = subprocess.run(
+        ["bash", "-c", 'source "$1"; hote=local; racine="$2"; distant_fn d_sante abc123abc123', "_",
+         str(DOSSIER / "commun.sh"), str(racine)], capture_output=True, text=True, env=env)
+    assert res.returncode == attendu, _sortie(res)
+    if attendu:
+        assert "SAHELPREDICT_ENVIRONNEMENT vaut « developpement »" in res.stderr
 
 
 # --- Répétition complète (lente) -----------------------------------------------------------------------------------
@@ -353,13 +462,159 @@ def test_deploiement_echoue_proprement(racine_repetition):
     _sante_ok()
 
 
+def _sans_marque_saine(commit):
+    (RACINE / "versions" / commit / ".sain").unlink(missing_ok=True)
+
+
+@pytest.mark.lent
+def test_precedente_reste_la_derniere_version_saine(racine_repetition):
+    """P sain, X échoue, puis Y : la précédente de Y est P (jamais X) et les images de P restent."""
+    anterieur, c4, tete = _commit(COMMIT_ANTERIEUR), _commit(COMMIT_TACHE_4), _commit("HEAD")
+    _deployer(c4)  # P
+    _sans_marque_saine(tete)  # X : version qui n'a jamais passé les contrôles
+    url = _reglage(RACINE, "SAHELPREDICT_URL_PUBLIQUE")
+    _regler(RACINE, SAHELPREDICT_URL_PUBLIQUE="http://exemple.org")
+    try:
+        echec = _deployer(tete, attendu_ok=False)
+    finally:
+        _regler(RACINE, SAHELPREDICT_URL_PUBLIQUE=url)
+    assert echec.returncode == 1
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION") == tete
+    _deployer(anterieur)  # Y, sans retour préalable
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION") == anterieur
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION_PRECEDENTE") == c4
+    for image in ("sahelpredict-api", "sahelpredict-web"):
+        assert c4 in _images(image), image
+    retour = _lancer(REVENIR)
+    assert retour.returncode == 0, _sortie(retour)[-6000:]
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION") == c4
+    _sante_ok()
+
+
+SAUVEGARDER_FACTICE = """#!/usr/bin/env bash
+# sauvegarder.sh factice (la tâche 7 fournira le vrai) : note chaque appel et crée un fichier daté.
+set -euo pipefail
+printf '%s\\n' "$*" >> "$SAHELPREDICT_RACINE/sauvegardes/appels-factices.txt"
+: > "$SAHELPREDICT_RACINE/sauvegardes/$(date -u +%Y%m%dT%H%M%S%N)-$2.dump"
+"""
+
+
+def _poser_factice(nom, texte):
+    poses = []
+    for dossier in (RACINE / "versions").iterdir():
+        cible = dossier / "plateforme" / "deploiement"
+        if not dossier.name.startswith(".") and cible.is_dir():
+            (cible / nom).write_text(texte)
+            poses.append(cible / nom)
+    return poses
+
+
+def _retirer_factices(nom):
+    for dossier in (RACINE / "versions").iterdir():
+        (dossier / "plateforme" / "deploiement" / nom).unlink(missing_ok=True)
+
+
+@pytest.mark.lent
+def test_sauvegarde_avant_deploiement_jamais_refaite(racine_repetition):
+    anterieur, c4, tete = _commit(COMMIT_ANTERIEUR), _commit(COMMIT_TACHE_4), _commit("HEAD")
+    _deployer(anterieur)  # version en service différente de tete et de c4
+    sauvegardes = RACINE / "sauvegardes"
+    appels = sauvegardes / "appels-factices.txt"
+    for f in sauvegardes.glob("*avant-deploiement-*"):
+        f.unlink()
+    appels.unlink(missing_ok=True)
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION") == anterieur
+    try:
+        _poser_factice("sauvegarder.sh", SAUVEGARDER_FACTICE)
+        _deployer(tete)  # première fois : sauvegarde de la base d'avant la migration
+        assert appels.read_text().splitlines() == [f"--etiquette avant-deploiement-{tete}"]
+        premiere = sorted(sauvegardes.glob(f"*avant-deploiement-{tete}*"))
+        assert len(premiere) == 1
+        _poser_factice("sauvegarder.sh", SAUVEGARDER_FACTICE)
+        relance = _deployer(tete)  # relance du même commit : base déjà touchée par lui, aucune nouvelle sauvegarde
+        assert "aucune nouvelle sauvegarde" in relance.stdout
+        assert sorted(sauvegardes.glob(f"*avant-deploiement-{tete}*")) == premiere
+        # Une sauvegarde de ce nom existe déjà (tentative antérieure) : elle est conservée.
+        (sauvegardes / f"20260101T000000-avant-deploiement-{c4}.dump").write_text("")
+        _deployer(c4)
+        assert len(appels.read_text().splitlines()) == 1
+        assert len(list(sauvegardes.glob(f"*avant-deploiement-{c4}*"))) == 1
+    finally:
+        _retirer_factices("sauvegarder.sh")
+        for f in sauvegardes.glob("*avant-deploiement-*"):
+            f.unlink()
+        appels.unlink(missing_ok=True)
+    _sante_ok()
+
+
+RESTAURER_FACTICE = """#!/usr/bin/env bash
+# restaurer.sh factice (la tâche 7 fournira le vrai) : échoue, après avoir éventuellement abîmé le schéma.
+set -euo pipefail
+if [[ -f "$SAHELPREDICT_RACINE/sauvegardes/abimer-le-schema" ]]; then
+    db="$(docker ps -q --filter "label=com.docker.compose.project=$SAHELPREDICT_PROJET" \\
+        --filter label=com.docker.compose.service=db)"
+    docker exec "$db" psql -U sahelpredict -d sahelpredict -qc "UPDATE alembic_version SET version_num = '0001'"
+fi
+echo "pg_restore factice : fichier illisible" >&2
+exit 1
+"""
+
+
+@pytest.mark.lent
+def test_restauration_echouee_laisse_un_etat_connu(racine_repetition):
+    c4, tete = _commit(COMMIT_TACHE_4), _commit("HEAD")
+    _deployer(tete)
+    _deployer(c4)  # en service : c4 ; précédente : tete
+    assert _reglage(RACINE, "SAHELPREDICT_VERSION_PRECEDENTE") == tete
+    sauvegarde = RACINE / "sauvegardes" / "essai-illisible.dump"
+    marque = RACINE / "sauvegardes" / "abimer-le-schema"
+    mdp = re.search(r"^POSTGRES_PASSWORD=(.+)$", (RACINE / "secrets" / "base.env").read_text(), re.M).group(1)
+    revision = _psql("SELECT version_num FROM alembic_version")
+    sauvegarde.write_text("")
+    try:
+        _poser_factice("restaurer.sh", RESTAURER_FACTICE)
+        # 1. La base n'a pas été touchée : la version retirée redémarre, saine ; consignes affichées.
+        res = _lancer(REVENIR, "--avec-restauration", str(sauvegarde))
+        assert res.returncode == 1, _sortie(res)
+        assert f"La restauration de {sauvegarde} a échoué" in res.stderr
+        assert f"version {c4} redémarrée et saine" in res.stderr
+        assert f"ls -l {RACINE}/sauvegardes" in res.stderr
+        assert f"avant-deploiement-{c4}" in res.stderr
+        assert "--avec-restauration" in res.stderr
+        assert mdp not in _sortie(res)
+        assert _reglage(RACINE, "SAHELPREDICT_VERSION") == c4
+        assert _inspecter(_conteneurs(PROJET, "api")[0])["Config"]["Image"] == f"sahelpredict-api:{c4}"
+        _sante_ok()
+        # 2. La base n'est plus à la tête de c4 : api et web restent arrêtés.
+        marque.write_text("")
+        res = _lancer(REVENIR, "--avec-restauration", str(sauvegarde))
+        assert res.returncode == 1, _sortie(res)
+        assert "api et web restent arrêtés" in res.stderr
+        assert f"ls -l {RACINE}/sauvegardes" in res.stderr
+        assert mdp not in _sortie(res)
+        assert _conteneurs(PROJET, "api") == [] and _conteneurs(PROJET, "web") == []
+        assert _reglage(RACINE, "SAHELPREDICT_VERSION") == c4
+    finally:
+        marque.unlink(missing_ok=True)
+        sauvegarde.unlink(missing_ok=True)
+        _retirer_factices("restaurer.sh")
+        _psql(f"UPDATE alembic_version SET version_num = '{revision}'")
+    _deployer(c4)  # remise en service
+    _sante_ok()
+
+
 @pytest.mark.lent
 def test_deux_versions_gardees(racine_repetition):
     anterieur, c4, tete = _commit(COMMIT_ANTERIEUR), _commit(COMMIT_TACHE_4), _commit("HEAD")
+    ancien = RACINE / "versions" / "0123456789ab"
+    ancien.mkdir(exist_ok=True)
+    for marque in (".complet", ".deploiement", ".sain"):
+        (ancien / marque).touch()
+        os.utime(ancien / marque, (1, 1))
     for commit in (anterieur, c4, tete):
         _deployer(commit)
     versions = {d.name for d in (RACINE / "versions").iterdir() if not d.name.startswith(".")}
-    assert versions == {anterieur, c4, tete}
+    assert versions == {anterieur, c4, tete}  # le dossier ancien a été supprimé
     for image in ("sahelpredict-api", "sahelpredict-web"):
         etiquettes = {e for e in _images(image) if re.fullmatch(r"[0-9a-f]{12}", e)}
         assert etiquettes == {c4, tete}, image

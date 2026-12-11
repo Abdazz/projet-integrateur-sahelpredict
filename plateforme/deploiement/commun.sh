@@ -33,6 +33,18 @@ verifier_cible() {
         sahelpredict*) ;;
         *) erreur "SAHELPREDICT_PROJET doit commencer par « sahelpredict » (valeur refusée : $projet)." ;;
     esac
+    # Les images sahelpredict-api et sahelpredict-web sont communes à tout l'hôte Docker : un autre projet sur un
+    # hôte distant (une répétition sur le serveur de production) en supprimerait les images de retour arrière.
+    if [[ "$hote" != local && "$projet" != sahelpredict ]]; then
+        erreur "Sur un hôte distant, seul le projet « sahelpredict » est permis (valeur refusée : $projet) ; les répétitions se font avec --hote local."
+    fi
+}
+
+# Citation POSIX (entre apostrophes) : comprise par tout shell de connexion (bash, dash, sh), contrairement à
+# la forme $'...' de printf %q que produisent les scripts sur plusieurs lignes.
+citer_posix() {
+    local apostrophe="'"
+    printf "'%s'" "${1//$apostrophe/$apostrophe\\$apostrophe$apostrophe}"
 }
 
 # Seul point d'exécution sur la cible. $1 : script bash (une ou plusieurs lignes).
@@ -47,7 +59,7 @@ distant() {
         [[ -n "${DOCKER_CONTEXT:-}" ]] && env_local+=(DOCKER_CONTEXT="$DOCKER_CONTEXT")
         env -i "${env_local[@]}" bash -c "$commande"
     else
-        ssh -o BatchMode=yes -- "$hote" "bash -c $(printf '%q' "$commande")"
+        ssh -o BatchMode=yes -- "$hote" "bash -c $(citer_posix "$commande")"
     fi
 }
 
@@ -71,6 +83,20 @@ copier() {
     fi
 }
 
+# Verrou de la racine (un seul déploiement ou retour à la fois) : mkdir est atomique. Libéré par le piège de
+# sortie du script qui l'a pris ; un verrou resté après une coupure se retire à la main (message).
+verrou_pris=0
+prendre_verrou() {
+    distant_fn d_prendre_verrou "$1"
+    verrou_pris=1
+}
+liberer_verrou() {
+    if (( verrou_pris )); then
+        distant_fn d_liberer_verrou || true
+        verrou_pris=0
+    fi
+}
+
 # Commande de retour à afficher à l'opérateur.
 commande_retour() {
     local prefixe=""
@@ -79,6 +105,24 @@ commande_retour() {
 }
 
 # --- Fonctions exécutées sur la cible -----------------------------------------------------------------------------
+
+d_prendre_verrou() {
+    local verrou="$SAHELPREDICT_RACINE/verrou"
+    if [[ ! -d "$SAHELPREDICT_RACINE" ]]; then
+        echo "Racine $SAHELPREDICT_RACINE absente : lancer d'abord preparer_racine.sh." >&2
+        return 1
+    fi
+    if ! mkdir "$verrou" 2> /dev/null; then
+        echo "Un autre déploiement ou retour est en cours ($(cat "$verrou/qui" 2> /dev/null || echo inconnu)). S'il a été interrompu, supprimer le dossier $verrou puis relancer." >&2
+        return 1
+    fi
+    printf '%s, %s, depuis %s\n' "$1" "$(hostname)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$verrou/qui"
+}
+
+d_liberer_verrou() {
+    rm -f -- "$SAHELPREDICT_RACINE/verrou/qui"
+    rmdir -- "$SAHELPREDICT_RACINE/verrou"
+}
 
 # Valeur d'un réglage de sahelpredict.env (dernière occurrence ; vide si absent).
 d_reglage() {
@@ -93,6 +137,16 @@ d_fixer_reglage() {
     else
         printf '%s=%s\n' "$1" "$2" >> "$fichier"
     fi
+}
+
+# Vrai si la version $1 a passé une fois les contrôles de santé (marque posée par deployer.sh ou revenir.sh).
+d_version_saine() {
+    [[ -n "$1" && -f "$SAHELPREDICT_RACINE/versions/$1/.sain" ]]
+}
+
+# Marque une version comme saine (après la réussite de ses contrôles de santé).
+d_marquer_saine() {
+    touch "$SAHELPREDICT_RACINE/versions/$1/.sain"
 }
 
 # compose.sh de la version $1 (dossier versions/<commit>), avec SAHELPREDICT_VERSION=$1.

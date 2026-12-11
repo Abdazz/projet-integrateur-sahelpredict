@@ -11,9 +11,12 @@
 #
 # Étapes : (1) archive ; (2) contrôles (base.env en 600, réseau renseigné, 8 Gio libres, port libre ou tenu par
 # le Caddy du projet) ; (3) copie et extraction dans versions/<commit>/ ; (4) sauvegarde avant-deploiement-<commit>
-# si la base tourne ; (5) construction de l'API puis du site ; (6) version et lien « courante » ; (7) migration
+# si la base tourne, une seule fois par commit (jamais refaite quand la version est déjà inscrite ni quand une
+# sauvegarde de ce nom existe) ; (5) construction de l'API puis du site ; (6) version et lien « courante » ; (7) migration
 # par la nouvelle image AVANT tout démarrage d'api et web ; (8) démarrage ; (9) contrôles de santé ; (10) ménage
-# (trois dossiers de version, images des deux dernières versions). Tout échec après (6) : code 1, « Échec du
+# (trois dossiers de version, images des deux dernières versions). La version précédente inscrite est toujours la
+# dernière version saine (marque .sain posée après l'étape 9). Un verrou (racine/verrou) empêche deux exécutions
+# simultanées. Tout échec après (6) : code 1, « Échec du
 # contrôle de santé » et la commande revenir.sh à lancer.
 set -euo pipefail
 
@@ -70,9 +73,10 @@ Déploiement à blanc du commit $commit : aucune commande n'est exécutée sur l
   (2) Contrôles : secrets/base.env en 600, SAHELPREDICT_RESEAU renseigné, 8 Gio libres (racine et Docker),
       port SAHELPREDICT_PORT libre ou tenu par le Caddy du projet.
   (3) Copie vers $racine/versions/.archive-$commit.tar.gz, extraction dans $racine/versions/$commit/.
-  (4) Si la base du projet tourne : sauvegarder.sh --etiquette avant-deploiement-$commit (version courante).
+  (4) Si la base du projet tourne : sauvegarder.sh --etiquette avant-deploiement-$commit (version courante),
+      sauf si $commit est déjà inscrite ou si une sauvegarde avant-deploiement-$commit existe déjà.
   (5) compose.sh build api, puis compose.sh build web (SAHELPREDICT_VERSION=$commit).
-  (6) SAHELPREDICT_VERSION=$commit et SAHELPREDICT_VERSION_PRECEDENTE dans sahelpredict.env ; lien courante.
+  (6) SAHELPREDICT_VERSION=$commit et SAHELPREDICT_VERSION_PRECEDENTE (dernière version saine) ; lien courante.
   (7) compose.sh up -d --no-build --wait db ; run --rm --no-deps api python -m taches.initialiser ;
       run --rm --no-deps api alembic current doit contenir « (head) », sinon arrêt avant api et web.
   (8) compose.sh up -d --no-build --remove-orphans --wait (api et web « healthy », 180 s).
@@ -92,6 +96,10 @@ d_controles() {
     fi
     if [[ ! -f "$base" ]]; then
         echo "secrets/base.env absent : lancer d'abord preparer_racine.sh." >&2
+        return 1
+    fi
+    if [[ "$(stat -c %a "$SAHELPREDICT_RACINE/secrets")" != 700 ]]; then
+        echo "Le dossier secrets/ doit avoir les droits 700 (droits actuels : $(stat -c %a "$SAHELPREDICT_RACINE/secrets"))." >&2
         return 1
     fi
     if [[ "$(stat -c %a "$base")" != 600 ]]; then
@@ -126,7 +134,7 @@ s.bind(("127.0.0.1", int(sys.argv[1])))' "$port" 2> /dev/null; then
             return 1
         fi
     fi
-    echo "Contrôles réussis : base.env en 600, réseau $reseau.0/24, port $port, au moins 8 Gio libres."
+    echo "Contrôles réussis : secrets/ en 700, base.env en 600, réseau $reseau.0/24, port $port, au moins 8 Gio libres."
 }
 
 d_extraire() {
@@ -136,7 +144,11 @@ d_extraire() {
     else
         rm -rf "$dossier.tmp" "$dossier"
         mkdir -p "$dossier.tmp"
-        tar -xzf "$archive" -C "$dossier.tmp"
+        if ! tar -xzf "$archive" -C "$dossier.tmp"; then
+            rm -rf -- "$dossier.tmp" "$archive"
+            echo "Extraction de l'archive de $version impossible : archive et dossier partiel supprimés." >&2
+            return 1
+        fi
         touch "$dossier.tmp/.complet"
         mv "$dossier.tmp" "$dossier"
         echo "Version $version extraite dans versions/$version/."
@@ -144,9 +156,16 @@ d_extraire() {
     rm -f "$archive"
 }
 
+# Sauvegarde avant-deploiement-<c> : une seule par commit, celle d'avant sa première migration. Si la version est
+# déjà inscrite (déploiement relancé après un échec), la base a pu être migrée par elle : on ne la sauvegarde pas
+# sous ce nom ; si une sauvegarde de ce nom existe déjà, elle est conservée.
 d_sauvegarder() {
     local script="$SAHELPREDICT_RACINE/courante/plateforme/deploiement/sauvegarder.sh"
-    if [[ -z "$(d_conteneur db)" ]]; then
+    if [[ "$(d_reglage SAHELPREDICT_VERSION)" == "$1" ]]; then
+        echo "Version $1 déjà inscrite (déploiement relancé) : la base a pu être migrée par elle, aucune nouvelle sauvegarde ; la sauvegarde avant-deploiement-$1 d'origine reste celle à restaurer."
+    elif compgen -G "$SAHELPREDICT_RACINE/sauvegardes/*avant-deploiement-$1*" > /dev/null; then
+        echo "Une sauvegarde avant-deploiement-$1 existe déjà : conservée, aucune nouvelle sauvegarde."
+    elif [[ -z "$(d_conteneur db)" ]]; then
         echo "Base du projet arrêtée : aucune sauvegarde avant déploiement."
     elif [[ ! -f "$script" ]]; then
         echo "Avertissement : sauvegarder.sh absent de la version courante : sauvegarde avant-deploiement-$1 ignorée." >&2
@@ -160,14 +179,25 @@ d_construire() {
     d_compose "$1" build web
 }
 
-# Écrit la version et la précédente, place le lien « courante ». Affiche la version précédente.
+# Écrit la version et la précédente, place le lien « courante ». Affiche la version précédente, qui est toujours
+# une version saine (marque .sain posée après ses contrôles de santé) : jamais une version dont le déploiement a
+# échoué, pour que le retour et le ménage des images protègent la dernière version qui a fonctionné.
 d_ecrire_version() {
-    local version="$1" ancienne precedente
+    local version="$1" ancienne ancienne_precedente precedente="" marque nom
     ancienne="$(d_reglage SAHELPREDICT_VERSION)"
-    if [[ "$ancienne" != "$version" ]]; then
+    ancienne_precedente="$(d_reglage SAHELPREDICT_VERSION_PRECEDENTE)"
+    if [[ "$ancienne" != "$version" ]] && d_version_saine "$ancienne"; then
         precedente="$ancienne"
+    elif [[ "$ancienne_precedente" != "$version" ]] && d_version_saine "$ancienne_precedente"; then
+        precedente="$ancienne_precedente"
     else
-        precedente="$(d_reglage SAHELPREDICT_VERSION_PRECEDENTE)"
+        while read -r marque; do
+            nom="$(basename "$(dirname "$marque")")"
+            if [[ "$nom" != "$version" ]]; then
+                precedente="$nom"
+                break
+            fi
+        done < <(ls -1t "$SAHELPREDICT_RACINE"/versions/*/.sain 2> /dev/null || true)
     fi
     d_fixer_reglage SAHELPREDICT_VERSION "$version"
     d_fixer_reglage SAHELPREDICT_VERSION_PRECEDENTE "$precedente"
@@ -193,7 +223,7 @@ d_demarrer() {
     d_compose "$1" up -d --no-build --remove-orphans --wait --wait-timeout 180
 }
 
-# Garde la version courante, la précédente et la plus récemment déployée des autres (trois dossiers) ;
+# Garde la version courante, la précédente et la plus récemment saine des autres (trois dossiers) ;
 # garde les images sahelpredict-api et sahelpredict-web des seules versions courante et précédente.
 d_menage() {
     local version="$1" precedente="$2" garder marque nom dossier image etiquette
@@ -207,7 +237,7 @@ d_menage() {
             garder+="$nom "
             nombre+=1
         fi
-    done < <(ls -1t "$SAHELPREDICT_RACINE"/versions/*/.deploiement 2> /dev/null || true)
+    done < <(ls -1t "$SAHELPREDICT_RACINE"/versions/*/.sain 2> /dev/null || true)
     for dossier in "$SAHELPREDICT_RACINE"/versions/*/; do
         nom="$(basename "$dossier")"
         if [[ "$nom" =~ ^[0-9a-f]{12}(\.tmp)?$ && "$garder" != *" $nom "* ]]; then
@@ -215,6 +245,7 @@ d_menage() {
             echo "Dossier de version supprimé : versions/$nom"
         fi
     done
+    rm -f -- "$SAHELPREDICT_RACINE"/versions/.archive-*.tar.gz
     for image in sahelpredict-api sahelpredict-web; do
         for etiquette in $(docker image ls "$image" --format '{{.Tag}}'); do
             if [[ "$etiquette" =~ ^[0-9a-f]{12}$ && "$etiquette" != "$version" && "$etiquette" != "$precedente" ]]; then
@@ -238,23 +269,23 @@ precedente=""
 fin() {
     local code=$?
     rm -rf "$temporaire"
-    if (( code != 0 )); then
-        if (( apres_6 )); then
-            {
-                journal "Échec du contrôle de santé : le déploiement de $commit n'a pas abouti."
-                echo "Dernières lignes du journal de l'API (version $commit) :"
-                distant_fn d_journal_api "$commit" || true
-                echo "Pour revenir à la version précédente (${precedente:-aucune}) :"
-                echo "  $(commande_retour)"
-                echo "Si la migration a modifié la base : ajouter --avec-restauration FICHIER (sauvegarde avant-deploiement-$commit)."
-            } >&2
-        fi
-        exit 1
+    if (( code != 0 && apres_6 )); then
+        {
+            journal "Échec du contrôle de santé : le déploiement de $commit n'a pas abouti."
+            echo "Dernières lignes du journal du service api en cours (la sortie de la commande fautive est plus haut) :"
+            distant_fn d_journal_api "$commit" || true
+            echo "Pour revenir à la version précédente (${precedente:-aucune}) :"
+            echo "  $(commande_retour)"
+            echo "Si la migration a modifié la base : ajouter --avec-restauration FICHIER (sauvegarde avant-deploiement-$commit)."
+        } >&2
     fi
+    liberer_verrou
+    (( code == 0 )) || exit 1
 }
 trap fin EXIT
 
 journal "Déploiement du commit $commit (hôte $hote, racine $racine, projet $projet)."
+prendre_verrou "deployer.sh $commit"
 archive="$temporaire/sahelpredict-$commit.tar.gz"
 creer_archive "$archive"
 journal "Étape 1 : archive créée ($(du -h "$archive" | cut -f1))."
@@ -286,6 +317,7 @@ distant_fn d_demarrer "$commit"
 
 journal "Étape 9 : contrôles de santé."
 distant_fn d_sante "$commit"
+distant_fn d_marquer_saine "$commit"
 
 journal "Étape 10 : ménage."
 distant_fn d_menage "$commit" "$precedente"
