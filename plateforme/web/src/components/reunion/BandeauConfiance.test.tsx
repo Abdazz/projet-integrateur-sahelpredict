@@ -29,7 +29,7 @@ describe("BandeauConfiance", () => {
     render(<BandeauConfiance etat={etat({})} />);
     expect(screen.getByRole("link", { name: "Comprendre la fiabilité" })).toHaveAttribute(
       "href",
-      "/methode",
+      "/methode#fiabilite",
     );
   });
 

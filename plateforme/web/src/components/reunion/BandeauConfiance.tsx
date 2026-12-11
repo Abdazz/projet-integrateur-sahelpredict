@@ -60,7 +60,7 @@ export function BandeauConfiance({ etat }: { etat: Etat }) {
         <p className="text-base leading-7">{etat.message}</p>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-texte-doux">
           {note ? <span>{note}</span> : null}
-          <Link href="/methode" className="font-bold text-marque underline underline-offset-4">
+          <Link href="/methode#fiabilite" className="font-bold text-marque underline underline-offset-4">
             Comprendre la fiabilité
           </Link>
         </p>

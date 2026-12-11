@@ -4,6 +4,9 @@ export const CHEMINS_PUBLICS = [
   "/demande-acces",
   "/mot-de-passe-oublie",
   "/reinitialiser",
+  // Pages légales : lisibles avant de demander un accès (le formulaire collecte des données personnelles).
+  "/mentions-legales",
+  "/confidentialite",
 ] as const;
 
 export const COOKIE_SESSION = "sp_session";

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { IllustrationHorizon } from "@/components/acces/IllustrationHorizon";
 import { Logo } from "@/components/Logo";
@@ -45,8 +46,22 @@ export default function MiseEnPageAcces({ children }: { children: ReactNode }) {
         <main className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10">
           <div className="w-full max-w-md space-y-8">{children}</div>
         </main>
-        <footer className="px-6 pb-6 text-center text-sm text-texte-doux sm:px-10 lg:hidden">
-          Espace réservé aux acteurs de la sécurité alimentaire.
+        <footer className="space-y-2 px-6 pb-6 text-center text-sm text-texte-doux sm:px-10">
+          <p className="lg:hidden">Espace réservé aux acteurs de la sécurité alimentaire.</p>
+          <nav aria-label="Informations légales">
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+              <li>
+                <Link href="/mentions-legales" className="underline underline-offset-4">
+                  Mentions légales
+                </Link>
+              </li>
+              <li>
+                <Link href="/confidentialite" className="underline underline-offset-4">
+                  Confidentialité
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </footer>
       </div>
     </div>
