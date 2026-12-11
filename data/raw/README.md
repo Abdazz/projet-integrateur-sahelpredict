@@ -24,5 +24,10 @@ passe par un script de `src/` qui écrit dans `data/processed/`.
 | limites/bfa_admin_boundaries.geojson.zip | « Burkina Faso - Subnational Administrative Boundaries » (COD-AB, HDX, OCHA), licence CC BY-IGO ; seul `bfa_admin2.geojson` (provinces) est utilisé | d5e37231141f0f1e838c0c7329a621e79639f7b8078aef0f20c1bb5782805893 |
 | limites/bfa_admin2.geojson | extrait de l'archive ci-dessus | 2987cb8bb6847d0d7a64a349d63e90c8112100e46d4844c6e36c6537a79c86f7 |
 
+Mise à jour du 11/12/2026 : l'archive des limites n'est plus disponible à cette adresse (404) et le fichier publié
+aujourd'hui sur HDX diffère (empreinte de `bfa_admin2.geojson` f01c37f8…, propriété `adm2_pcode_old` supprimée).
+`src/telecharger_donnees.py` restitue donc `limites/bfa_admin2.geojson` à partir de la copie exacte du J6 versionnée
+dans `data/reference/limites/` (empreinte vérifiée) ; l'archive zip n'est plus enregistrée dans `data/raw`.
+
 Ces fichiers servent aux expériences du J6 (`src/variables_j6.py`). Le modèle livré au J7 n'utilise pas la pluie :
 le prototype n'a besoin que de `data/processed/prix_cereales_mensuels.csv`.
