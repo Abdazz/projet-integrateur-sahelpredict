@@ -1,0 +1,68 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { formatMois } from "@/lib/format";
+import { reunionValide } from "@/lib/reunion";
+
+/**
+ * Choix du mois de réunion. Il ne propose que les mois de `GET /reunions` et écrit `?reunion=AAAA-MM`
+ * dans l'adresse (les autres paramètres sont conservés). Liste native : accessible et utilisable au clavier
+ * et au toucher sans code supplémentaire.
+ */
+export function SelecteurReunion({
+  mois,
+  parDefaut,
+  className = "",
+  etiquetteReduite = false,
+}: {
+  mois: string[];
+  parDefaut: string | null;
+  className?: string;
+  /** Étiquette « Réunion » visible seulement à partir de 1536 px (reste lue par les lecteurs d'écran). */
+  etiquetteReduite?: boolean;
+  labelMasque?: boolean;
+}) {
+  const router = useRouter();
+  const chemin = usePathname();
+  const params = useSearchParams();
+  const demande = params.get("reunion");
+  const courant = reunionValide(demande) ? demande : parDefaut;
+  const dansLaListe = courant !== null && mois.includes(courant);
+
+  function changer(valeur: string) {
+    const suivant = new URLSearchParams(params.toString());
+    suivant.set("reunion", valeur);
+    router.push(`${chemin}?${suivant.toString()}`);
+  }
+
+  if (mois.length === 0) return null;
+
+  return (
+    <label className={`flex items-center gap-2 text-sm font-bold ${className}`}>
+      <span className={`shrink-0 ${etiquetteReduite ? "max-2xl:sr-only" : ""}`}>Réunion</span>
+      <span className="relative min-w-0 flex-1">
+        <select
+          value={dansLaListe ? courant : ""}
+          onChange={(e) => changer(e.target.value)}
+          className="h-10 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-bordure-forte bg-fond py-0 pr-9 pl-3 text-sm font-normal text-texte"
+        >
+          {dansLaListe ? null : (
+            <option value="" disabled>
+              Mois sans publication
+            </option>
+          )}
+          {mois.map((m) => (
+            <option key={m} value={m}>
+              {formatMois(m)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-texte-doux"
+        />
+      </span>
+    </label>
+  );
+}
