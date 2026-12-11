@@ -278,7 +278,7 @@ def test_deploiement_puis_retour(racine_repetition):
 
     # Base à la tête des migrations (0007_consentement_notifications ou plus récente).
     courant = _alembic_current()
-    m = re.search(r"^(\d{4})_\w+ \(head\)$", courant, re.M)
+    m = re.search(r"^(\d{4})\w* \(head\)$", courant, re.M)
     assert m and int(m.group(1)) >= 7, courant
 
     # L'API de la nouvelle image démarre après la fin de la migration.
