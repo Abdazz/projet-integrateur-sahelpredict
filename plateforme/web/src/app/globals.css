@@ -166,3 +166,25 @@
 .dark .logo-sombre {
   display: block;
 }
+
+/* Illustration des pages d'accès : les barres de prix poussent une fois, puis restent. */
+@keyframes pousse-barre {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.barre-prix {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: pousse-barre 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barre-prix {
+    animation: none;
+  }
+}
