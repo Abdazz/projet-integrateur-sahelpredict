@@ -3,6 +3,8 @@
 #
 # Usage : sauvegarder.sh [--etiquette NOM]      (sur le serveur, ou par planifie.sh sauvegarde)
 #   SAHELPREDICT_RACINE : racine du déploiement (obligatoire, par exemple /home/<utilisateur>/sahelpredict).
+#   Usage prévu : la sauvegarde avant-deploiement-<commit> prise par deployer.sh (pas de sauvegarde nocturne
+#   pour l'instant : décision du 11/12/2026).
 #   --etiquette NOM : insérée dans le nom du fichier (lettres, chiffres, « . », « _ », « - »), par exemple
 #                     avant-deploiement-<commit> ; deployer.sh retrouve ainsi la sauvegarde d'avant migration.
 #

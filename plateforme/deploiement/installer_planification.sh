@@ -7,8 +7,8 @@
 #
 # Le bloc est délimité par « # >>> sahelpredict » et « # <<< sahelpredict » : remplacé à sa place s'il existe, ajouté
 # à la fin sinon ; les autres lignes du crontab sont conservées à l'octet près (installations répétées :
-# résultat identique). Heures du serveur : notifications chaque heure à la minute 17, sauvegarde chaque nuit à
-# 02:30, purge le 1er du mois à 03:40. Chaque ligne appelle <racine>/courante/plateforme/deploiement/planifie.sh
+# résultat identique). Heures du serveur : notifications chaque heure à la minute 17, purge le 1er du mois à
+# 03:40 (pas de sauvegarde nocturne pour l'instant : décision du 11/12/2026). Chaque ligne appelle <racine>/courante/plateforme/deploiement/planifie.sh
 # (le lien « courante » suit la version déployée). Un crontab illisible ou un bloc incohérent (balise sans sa
 # paire) arrête le script sans rien écrire. Aucun fichier de /etc, aucun sudo.
 set -euo pipefail
@@ -62,7 +62,6 @@ else
         echo "$debut"
         echo "# Bloc géré par installer_planification.sh (heures du serveur) : remplacé à la prochaine installation."
         echo "17 * * * * $appel notifications"
-        echo "30 2 * * * $appel sauvegarde"
         echo "40 3 1 * * $appel purge"
         echo "$fin"
     } > "$travail/bloc"

@@ -2,9 +2,8 @@
 # Tâche planifiée (appelée par cron, voir installer_planification.sh) : exécute une tâche, horodate sa sortie dans
 # $SAHELPREDICT_RACINE/journaux/<tâche>.log (2 000 dernières lignes gardées) et se termine avec le code de la tâche.
 #
-# Usage : planifie.sh notifications | sauvegarde | purge
+# Usage : planifie.sh notifications | purge
 #   notifications : compose.sh exec -T api python -m taches.envoyer_notifications   (journaux/notifications.log)
-#   sauvegarde    : sauvegarder.sh                                                  (journaux/sauvegarde.log)
 #   purge         : compose.sh exec -T api python -m taches.purger                  (journaux/purge.log)
 # Si la commande se termine par un code N non nul, la ligne horodatée « ERREUR (code N) » est ajoutée après sa
 # sortie et planifie.sh se termine avec N. Rien n'est écrit sur la sortie standard (cron n'envoie pas de courriel).
@@ -20,9 +19,8 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 tache="${1:-}"
 case "$tache" in
     notifications) commande=("$ici/compose.sh" exec -T api python -m taches.envoyer_notifications) ;;
-    sauvegarde) commande=("$ici/sauvegarder.sh") ;;
     purge) commande=("$ici/compose.sh" exec -T api python -m taches.purger) ;;
-    *) echo "Usage : planifie.sh notifications|sauvegarde|purge" >&2; exit 64 ;;
+    *) echo "Usage : planifie.sh notifications|purge" >&2; exit 64 ;;
 esac
 
 umask 077
