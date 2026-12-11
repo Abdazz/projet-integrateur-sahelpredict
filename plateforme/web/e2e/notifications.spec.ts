@@ -15,6 +15,8 @@ import {
 import {
   MOIS_NOUVEAU,
   REUNION,
+  attendreFinDesEnvois,
+  compterTablesControlees,
   dernierTravail,
   fabriquerFichier,
   lireReunions,
@@ -48,6 +50,8 @@ const SUJET = `SahelPredict${NBSP}: prévisions publiées pour la réunion de ja
 
 let reunionsAvant = "";
 let dernierTravailAvant = 0;
+/** Lignes du journal d'audit, des publications et des comptes à l'instant de la sauvegarde. */
+let tablesAvant: Record<string, string> = {};
 let notificationsAvant = "";
 /** Vrai seulement si CETTE exécution a écrit la sauvegarde : jamais de restauration d'une sauvegarde plus ancienne. */
 let sauvegardeFaite = false;
@@ -85,6 +89,7 @@ test.beforeAll(async ({ browser, request }) => {
   notificationsAvant = sql("SELECT count(*) FROM notifications");
   sauvegarderBase(SAUVEGARDE);
   sauvegardeFaite = true;
+  tablesAvant = compterTablesControlees();
   reunionsAvant = await lireReunions(browser);
   dernierTravailAvant = dernierTravail();
   fabriquerFichier(FICHIER);
@@ -94,7 +99,9 @@ test.beforeAll(async ({ browser, request }) => {
 test.afterAll(async ({ browser }) => {
   // Seule la sauvegarde écrite par cette exécution est restaurée (une plus ancienne n'est jamais touchée).
   if (!sauvegardeFaite) return;
+  await attendreFinDesEnvois();
   restaurerBase(SAUVEGARDE, dernierTravailAvant);
+  expect(compterTablesControlees(), "journal d'audit, publications et comptes identiques").toEqual(tablesAvant);
   const id = compteAnalyste();
   expect(sql(`SELECT count(*) FROM prix WHERE mois = '${MOIS_NOUVEAU}'`)).toBe("0");
   expect(sql("SELECT count(*) FROM notifications"), "aucune ligne d'envoi de la publication de test").toBe(notificationsAvant);
@@ -209,10 +216,16 @@ test("publication : courriel reçu, lien ouvert sans effet, désabonnement au cl
   // Ouverture du lien sans session et sans clic : page publique (pas de renvoi vers /connexion), rien ne change.
   const visiteur = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const pageLien = await visiteur.newPage();
+  // Toute requête POST vers la route de désabonnement est notée : aucune ne doit partir avant le clic.
+  const envois: string[] = [];
+  pageLien.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/notifications/desabonnement")) envois.push(r.url());
+  });
   await pageLien.goto(lien!);
   await expect(pageLien.getByRole("heading", { level: 1, name: "Ne plus recevoir les courriels de publication" })).toBeVisible();
   expect(new URL(pageLien.url()).pathname).toBe("/desabonnement");
   await pageLien.waitForLoadState("networkidle");
+  expect(envois, "aucun POST de désabonnement à l'ouverture du lien").toEqual([]);
   expect(await preferenceNotifications(analyste), "ouvrir le lien ne désabonne pas").toBe(true);
 
   // Le clic désabonne.
@@ -221,6 +234,7 @@ test("publication : courriel reçu, lien ouvert sans effet, désabonnement au cl
   await expect(pageLien.getByText("Vous ne recevrez plus de courriel à chaque publication.")).toBeVisible();
   expect(new URL(pageLien.url()).search, "jeton retiré de l'adresse").toBe("");
   expect(await preferenceNotifications(analyste), "désabonné après le clic").toBe(false);
+  expect(envois, "un seul POST de désabonnement, au clic").toHaveLength(1);
 
   // Vue d'ensemble de l'administration : au moins un courriel envoyé pour la dernière publication.
   const apercu = (await (await admin.request.get(`${ORIGINE}/api/v1/admin/apercu`)).json()) as {

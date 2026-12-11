@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { expect, type Browser, type Page } from "@playwright/test";
@@ -44,16 +44,57 @@ export function verifierBaseIntacte(): void {
   expect(sql("SELECT count(*) FROM publications WHERE statut = 'brouillon'"), "un brouillon attend déjà sa relecture").toBe("0");
 }
 
-/** Sauvegarde complète de la base de démonstration (format personnalisé de pg_dump). */
+/**
+ * Sauvegarde complète de la base de démonstration (format personnalisé de pg_dump). Si pg_dump échoue ou si le fichier
+ * est trop petit, le fichier partiel est supprimé et l'erreur relancée : la garde de l'exécution suivante ne doit pas le
+ * prendre pour une sauvegarde non restaurée. Au retour, la sauvegarde est complète (l'appelant peut noter qu'elle est faite).
+ */
 export function sauvegarderBase(fichier: string): void {
   if (existsSync(fichier)) throw new Error(`Sauvegarde déjà présente : ${fichier}`);
-  const fd = openSync(fichier, "w");
   try {
-    dansService("db", ["pg_dump", "-U", "sahelpredict", "-Fc", "sahelpredict"], { sortie: fd });
-  } finally {
-    closeSync(fd);
+    const fd = openSync(fichier, "w");
+    try {
+      dansService("db", ["pg_dump", "-U", "sahelpredict", "-Fc", "sahelpredict"], { sortie: fd });
+    } finally {
+      closeSync(fd);
+    }
+    expect(statSync(fichier).size, "sauvegarde vide ou tronquée").toBeGreaterThan(10_000);
+  } catch (erreur) {
+    rmSync(fichier, { force: true });
+    throw erreur;
   }
-  expect(statSync(fichier).size, "sauvegarde vide").toBeGreaterThan(10_000);
+}
+
+/**
+ * Nombre de lignes des tables que la restauration doit remettre à l'identique (journal d'audit, publications,
+ * comptes), relevé juste après la sauvegarde et comparé après la restauration.
+ */
+export function compterTablesControlees(): Record<string, string> {
+  const tables = ["journal_audit", "publications", "comptes"];
+  return Object.fromEntries(tables.map((t) => [t, sql(`SELECT count(*) FROM ${t}`)]));
+}
+
+/**
+ * Attend (30 s au plus) qu'aucune ligne d'envoi de courriel ne reste « en_attente » : l'envoi de fond déclenché par
+ * « Publier » ne doit pas écrire pendant le `pg_restore --clean`. Une ligne en échec n'est plus touchée sans relance.
+ * Ne lève jamais d'erreur : au-delà du délai, un avertissement est affiché et la restauration a lieu quand même (une
+ * restauration manquée laisserait la base de démonstration modifiée).
+ */
+export async function attendreFinDesEnvois(delaiMs = 30_000): Promise<void> {
+  const enAttente = () => {
+    try {
+      return sql("SELECT count(*) FROM notifications WHERE statut = 'en_attente'");
+    } catch {
+      return "inconnu";
+    }
+  };
+  const fin = Date.now() + delaiMs;
+  let restants = enAttente();
+  while (restants !== "0" && Date.now() < fin) {
+    await new Promise((r) => setTimeout(r, 500));
+    restants = enAttente();
+  }
+  if (restants !== "0") console.warn(`Envois de courriel en attente : ${restants} ; restauration faite quand même.`);
 }
 
 /** Dernier dossier de travail des préparations (le volume n'est pas couvert par la sauvegarde de la base). */

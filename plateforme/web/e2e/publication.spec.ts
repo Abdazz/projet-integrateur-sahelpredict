@@ -5,6 +5,8 @@ import { DOSSIER_TMP, ETAT_SESSION, ETAT_SESSION_ADMIN, ORIGINE, sql } from "./a
 import {
   MOIS_NOUVEAU,
   REUNION,
+  attendreFinDesEnvois,
+  compterTablesControlees,
   dernierTravail,
   fabriquerFichier,
   lireReunions,
@@ -31,6 +33,8 @@ const FICHIER = path.join(DOSSIER_TMP, "pam_fabrique.csv");
 
 let reunionsAvant = "";
 let dernierTravailAvant = 0;
+/** Lignes du journal d'audit, des publications et des comptes à l'instant de la sauvegarde. */
+let tablesAvant: Record<string, string> = {};
 /** Vrai seulement si CETTE exécution a écrit la sauvegarde : jamais de restauration d'une sauvegarde plus ancienne. */
 let sauvegardeFaite = false;
 
@@ -39,6 +43,7 @@ test.beforeAll(async ({ browser }) => {
   verifierBaseIntacte();
   sauvegarderBase(SAUVEGARDE);
   sauvegardeFaite = true;
+  tablesAvant = compterTablesControlees();
   reunionsAvant = await lireReunions(browser);
   dernierTravailAvant = dernierTravail();
   fabriquerFichier(FICHIER);
@@ -47,7 +52,9 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async ({ browser }) => {
   // Seule la sauvegarde écrite par cette exécution est restaurée (une plus ancienne n'est jamais touchée).
   if (!sauvegardeFaite) return;
+  await attendreFinDesEnvois();
   restaurerBase(SAUVEGARDE, dernierTravailAvant);
+  expect(compterTablesControlees(), "journal d'audit, publications et comptes identiques").toEqual(tablesAvant);
   expect(sql(`SELECT count(*) FROM prix WHERE mois = '${MOIS_NOUVEAU}'`)).toBe("0");
   expect(await lireReunions(browser), "réunions identiques avant et après le test").toBe(reunionsAvant);
   rmSync(SAUVEGARDE);
