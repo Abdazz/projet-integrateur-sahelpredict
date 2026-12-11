@@ -114,7 +114,7 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
         reference={data.etat.etat === "reference"}
         message={
           ancien
-            ? "Les prix du mois n'ont pas encore été publiés. Attendez la prochaine publication : la prévision reviendra dès que les derniers prix seront disponibles."
+            ? "Les derniers prix publiés datent de trop longtemps pour cette réunion. Attendez la prochaine publication : la prévision reviendra dès que les derniers prix seront disponibles."
             : "Aucune prévision n'est publiée pour ce marché ce mois-ci."
         }
       />

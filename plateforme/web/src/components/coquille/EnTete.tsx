@@ -10,14 +10,16 @@ import { avecReunion, reunionValide, type OptionReunion } from "@/lib/reunion";
 import { MenuCompte, useDeconnexion } from "./MenuCompte";
 import { SelecteurReunion } from "./SelecteurReunion";
 
-const LIENS = [
+const LIENS: readonly { href: string; libelle: string; sansReunion?: true }[] = [
   { href: "/", libelle: "Réunion" },
   { href: "/carte", libelle: "Carte" },
   { href: "/marches", libelle: "Marchés" },
   { href: "/regions", libelle: "Régions" },
+  // Le suivi ne dépend d'aucune réunion : lien sans `?reunion=`.
+  { href: "/suivi", libelle: "Suivi", sansReunion: true },
   { href: "/selection", libelle: "Ma sélection" },
   { href: "/methode", libelle: "Méthode" },
-] as const;
+];
 
 /** Entrée réservée aux administrateurs, après « Méthode » ; sans `?reunion=` (l'administration n'en dépend pas). */
 const LIEN_ADMIN = { href: "/admin", libelle: "Administration" } as const;
@@ -73,13 +75,17 @@ export function EnTete({
   const lien = (href: string) => avecReunion(href, reunionPortee);
 
   const liens = [
-    ...LIENS.map(({ href, libelle }) => ({ href: lien(href), libelle, courant: actif(chemin, href) })),
+    ...LIENS.map(({ href, libelle, sansReunion }) => ({
+      href: sansReunion ? href : lien(href),
+      libelle,
+      courant: actif(chemin, href),
+    })),
     ...(estAdministrateur ? [{ href: LIEN_ADMIN.href, libelle: LIEN_ADMIN.libelle, courant: actif(chemin, LIEN_ADMIN.href) }] : []),
   ];
 
-  // Avec l'entrée « Administration », la ligne unique des écrans larges (xl) est resserrée : liens et
+  // Avec « Suivi » (et « Administration » pour un administrateur), la ligne unique des écrans larges (xl) est resserrée : liens et
   // sélecteur un peu plus étroits, pour que la navigation ne repousse pas les commandes sur une seconde ligne.
-  const serre = estAdministrateur;
+  const serre = true;
 
   return (
     <header className="border-b border-bordure bg-fond">
@@ -119,7 +125,7 @@ export function EnTete({
         </nav>
 
         <div className="hidden items-center gap-3 md:ml-auto md:flex xl:ml-0">
-          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className={serre ? "w-52 xl:w-48" : "w-52 2xl:w-64"}
+          <SelecteurReunion options={options} parDefaut={parDefaut} indisponible={indisponible} className={estAdministrateur ? "w-52 xl:w-40" : "w-52 xl:w-48"}
             etiquetteReduite />
           <BoutonTheme />
           <MenuCompte nom={nom} />

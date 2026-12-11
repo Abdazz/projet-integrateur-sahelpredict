@@ -39,4 +39,12 @@ describe("EnTete : entrée « Administration »", () => {
     await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(screen.getByRole("navigation", { name: "Navigation principale (menu)" })).toHaveTextContent("Administration");
   });
+
+  test("« Suivi » pour tous, après « Régions », sans conserver ?reunion=", () => {
+    render(<EnTete {...proprietes} estAdministrateur={false} />);
+    const nav = screen.getByRole("navigation", { name: "Navigation principale" });
+    const liens = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
+    expect(liens.indexOf("Suivi")).toBe(liens.indexOf("Régions") + 1);
+    expect(screen.getByRole("link", { name: "Suivi" })).toHaveAttribute("href", "/suivi");
+  });
 });

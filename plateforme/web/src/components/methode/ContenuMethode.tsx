@@ -45,9 +45,11 @@ const intervalleValide = (i: unknown): i is Intervalle => Array.isArray(i) && i.
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
 const moisSur = (m: unknown) => (typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? formatMois(m) : null);
 
-/** Identifiant d'ancre d'une section. La section sur la fiabilité porte l'ancre `fiabilite` (lien du bandeau). */
+/** Identifiant d'ancre d'une section. La section sur la fiabilité porte l'ancre `fiabilite` (lien du bandeau), celle du lot final `lot-final` (lien du suivi). */
 export function identifiantSection(titre: string): string {
   if (/confiance|fiabilit/i.test(titre)) return "fiabilite";
+  // Ancre de la page de suivi (`/methode#lot-final`) : le résultat de l'évaluation unique.
+  if (/lot final/i.test(titre)) return "lot-final";
   return titre
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

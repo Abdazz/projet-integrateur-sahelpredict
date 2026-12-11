@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { TableauPrevisions } from "@/components/liste/TableauPrevisions";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
+import { MessageDonneesAnciennes } from "@/components/reunion/MessageDonneesAnciennes";
 import { formatMois } from "@/lib/format";
 import { chargerReunion } from "@/lib/reunion-serveur";
 
@@ -29,10 +30,7 @@ export default async function PageMarches({ searchParams }: Parametres) {
       <BandeauConfiance etat={data.etat} />
 
       {ancien ? (
-        <p className="max-w-2xl text-base leading-7">
-          Les prix du mois n&apos;ont pas encore été publiés. Attendez la prochaine publication&nbsp;: la liste
-          reviendra dès que les derniers prix seront disponibles.
-        </p>
+        <MessageDonneesAnciennes retour="la liste reviendra" />
       ) : (
         <Suspense fallback={<p className="text-base text-texte-doux">Chargement de la liste…</p>}>
           <TableauPrevisions

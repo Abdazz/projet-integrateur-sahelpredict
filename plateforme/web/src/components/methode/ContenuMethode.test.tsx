@@ -59,4 +59,11 @@ describe("ContenuMethode", () => {
     expect(cible).not.toBeNull();
     expect(cible?.querySelector("h2")?.textContent).toMatch(/confiance/i);
   });
+
+  test("l'ancre « lot-final » (lien de la page de suivi) existe avec le contenu actuel de methode.json", () => {
+    const { container } = render(<ContenuMethode methode={{ titre: "Méthode", sections: contenu.sections }} />);
+    const cible = container.querySelector("#lot-final");
+    expect(cible).not.toBeNull();
+    expect(cible?.querySelector("h2")?.textContent).toMatch(/lot final/i);
+  });
 });

@@ -4,13 +4,14 @@ import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { ChiffresCles } from "@/components/reunion/ChiffresCles";
 import { ListeASurveiller } from "@/components/reunion/ListeASurveiller";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
+import { MessageDonneesAnciennes } from "@/components/reunion/MessageDonneesAnciennes";
 import { formatMois } from "@/lib/format";
 import { avecReunion } from "@/lib/reunion";
 import { chargerReunion } from "@/lib/reunion-serveur";
 
 export const metadata = { title: "Ma réunion du mois" };
 
-const ESPACE = " ";
+const ESPACE = "\u00a0";
 
 type Parametres = { searchParams: Promise<{ reunion?: string | string[] }> };
 
@@ -38,7 +39,7 @@ export default async function Accueil({ searchParams }: Parametres) {
         <p className="text-base text-texte-doux">
           {ancien
             ? data.dernier_mois_publie
-              ? `Derniers prix publiés${ESPACE}: ${formatMois(data.dernier_mois_publie)} · horizon de ${data.horizon} mois`
+              ? `Derniers prix publiés${ESPACE}: ${formatMois(data.dernier_mois_publie)}`
               : "Aucun prix publié"
             : data.mois_origine
               ? // Prix connus à la date de la publication de cette réunion (une réunion passée garde les siens).
@@ -50,10 +51,7 @@ export default async function Accueil({ searchParams }: Parametres) {
       <BandeauConfiance etat={data.etat} />
 
       {ancien ? (
-        <p className="max-w-2xl text-base leading-7">
-          Les prix du mois n&apos;ont pas encore été publiés. Attendez la prochaine publication&nbsp;: les
-          prévisions reviendront dès que les derniers prix seront disponibles.
-        </p>
+        <MessageDonneesAnciennes retour="les prévisions reviendront" />
       ) : (
         <>
           <ChiffresCles chiffres={data.chiffres} lignes={data.lignes} />

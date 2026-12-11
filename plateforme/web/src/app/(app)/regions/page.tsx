@@ -2,6 +2,7 @@ import { siIndisponible } from "@/lib/api/serveur";
 import { marchesParRegion, SyntheseRegions } from "@/components/regions/SyntheseRegions";
 import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
+import { MessageDonneesAnciennes } from "@/components/reunion/MessageDonneesAnciennes";
 import { formatMois } from "@/lib/format";
 import { chargerReunion } from "@/lib/reunion-serveur";
 
@@ -37,10 +38,7 @@ export default async function PageRegions({ searchParams }: Parametres) {
       <BandeauConfiance etat={data.etat} />
 
       {ancien ? (
-        <p className="max-w-2xl text-base leading-7">
-          Les prix du mois n&apos;ont pas encore été publiés. Attendez la prochaine publication&nbsp;: la synthèse
-          reviendra dès que les derniers prix seront disponibles.
-        </p>
+        <MessageDonneesAnciennes retour="la synthèse reviendra" />
       ) : synthese === null ? (
         <p role="alert" className="max-w-2xl text-base leading-7">
           La synthèse n&apos;a pas pu être chargée. Réessayez dans un instant.
