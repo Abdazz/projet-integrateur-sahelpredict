@@ -18,7 +18,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 import predire
 from sahelapi import affichage, confiance, securite
-from sahelapi.modeles import Marche, Prevision, Prix, Publication, SessionCompte, Tentative
+from sahelapi.modeles import EntreeJournal, Marche, Prevision, Prix, Publication, SessionCompte, Tentative
 from sahelapi.schemas import Qualite
 from taches import charger_donnees, publier, purger
 from tests.conftest import base_de_test_valide, creer_compte_actif
@@ -292,8 +292,10 @@ def test_purge_a_douze_mois(bd):
         SessionCompte(compte_id=compte.id, empreinte_jeton="a" * 64, expire_le=maintenant - timedelta(days=1),
                       cree_le=maintenant - timedelta(days=8)),
         SessionCompte(compte_id=compte.id, empreinte_jeton="b" * 64, expire_le=maintenant + timedelta(days=1)),
+        EntreeJournal(action="connexion_reussie", le=maintenant - timedelta(days=400)),
+        EntreeJournal(action="connexion_reussie", le=maintenant - timedelta(days=30)),
     ])
     bd.commit()
-    assert purger.purger(bd) == {"tentatives": 1, "sessions": 1}
+    assert purger.purger(bd) == {"tentatives": 1, "sessions": 1, "journal": 1}
     assert [t.ip for t in bd.query(Tentative)] == ["10.0.0.2"]
     assert [s.empreinte_jeton for s in bd.query(SessionCompte)] == ["b" * 64]

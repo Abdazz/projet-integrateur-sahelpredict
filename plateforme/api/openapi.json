@@ -1,6 +1,24 @@
 {
   "components": {
     "schemas": {
+      "ActionJournal": {
+        "properties": {
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "valeur": {
+            "title": "Valeur",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valeur",
+          "libelle"
+        ],
+        "title": "ActionJournal",
+        "type": "object"
+      },
       "ChangementMotDePasseEntree": {
         "properties": {
           "actuel": {
@@ -143,6 +161,82 @@
           "motif"
         ],
         "title": "DemandeAccesEntree",
+        "type": "object"
+      },
+      "EntreeJournalSortie": {
+        "properties": {
+          "acteur_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acteur Id"
+          },
+          "acteur_libelle": {
+            "title": "Acteur Libelle",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "action_libelle": {
+            "title": "Action Libelle",
+            "type": "string"
+          },
+          "cible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "le": {
+            "format": "date-time",
+            "title": "Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "le",
+          "acteur_id",
+          "acteur_libelle",
+          "action",
+          "action_libelle",
+          "cible",
+          "details",
+          "ip"
+        ],
+        "title": "EntreeJournalSortie",
         "type": "object"
       },
       "EtatSortie": {
@@ -558,6 +652,45 @@
           "courriel"
         ],
         "title": "OubliEntree",
+        "type": "object"
+      },
+      "PageJournal": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionJournal"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/EntreeJournalSortie"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "par_page": {
+            "title": "Par Page",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elements",
+          "total",
+          "page",
+          "par_page",
+          "actions"
+        ],
+        "title": "PageJournal",
         "type": "object"
       },
       "PointSerie": {
@@ -1071,6 +1204,131 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/journal": {
+      "get": {
+        "description": "Entrées du journal, les plus récentes d'abord ; ``du`` et ``au`` inclus (jours entiers en UTC).",
+        "operationId": "journal_api_v1_admin_journal_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "connexion_reussie",
+                    "connexion_echouee",
+                    "deconnexion_partout",
+                    "demande_acces",
+                    "compte_valide",
+                    "compte_refuse",
+                    "compte_desactive",
+                    "compte_reactive",
+                    "role_change",
+                    "compte_supprime",
+                    "mot_de_passe_reinitialise",
+                    "preparation_lancee",
+                    "publication_publiee",
+                    "publication_abandonnee"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "du",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Du"
+            }
+          },
+          {
+            "in": "query",
+            "name": "au",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Au"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acteur",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acteur"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageJournal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Journal"
+      }
+    },
     "/api/v1/auth/connexion": {
       "post": {
         "operationId": "connexion_api_v1_auth_connexion_post",

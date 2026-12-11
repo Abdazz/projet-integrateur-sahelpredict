@@ -216,3 +216,28 @@ class PrevisionPassee(BaseModel):
     prevision: float
     realise: float
     erreur: float
+
+
+class ActionJournal(BaseModel):
+    valeur: str
+    libelle: str
+
+
+class EntreeJournalSortie(BaseModel):
+    id: int
+    le: datetime
+    acteur_id: int | None
+    acteur_libelle: str
+    action: str
+    action_libelle: str
+    cible: str | None
+    details: dict
+    ip: str | None
+
+
+class PageJournal(BaseModel):
+    elements: list[EntreeJournalSortie]
+    total: int
+    page: int
+    par_page: int
+    actions: list[ActionJournal]

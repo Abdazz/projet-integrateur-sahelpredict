@@ -14,3 +14,21 @@ def libelle_cereale(cereale: str) -> str:
 
 def libelle_region(region: str) -> str:
     return REGIONS.get(region, region)
+
+
+ACTIONS_AUDIT = {
+    "connexion_reussie": "Connexion réussie",
+    "connexion_echouee": "Connexion échouée",
+    "deconnexion_partout": "Déconnexion de tous les appareils",
+    "demande_acces": "Demande d'accès",
+    "compte_valide": "Compte validé",
+    "compte_refuse": "Compte refusé",
+    "compte_desactive": "Compte désactivé",
+    "compte_reactive": "Compte réactivé",
+    "role_change": "Rôle modifié",
+    "compte_supprime": "Compte supprimé",
+    "mot_de_passe_reinitialise": "Mot de passe réinitialisé",
+    "preparation_lancee": "Préparation lancée",
+    "publication_publiee": "Publication publiée",
+    "publication_abandonnee": "Publication abandonnée",
+}

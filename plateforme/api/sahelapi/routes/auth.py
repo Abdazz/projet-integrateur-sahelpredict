@@ -7,6 +7,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import audit
 from .. import courriel as courriels
 from .. import securite
 from ..config import reglages
@@ -37,6 +38,15 @@ def _effacer_cookie(reponse: Response) -> None:
     )
 
 
+def _echec_connexion(bd: Session, compte: Compte | None, courriel: str, motif: str, ip: str) -> None:
+    """Journalise et valide un échec de connexion (jamais le mot de passe saisi)."""
+    audit.journaliser(
+        bd, "connexion_echouee", acteur_id=compte.id if compte else None,
+        details={"courriel": courriel, "motif": motif}, ip=ip,
+    )
+    bd.commit()
+
+
 @routeur.post("/connexion", response_model=CompteSortie)
 def connexion(
     entree: ConnexionEntree, reponse: Response, bd: Session = Depends(session),
@@ -53,16 +63,21 @@ def connexion(
     else:
         ok = securite.verifier(compte.hash_mdp, entree.mot_de_passe)
     if not ok:
+        _echec_connexion(bd, compte, courriel, "identifiants", ip)
         raise HTTPException(401, _ERREUR_IDENTIFIANTS)
     # Mot de passe correct : ce n'est pas un échec de devinette (même si le compte est inactif).
     securite.marquer_reussie(bd, tentative_id)
 
     if compte.statut == "en_attente":
+        _echec_connexion(bd, compte, courriel, "en_attente", ip)
         raise HTTPException(403, "Votre demande d'accès est en cours d'examen.")
     if compte.statut != "actif":
+        _echec_connexion(bd, compte, courriel, "inactif", ip)
         raise HTTPException(403, "Ce compte n'est pas actif.")
 
-    _poser_cookie(reponse, securite.ouvrir_session(bd, compte))
+    audit.journaliser(bd, "connexion_reussie", acteur_id=compte.id, details={}, ip=ip)
+    jeton = securite.ouvrir_session(bd, compte)  # valide la transaction, entrée de journal comprise
+    _poser_cookie(reponse, jeton)
     return compte
 
 
@@ -83,9 +98,11 @@ def deconnexion(request: Request, bd: Session = Depends(session)) -> Response:
 
 @routeur.post("/deconnexion-partout", status_code=204)
 def deconnexion_partout(
-    compte: Compte = Depends(securite.compte_courant), bd: Session = Depends(session)
+    compte: Compte = Depends(securite.compte_courant), bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
 ) -> Response:
     securite.fermer_sessions(bd, compte.id)
+    audit.journaliser(bd, "deconnexion_partout", acteur_id=compte.id, ip=ip)
     bd.commit()
     reponse = Response(status_code=204)
     _effacer_cookie(reponse)
@@ -113,12 +130,15 @@ def demande_acces(
     # le temps de réponse ne révèle pas l'existence du courriel.
     hash_mdp = securite.hacher(secrets.token_urlsafe(32))
     if bd.execute(select(Compte.id).where(Compte.courriel == adresse)).first() is None:
-        bd.add(Compte(
+        nouveau = Compte(
             courriel=adresse, nom=entree.nom, organisation=entree.organisation,
             fonction=entree.fonction, motif=entree.motif, hash_mdp=hash_mdp,
             role="utilisateur", statut="en_attente",
-        ))
+        )
+        bd.add(nouveau)
         try:
+            bd.flush()
+            audit.journaliser(bd, "demande_acces", cible=f"compte:{nouveau.id}", details={}, ip=ip)
             bd.commit()
         except IntegrityError:  # demande simultanée pour le même courriel : même réponse
             bd.rollback()
@@ -160,7 +180,10 @@ def mot_de_passe_oublie(
 
 
 @routeur.post("/reinitialiser", status_code=204)
-def reinitialiser(entree: ReinitialisationEntree, bd: Session = Depends(session)) -> Response:
+def reinitialiser(
+    entree: ReinitialisationEntree, bd: Session = Depends(session),
+    ip: str = Depends(securite.adresse_ip),
+) -> Response:
     """Change le mot de passe avec un jeton à usage unique et ferme toutes les sessions du compte."""
     # Consommation atomique : un seul de deux envois simultanés du même jeton peut réussir.
     compte_id = bd.execute(
@@ -180,5 +203,6 @@ def reinitialiser(entree: ReinitialisationEntree, bd: Session = Depends(session)
     compte.hash_mdp = securite.hacher(entree.mot_de_passe)
     securite.fermer_sessions(bd, compte.id)
     securite.supprimer_jetons_inutilises(bd, compte.id)  # les autres liens en attente
+    audit.journaliser(bd, "mot_de_passe_reinitialise", acteur_id=compte.id, ip=ip)
     bd.commit()
     return Response(status_code=204)
