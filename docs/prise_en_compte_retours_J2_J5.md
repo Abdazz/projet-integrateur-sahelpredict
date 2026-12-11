@@ -76,3 +76,34 @@ produits (`reports/amelioration/`, `reports/evaluation/`, `reports/bilan_final/`
 | Rapport final : déclaration d'usage de l'IA générative (5) | Déjà présente en annexe B du rapport final du 11/12/2026 ; conservée | Rapport final, annexe B |
 | Rapport final : lot final comme résultat principal (5) | Lot final lu une seule fois le 10/12/2026 à 19 h 29 (`src/bilan_final.py`, non relancé) ; le résumé et les sections 4.2, 4.3 et 9 en font désormais le résultat qui tranche | Rapport final (67d10d1) |
 | Correction trouvée en relecture | Rapport final 5.3 : le cas suspect de N'Dorola est désormais décrit comme au J5 corrigé (mil à 244 FCFA/kg en septembre et octobre 2025, entre 309 et 368 : probable erreur de saisie qui fausse la prévision de décembre), et non comme une hausse en décembre | Rapport final 5.3 (67d10d1) |
+
+## Retour sur le rapport final (11/12/2026)
+
+Retour reçu le 11/12/2026 (« RETOUR ENSEIGNANT/retour_rapport_final ») sur le rapport final du 10/12/2026 (25 pages)
+et le support de soutenance d'origine : rapport final 18,5/20, soutenance notée le jour de la soutenance. Plusieurs
+remarques étaient déjà traitées dans la version corrigée v1.6 ; chaque point a été revérifié sur cette version, puis
+corrigé si besoin. Nouvelles versions : `reports/Rapport_Final_SahelPredict.*` et `reports/Soutenance_SahelPredict.*`
+(étiquette v1.7). Aucun script ne relit le test ni le lot final : les chiffres ajoutés viennent de
+`reports/amelioration/resultats_j6.json`, `reports/amelioration/resultats_test_j6.json` et
+`reports/bilan_final/bilan_final.json`.
+
+| Remarque (section du retour) | Suite donnée | Où |
+|---|---|---|
+| a) Annexe C inachevée (3) | Déjà remplie en v1.6 avec les seuls faits vérifiés ; réécrite pour dire, membre par membre, ce qui a été produit, relu ou vérifié, avec les preuves : commits (40 de A. A. ZOROM sur main hors fusions ; commit 639013e de H. MAHAMAT), pull requests (n° 16 relue et approuvée), issues du backlog (B3, B4, B7, B8 faites par A. A. ZOROM ; B1, B2 et la relecture de B6 non faites), journal de bord (charte signée le 03/11, vote unanime du 24/11, décisions du 03/12). Aucune contribution n'est inventée : S. KINDO n'a aucune trace dans le dépôt | Rapport final, annexe C |
+| b) Vidéo annoncée comme jointe mais absente (3) | La page de garde nomme le fichier réellement envoyé, `SahelPredict_demo_plateforme.mp4` (2 minutes, 29 Mo), « transmise par lien avec le rapport » (lien de partage envoyé par l'équipe) | Rapport final, page de garde |
+| c) Cible du critère métier incohérente (3) | La « meilleure règle simple » est, comme au Tableau 2, la plus précise des règles sans apprentissage : l'alerte de la naïve corrigée (précision 5,7 %, rappel 70,5 %, seuil 3,5 %), devant « soudure » (4,7 %) et « hausse le mois précédent » (2,0 %). La cible est 11,4 % partout ; la mention « 9,4 % avec les règles du J2 » est supprimée du Tableau 9, de la section 4.4 et des notes de la diapositive 7. Verdict inchangé : non atteint (rappel 45 %, précision 9,8 %) | Rapport final 4.4 et Tableau 9 ; support, diapositive 7 (notes) |
+| d) Conclusion trop forte (3) | Formulation de l'enseignant reprise : gain « régulier en validation (6 années sur 7, intervalle touchant zéro), établi sur le test 2025-2026, non retrouvé sur le lot final », dans le résumé, la section 4.2 et la conclusion ; 4.3 dit « ne retrouve pas le gain établi sur le test ». Recherche de « établi », « confirmé », « prouvé », « démontré » dans tout le rapport : il ne reste que ces formulations alignées et « Ce qui est démontré » (faisabilité de la chaîne, sans le gain) | Rapport final, résumé, 4.2, 4.3, 9 |
+| e) Licence « à choisir » (3) | Licence MIT adoptée (décision du coordinateur) : fichier `LICENSE` à la racine, ligne dans le README, Tableau 11 (« MIT (fichier LICENSE) »), Tableau 10, section 6.3 et suites de la conclusion (« choisir une licence » supprimé) | `LICENSE`, `README.md`, rapport final 6.3, 7.4, 9 |
+| e) Test du voisin non fait (3) | Dit explicitement : « n'a pas été réalisé » (6.3), « non réalisé à ce jour » dans les suites (9) et sur la diapositive 10 | Rapport final 6.3 et 9 ; support, diapositive 10 |
+| e) Tableau 9, pli 2018-2019 (3) | Correction de fond : le modèle retenu n'était pas meilleur que la naïve en 2018-2019. Validation, pli 2018-2019 : modèle 22,33 FCFA/kg, naïve 20,61, naïve corrigée 18,64 (qui gagne ce pli) ; meilleur en 2021-2022 (33,09 contre 36,06) et sur le test (21,67 contre 24,43) ; moins bon sur le lot final (43,22 contre 39,17). Chiffres recalculés à partir de `reports/amelioration/predictions_validation_j6_h3.csv` (identiques à `resultats_j6.json`) | Rapport final, Tableau 9 |
+| e) Tableaux 7, 8 et 9 mal coupés (3) | Tableau 7 : valeur et intervalle sur une ligne, en-tête « Gain [IC 95 %] » ; Tableau 8 : une ligne par méthode, une colonne par horizon ; Tableau 9 : colonne « Résultat » élargie, verdicts courts (« Partiel » pour l'intervalle, « atteint sur le test seulement » dans le résultat) ; annexe C en deux colonnes. Toutes les pages à tableau relues en image | Rapport final, Tableaux 7, 8, 9 et annexe C |
+| Support, diapositives 6 et 11 (4) | « établi sur le test 2025-2026, non retrouvé sur octobre 2026 » (encadré de la diapositive 6, titre et texte du point 2 de la diapositive 11, notes de la diapositive 6) | Support, diapositives 6 et 11 |
+| Support, diapositive 7 (4) | Intervalle : « CONFORME » remplacé par « TEST SEULEMENT » ; « 81,7 % sur le test ; 44,6 % sur le lot final », comme le rapport | Support, diapositive 7 |
+| Support, diapositive 9 (4) | « Demandes invalides refusées, mais une erreur de 10 % sur le dernier prix passe le contrôle : prévision décalée d'environ 8 % » (audit du pli 2024-2025 : +7,98 % en moyenne, `reports/bilan_final/bilan_final.json`) ; notes complétées | Support, diapositive 9 |
+| Mentions de version | Étiquette v1.7 en page de garde, en 6.3 et en annexe D ; annexe D renvoie à la présente section | Rapport final |
+| Correction trouvée en relecture | Rapport final 5.3 : le prix d'octobre 2025 du mil de N'Dorola n'est pas publié (fichier brut) ; le texte dit désormais « 244 FCFA/kg en septembre 2025 (reporté en octobre, non publié) » au lieu de « en septembre et octobre » | Rapport final 5.3 |
+
+Contrôles : corps du rapport (résumé, sections 1 à 9, bibliographie) en 20 pages, 26 pages au total ; police Times
+New Roman incorporée ; aucun tiret cadratin ni demi-cadratin dans la source, le PDF, le docx ni le pptx ; support
+validé (validateur Office) ; pages et diapositives modifiées relues en image. Les puces du masque du support ne
+sont pas régénérées par `outils/soutenance/build.js` : le pptx a été modifié directement.
