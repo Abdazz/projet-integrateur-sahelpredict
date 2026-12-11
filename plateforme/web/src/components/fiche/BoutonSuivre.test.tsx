@@ -89,4 +89,20 @@ describe("BoutonSuivre", () => {
     expect(PUT).toHaveBeenCalledTimes(1);
     expect(DELETE).not.toHaveBeenCalled();
   });
+
+  test("reste occupé (aria-busy) tant que le rafraîchissement est en cours, puis se libère", async () => {
+    let finir: () => void = () => {};
+    refresh.mockReturnValue(new Promise<void>((r) => (finir = r)));
+    PUT.mockResolvedValue(ok());
+    render(<BoutonSuivre marketId={12} suivi={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Suivre ce marché" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    // Requête terminée, rafraîchissement en attente : toujours occupé, un clic est ignoré.
+    const bouton = screen.getByRole("button", { name: "Ne plus suivre ce marché" });
+    expect(bouton).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(bouton);
+    expect(DELETE).not.toHaveBeenCalled();
+    finir();
+    await waitFor(() => expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "false"));
+  });
 });

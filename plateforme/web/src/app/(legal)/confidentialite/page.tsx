@@ -36,6 +36,21 @@ export default function Confidentialite() {
             existe (l&apos;identifiant est résolu à l&apos;affichage, il n&apos;est pas copié dans l&apos;entrée).
           </li>
           <li>Vos sélections de marchés et vos notes, visibles de vous seul.</li>
+          <li>
+            Les marchés que vous suivez (par marché, pour les trois céréales), visibles de vous seul : ils servent à
+            filtrer vos pages et à préparer le courriel de publication.
+          </li>
+          <li>
+            Votre préférence de notification : recevoir ou non un courriel à chaque publication des prévisions.
+            Elle est désactivée par défaut ; elle ne passe à « activée » que si vous la choisissez vous-même, depuis la
+            page « Mon compte ».
+          </li>
+          <li>
+            Le journal d&apos;envoi des courriels de publication : pour chaque courriel, le compte destinataire, la
+            publication concernée, la date et l&apos;état de l&apos;envoi (envoyé, en attente, en échec ou ignoré). Le
+            contenu du courriel n&apos;est jamais conservé. Le lien de désabonnement n&apos;est stocké que sous forme
+            d&apos;empreinte (SHA-256), jamais en clair.
+          </li>
         </ul>
         <p>Votre mot de passe n&apos;est jamais conservé en clair : seule une empreinte calculée est stockée.</p>
       </SectionTexte>
@@ -43,7 +58,8 @@ export default function Confidentialite() {
       <SectionTexte titre="Finalité">
         <p>
           Ces données servent uniquement à examiner votre demande d&apos;accès, à vous authentifier, à sécuriser le
-          service et à conserver votre sélection de réunion. Elles ne sont ni vendues ni utilisées à des fins
+          service, à conserver votre sélection de réunion et, si vous l&apos;avez demandé, à vous envoyer un courriel à
+          chaque publication. Elles ne sont ni vendues ni utilisées à des fins
           publicitaires.
         </p>
         <p>
@@ -61,13 +77,20 @@ export default function Confidentialite() {
             demande.
           </li>
           <li>
-            Demande d&apos;accès refusée : compte supprimé par la tâche de purge dès que le refus date de plus de 30
-            jours (courriel retiré du journal d&apos;audit et des tentatives, comme pour toute suppression).
+            Demande d&apos;accès refusée : conservée 30 jours après le refus, puis compte supprimé par la tâche de purge lors de la première purge qui suit ces
+            30 jours (courriel retiré du journal d&apos;audit et des tentatives, comme pour toute suppression).
           </li>
           <li>
             Journal des tentatives et journal d&apos;audit : 12 mois au plus. La tâche de purge, lancée par la
             commande <code>python -m taches.purger</code>, supprime aussi les demandes refusées depuis plus de 30 jours
             et les sessions expirées ; son exécution mensuelle automatique est à mettre en place avant toute ouverture.
+          </li>
+          <li>
+            Journal d&apos;envoi des courriels de publication : 12 mois au plus, supprimé par la même tâche de purge.
+            Il disparaît aussi avec le compte.
+          </li>
+          <li>
+            Marchés suivis et préférence de notification : conservés tant que le compte existe, supprimés avec lui.
           </li>
           <li>
             Suppression d&apos;un compte : le courriel est retiré des entrées du journal d&apos;audit et des
@@ -86,7 +109,8 @@ export default function Confidentialite() {
         </p>
         <p>
           Vous pouvez modifier votre nom, votre organisation et votre fonction, ou demander la suppression de votre
-          compte, depuis la page « Mon compte ». Pour les autres demandes, écrivez au contact indiqué ci-dessus.
+          compte, depuis la page « Mon compte ». Vous pouvez aussi arrêter à tout moment les courriels de publication,
+          depuis cette page ou par le lien « Ne plus recevoir ces courriels » placé dans chaque courriel. Pour les autres demandes, écrivez au contact indiqué ci-dessus.
         </p>
       </SectionTexte>
 

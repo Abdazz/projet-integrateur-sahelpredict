@@ -36,12 +36,12 @@ describe("marchesParRegion", () => {
 });
 
 describe("SyntheseRegions", () => {
-  test("une seule colonne « Risques de hausse » avec le nombre et les noms, et le nombre de marchés suivis", () => {
+  test("une seule colonne « Risques de hausse » avec le nombre et les noms, et le nombre de marchés couverts", () => {
     render(
       <SyntheseRegions
         donnees={[s("Nord", "mil", { alertes: 2, marches_en_alerte: ["Kaya", "Titao"] }), s("Nord", "mais")]}
         libelles={new Map([["mil", "mil"], ["mais", "maïs"]])}
-        suivis={new Map([["Nord", 4]])}
+        couverts={new Map([["Nord", 4]])}
       />,
     );
     const tableau = screen.getAllByRole("table")[0];
@@ -49,6 +49,6 @@ describe("SyntheseRegions", () => {
     expect(entetes).toEqual(["Région", "Céréale", "Risques de hausse", "Variation moyenne prévue"]);
     expect(tableau.textContent).toMatch(/2\u00a0: Kaya, Titao/);
     expect(within(tableau).getByText("Aucun")).toBeInTheDocument();
-    expect(within(tableau).getByText("4 marchés suivis")).toBeInTheDocument();
+    expect(within(tableau).getByText("4 marchés couverts")).toBeInTheDocument();
   });
 });

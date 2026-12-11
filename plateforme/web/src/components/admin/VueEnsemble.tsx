@@ -92,6 +92,31 @@ function CartePreparation({ brouillon, travail }: { brouillon: Apercu["brouillon
   );
 }
 
+/** Courriels de la dernière publication : décomptes par statut ; la commande de relance n'apparaît qu'en cas d'échec. */
+function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere_publication"] }) {
+  return (
+    <Carte id="carte-courriels" titre="Courriels de la dernière publication">
+      {decompte ? (
+        <>
+          <dl>
+            <Ligne terme="Envoyés">{formatNombre(decompte.envoyees, 0)}</Ligne>
+            <Ligne terme="En attente">{formatNombre(decompte.en_attente, 0)}</Ligne>
+            <Ligne terme="En échec">{formatNombre(decompte.echec, 0)}</Ligne>
+            <Ligne terme="Ignorés">{formatNombre(decompte.ignorees, 0)}</Ligne>
+          </dl>
+          {decompte.echec > 0 ? (
+            <p className="text-sm">
+              Relance{NBSP}: <code className="break-words">python -m taches.envoyer_notifications</code>
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p>Aucun courriel pour la dernière publication.</p>
+      )}
+    </Carte>
+  );
+}
+
 /**
  * Vue d'ensemble de l'administration (`GET /admin/apercu`) : demandes d'accès et de suppression, dernière
  * publication, brouillon ou préparation en cours, bandeau de la réunion du mois (tel que le voient les analystes).
@@ -107,7 +132,7 @@ export function VueEnsemble({ apercu }: { apercu: Apercu }) {
         <p className="text-base text-texte-doux">Vue d&apos;ensemble pour la réunion de {reunion}.</p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Carte
           id="carte-demandes"
           titre="Demandes d'accès en attente"
@@ -141,6 +166,8 @@ export function VueEnsemble({ apercu }: { apercu: Apercu }) {
         </Carte>
 
         <CartePreparation brouillon={apercu.brouillon} travail={apercu.travail_en_cours} />
+
+        <CarteCourriels decompte={apercu.notifications_derniere_publication} />
       </div>
 
       <section aria-labelledby="titre-bandeau" className="space-y-3">

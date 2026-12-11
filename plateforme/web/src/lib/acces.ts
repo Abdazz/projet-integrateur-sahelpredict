@@ -4,6 +4,8 @@ export const CHEMINS_PUBLICS = [
   "/demande-acces",
   "/mot-de-passe-oublie",
   "/reinitialiser",
+  // Lien de désabonnement reçu par courriel : ouvert sans session (rien ne change sans clic sur le bouton).
+  "/desabonnement",
   // Pages légales : lisibles avant de demander un accès (le formulaire collecte des données personnelles).
   "/mentions-legales",
   "/confidentialite",

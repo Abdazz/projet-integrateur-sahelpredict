@@ -7,6 +7,7 @@ describe("estCheminPublic", () => {
     "/demande-acces",
     "/mot-de-passe-oublie",
     "/reinitialiser",
+    "/desabonnement",
     "/mentions-legales",
     "/confidentialite",
   ])("%s est public", (chemin) => {

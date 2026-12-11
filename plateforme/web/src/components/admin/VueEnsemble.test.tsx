@@ -156,4 +156,35 @@ describe("VueEnsemble", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/Aucune publication ne couvre la réunion de décembre 2026/)).toBeInTheDocument();
   });
+
+  test("courriels de la dernière publication : décomptes, sans commande de relance quand rien n'a échoué", () => {
+    render(
+      <VueEnsemble
+        apercu={apercu({ notifications_derniere_publication: { envoyees: 12, en_attente: 3, echec: 0, ignorees: 1 } })}
+      />,
+    );
+    const c = carte("Courriels de la dernière publication");
+    const texte = c.textContent ?? "";
+    expect(texte).toContain(`Envoyés${NBSP}:12`);
+    expect(texte).toContain(`En attente${NBSP}:3`);
+    expect(texte).toContain(`En échec${NBSP}:0`);
+    expect(texte).toContain(`Ignorés${NBSP}:1`);
+    expect(texte).not.toContain("taches.envoyer_notifications");
+  });
+
+  test("courriels : la commande de relance s'affiche s'il y a des échecs", () => {
+    render(
+      <VueEnsemble
+        apercu={apercu({ notifications_derniere_publication: { envoyees: 10, en_attente: 0, echec: 2, ignorees: 0 } })}
+      />,
+    );
+    expect(carte("Courriels de la dernière publication").textContent).toContain(
+      `Relance${NBSP}: python -m taches.envoyer_notifications`,
+    );
+  });
+
+  test("courriels : aucune donnée pour la dernière publication", () => {
+    render(<VueEnsemble apercu={apercu()} />);
+    expect(carte("Courriels de la dernière publication")).toHaveTextContent("Aucun courriel pour la dernière publication.");
+  });
 });

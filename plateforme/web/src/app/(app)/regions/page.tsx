@@ -56,7 +56,7 @@ export default async function PageRegions({ searchParams }: Parametres) {
               Les valeurs affichées sont celles de la règle de référence, pas celles du modèle.
             </p>
           ) : null}
-          <SyntheseRegions donnees={synthese} libelles={libelles} suivis={marchesParRegion(data.lignes)} />
+          <SyntheseRegions donnees={synthese} libelles={libelles} couverts={marchesParRegion(data.lignes)} />
         </>
       )}
     </div>

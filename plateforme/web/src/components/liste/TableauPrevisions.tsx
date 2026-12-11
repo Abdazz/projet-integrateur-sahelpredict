@@ -183,7 +183,7 @@ export function TableauPrevisions({
     sansSelection ? (
       l.marche
     ) : (
-      <Link href={avecReunion(`/marches/${l.market_id}`, reunion)} className="text-marque underline underline-offset-4">
+      <Link href={avecReunion(`/marches/${l.market_id}`, reunion)} className="rounded-sm text-marque underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque">
         {l.marche}
       </Link>
     );

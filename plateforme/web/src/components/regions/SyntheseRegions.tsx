@@ -26,7 +26,7 @@ export function marchesParRegion(lignes: readonly { region: string; market_id: n
   return new Map([...vus].map(([r, ids]) => [r, ids.size]));
 }
 
-const libelleSuivis = (n: number) => `${n} ${n > 1 ? "marchés suivis" : "marché suivi"}`;
+const libelleCouverts = (n: number) => `${n} ${n > 1 ? "marchés couverts" : "marché couvert"}`;
 
 /** « Aucun » ou « n : noms » (le nombre de risques de hausse, puis les marchés concernés). */
 function Risques({ ligne }: { ligne: Synthese }) {
@@ -54,12 +54,12 @@ function Variation({ ligne }: { ligne: Synthese }) {
 export function SyntheseRegions({
   donnees,
   libelles,
-  suivis,
+  couverts,
 }: {
   donnees: readonly Synthese[];
   libelles: ReadonlyMap<string, string>;
-  /** Nombre de marchés suivis par région (clé : région de l'API). */
-  suivis?: ReadonlyMap<string, number>;
+  /** Nombre de marchés couverts par région (clé : région de l'API). */
+  couverts?: ReadonlyMap<string, number>;
 }) {
   const groupes = grouperParRegion(donnees);
   const nom = (c: string) => libelles.get(c) ?? c;
@@ -86,8 +86,8 @@ export function SyntheseRegions({
                   {i === 0 ? (
                     <th scope="rowgroup" rowSpan={g.lignes.length} className="border-r border-bordure bg-surface px-4 py-3 align-top text-base font-bold">
                       {g.libelle}
-                      {suivis?.has(g.region) ? (
-                        <span className="mt-1 block text-sm font-normal text-texte-doux">{libelleSuivis(suivis.get(g.region)!)}</span>
+                      {couverts?.has(g.region) ? (
+                        <span className="mt-1 block text-sm font-normal text-texte-doux">{libelleCouverts(couverts.get(g.region)!)}</span>
                       ) : null}
                     </th>
                   ) : null}
@@ -106,7 +106,7 @@ export function SyntheseRegions({
           <li key={g.region} className="space-y-3 rounded-lg border border-bordure bg-surface p-4">
             <div>
               <h3 className="text-lg font-bold">{g.libelle}</h3>
-              {suivis?.has(g.region) ? <p className="text-sm text-texte-doux">{libelleSuivis(suivis.get(g.region)!)}</p> : null}
+              {couverts?.has(g.region) ? <p className="text-sm text-texte-doux">{libelleCouverts(couverts.get(g.region)!)}</p> : null}
             </div>
             <ul className="divide-y divide-bordure">
               {g.lignes.map((l) => (

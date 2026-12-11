@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Le jeton de réinitialisation est dans l'adresse : ne jamais le transmettre en référent.
-        source: "/reinitialiser",
+        // Le jeton de réinitialisation ou de désabonnement est dans l'adresse : ne jamais le transmettre en référent.
+        source: "/:page(reinitialiser|desabonnement)",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Cache-Control", value: "no-store" },
