@@ -5,13 +5,13 @@ import type { components } from "@/lib/api/types";
 import { CartesCereales } from "./CartesCereales";
 import { GraphiqueSerie } from "./GraphiqueSerie";
 import { PrevisionsPassees } from "./PrevisionsPassees";
-import { useSelectionMarche } from "./useSelectionMarche";
+import { useSelection } from "@/lib/use-selection";
 
 type Ligne = components["schemas"]["LignePrevision"];
 type Point = components["schemas"]["PointSerie"];
 type Passee = components["schemas"]["PrevisionPassee"];
 
-export type DonneesCereale = { code: string; libelle: string; points: Point[]; passees: Passee[] };
+export type DonneesCereale = { code: string; libelle: string; points: Point[] | null; passees: Passee[] | null };
 
 /**
  * Partie interactive de la fiche : cartes par céréale, sélection, graphique et prévisions passées de
@@ -36,7 +36,7 @@ export function ContenuFiche({
   message: string | null;
 }) {
   const [choisie, setChoisie] = useState(cereales[0]?.code ?? "mil");
-  const selection = useSelectionMarche(lignes, moisReunion);
+  const selection = useSelection(lignes, moisReunion);
   const courante = cereales.find((c) => c.code === choisie) ?? cereales[0];
   if (!courante) return null;
 
@@ -82,14 +82,20 @@ export function ContenuFiche({
             ))}
           </div>
         </div>
-        <GraphiqueSerie
-          key={courante.code}
-          points={courante.points}
-          ligne={lignes.find((l) => l.cereale === courante.code)}
-          cereale={courante.libelle}
-          marche={marche}
-          reference={reference}
-        />
+        {courante.points === null ? (
+          <p role="status" className="rounded-lg border border-bordure bg-surface p-4 text-base">
+            Données indisponibles pour le moment.
+          </p>
+        ) : (
+          <GraphiqueSerie
+            key={courante.code}
+            points={courante.points}
+            ligne={lignes.find((l) => l.cereale === courante.code)}
+            cereale={courante.libelle}
+            marche={marche}
+            reference={reference}
+          />
+        )}
       </section>
 
       <PrevisionsPassees passees={courante.passees} cereale={courante.libelle} />

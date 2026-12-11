@@ -48,13 +48,13 @@ export function QualiteDonnees({
         <div>
           <dt className="font-bold">Valeur figée</dt>
           <dd className="text-texte-doux">
-            Le même prix répété pendant 4 mois ou plus : il n&apos;a sans doute pas été relevé de nouveau. Le modèle ne s&apos;en sert pas.
+            Le même prix répété pendant 4 mois ou plus : il n&apos;a sans doute pas été relevé de nouveau. Le modèle ne s&apos;en sert pas.
           </dd>
         </div>
         <div>
           <dt className="font-bold">Variation suspecte</dt>
           <dd className="text-texte-doux">
-            Un changement de prix très brusque. Il est conservé, car il peut être réel, mais il est signalé : à vérifier.
+            Un changement de prix très brusque. Il est conservé, car il peut être réel, mais il est signalé : à vérifier.
           </dd>
         </div>
         <div>

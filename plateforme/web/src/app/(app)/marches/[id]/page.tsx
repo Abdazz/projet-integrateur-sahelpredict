@@ -8,7 +8,8 @@ import { BandeauConfiance } from "@/components/reunion/BandeauConfiance";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { formatMois } from "@/lib/format";
 import { avecReunion } from "@/lib/reunion";
-import { chargerReunion } from "@/lib/reunion-serveur";
+import { chargerFiche } from "@/lib/fiche-serveur";
+import { chargerReunionPartagee } from "@/lib/reunion-serveur";
 
 const CEREALES = ["mil", "sorgho", "mais"] as const;
 
@@ -17,43 +18,47 @@ type Parametres = {
   searchParams: Promise<{ reunion?: string | string[] }>;
 };
 
-export const metadata = { title: "Fiche d'un marché" };
+const ID_MARCHE = /^[1-9]\d{0,9}$/;
+const demandeDe = (brut: string | string[] | undefined) => (Array.isArray(brut) ? brut[0] : brut);
+
+export async function generateMetadata({ params, searchParams }: Parametres) {
+  const { id } = await params;
+  if (!ID_MARCHE.test(id)) return { title: "Marché introuvable" };
+  const r = await chargerReunionPartagee(demandeDe((await searchParams).reunion), "/");
+  if (r.statut !== "ok") return { title: "Fiche d'un marché" };
+  const f = await chargerFiche(Number(id), r.data.mois_reunion);
+  if (f.statut === "ok") return { title: f.fiche.nom };
+  return { title: f.statut === "marche_inconnu" ? "Marché introuvable" : "Fiche d'un marché" };
+}
 
 export default async function FicheMarche({ params, searchParams }: Parametres) {
   const { id } = await params;
   // Seuls des entiers positifs sont des identifiants de marché : le reste n'appelle même pas l'API.
-  if (!/^[1-9]\d{0,9}$/.test(id)) notFound();
+  if (!ID_MARCHE.test(id)) notFound();
   const marketId = Number(id);
 
-  const resultat = await chargerReunion((await searchParams).reunion, "/");
+  const resultat = await chargerReunionPartagee(demandeDe((await searchParams).reunion), "/");
   if (resultat.statut === "message") {
     return <MessageEtat titre={resultat.titre} texte={resultat.texte} lien={resultat.lien} />;
   }
   const { data, api, demande } = resultat;
+  const retourListe = { href: avecReunion("/marches", demande), libelle: "Revenir à la liste des prévisions" };
 
-  const fiche = await api
-    .GET("/api/v1/marches/{market_id}", { params: { path: { market_id: marketId }, query: { mois_reunion: data.mois_reunion } } })
-    .catch(() => null);
-  if (!fiche) {
+  const reponse = await chargerFiche(marketId, data.mois_reunion);
+  if (reponse.statut === "marche_inconnu") notFound();
+  if (reponse.statut === "reunion_inconnue") {
     return (
       <MessageEtat
-        titre="Service momentanément indisponible"
-        texte="Service momentanément indisponible, réessayez."
-        lien={{ href: avecReunion("/marches", demande), libelle: "Revenir à la liste des prévisions" }}
+        titre="Réunion introuvable"
+        texte={`Aucune prévision n'a été publiée pour la réunion de ${formatMois(data.mois_reunion)}. Choisissez une autre réunion dans la liste de l'en-tête.`}
+        lien={retourListe}
       />
     );
   }
-  if (fiche.response.status === 404) notFound();
-  if (!fiche.data) {
-    return (
-      <MessageEtat
-        titre="Service momentanément indisponible"
-        texte="Service momentanément indisponible, réessayez."
-        lien={{ href: avecReunion("/marches", demande), libelle: "Revenir à la liste des prévisions" }}
-      />
-    );
+  if (reponse.statut === "indisponible") {
+    return <MessageEtat titre="Service momentanément indisponible" texte="Service momentanément indisponible, réessayez." lien={retourListe} />;
   }
-  const f = fiche.data;
+  const f = reponse.fiche;
 
   // Séries et prévisions passées des trois céréales : le basculement du graphique est alors immédiat.
   const parCereale: DonneesCereale[] = await Promise.all(
@@ -65,11 +70,12 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
           .catch(() => null),
       ]);
       const ligne = f.lignes.find((l) => l.cereale === code);
-      return { code, libelle: ligne?.cereale_libelle ?? code, points: serie?.data ?? [], passees: passees?.data ?? [] };
+      // Un appel en échec donne `null` (« Données indisponibles »), jamais une liste vide qui dirait « rien ».
+      return { code, libelle: ligne?.cereale_libelle ?? f.libelles_cereales[code] ?? code, points: serie?.data ?? null, passees: passees?.data ?? null };
     }),
   );
 
-  const libelles = Object.fromEntries(parCereale.map((c) => [c.code, c.libelle]));
+  const libelles = f.libelles_cereales;
   const ancien = data.etat.etat === "donnees_trop_anciennes";
 
   return (
@@ -107,7 +113,7 @@ export default async function FicheMarche({ params, searchParams }: Parametres) 
         reference={data.etat.etat === "reference"}
         message={
           ancien
-            ? "Les prix du mois n'ont pas encore été publiés. Attendez la prochaine publication : la prévision reviendra dès que les derniers prix seront disponibles."
+            ? "Les prix du mois n'ont pas encore été publiés. Attendez la prochaine publication : la prévision reviendra dès que les derniers prix seront disponibles."
             : "Aucune prévision n'est publiée pour ce marché ce mois-ci."
         }
       />

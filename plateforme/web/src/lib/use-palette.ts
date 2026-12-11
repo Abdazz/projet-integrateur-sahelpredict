@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** Jetons de couleur lus sur <html> (variables CSS de la marque). */
-const JETONS = ["marque", "ocre", "texte", "texte-doux", "fond", "bordure", "bordure-forte", "donnee-stable", "donnee-baisse"] as const;
+const JETONS = ["marque", "ocre", "texte", "texte-doux", "fond", "bordure", "bordure-forte", "donnee-stable"] as const;
 export type Palette = Record<(typeof JETONS)[number], string>;
 
 /** Valeurs du mode clair, utilisées au rendu serveur et avant la première lecture. */
@@ -16,7 +16,6 @@ const CLAIRE: Palette = {
   bordure: "#d5d8e6",
   "bordure-forte": "#8c91a8",
   "donnee-stable": "#c9ced2",
-  "donnee-baisse": "#8a949b",
 };
 
 function lire(): Palette {

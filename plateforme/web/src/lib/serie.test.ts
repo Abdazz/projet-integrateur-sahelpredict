@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { components } from "@/lib/api/types";
-import { assemblerSerie, graduationsPrix, libelleRepere, moisSuivant, reperesAxe, resumeSerie } from "./serie";
+import { assemblerSerie, graduationsPrix, libelleRepere, lignesInfoBulle, moisSuivant, reperesAxe, resumeSerie, texteStatut } from "./serie";
 
 type Point = components["schemas"]["PointSerie"];
 type Ligne = components["schemas"]["LignePrevision"];
@@ -124,15 +124,90 @@ describe("assemblerSerie", () => {
   });
 });
 
+const NB = "\u00a0";
+
+describe("statut des mois", () => {
+  test("mois sans prix dans la série : manquant ; mois après le dernier publié : à venir", () => {
+    const g = assemblerSerie(serie("2026-01", "2026-09", ["2026-05"]), LIGNE, "tout");
+    expect(g.find((p) => p.mois === "2026-05")!.statut).toBe("manquant");
+    expect(g.find((p) => p.mois === "2026-09")!.statut).toBe("publie");
+    expect(g.slice(-3).map((p) => p.statut)).toEqual(["a_venir", "a_venir", "a_venir"]);
+  });
+  test("texteStatut et info-bulle : « pas encore publié » contre « pas de prix relevé »", () => {
+    const g = assemblerSerie(serie("2026-01", "2026-09", ["2026-05"]), LIGNE, "tout");
+    const opts = { reference: false, libelleReference: "naïve corrigée" };
+    expect(texteStatut("a_venir")).toBe("pas encore publié");
+    expect(texteStatut("manquant")).toBe("pas de prix relevé");
+    expect(lignesInfoBulle(g.find((p) => p.mois === "2026-10")!, opts).join("|")).toContain("pas encore publié");
+    expect(lignesInfoBulle(g.find((p) => p.mois === "2026-05")!, opts).join("|")).toContain("pas de prix relevé");
+    expect(lignesInfoBulle(g.find((p) => p.mois === "2026-10")!, opts).join("|")).not.toContain("pas de prix relevé");
+  });
+});
+
+describe("typographie française : espace insécable avant « : » et « % »", () => {
+  const g = assemblerSerie(serie("2025-01", "2026-09"), LIGNE, "tout");
+  const opts = { reference: false, libelleReference: "naïve corrigée" };
+  test("l'info-bulle", () => {
+    const t = lignesInfoBulle(g.at(-1)!, opts).join("\n");
+    expect(t).toContain(`Prévision${NB}: `);
+    expect(t).toContain(`Intervalle à 80${NB}%${NB}: `);
+    expect(t).toContain(`Autre méthode (naïve corrigée)${NB}: `);
+    expect(t).not.toMatch(/[^\u00a0\n]: /);
+    expect(t).not.toMatch(/\d %/);
+  });
+  test("le texte de remplacement", () => {
+    const t = resumeSerie(g, "mil", "Boromo", { reference: false, fenetre: "tout", libelleReference: "naïve corrigée" });
+    expect(t).toContain(`Dernier prix${NB}: `);
+    expect(t).toContain(`80${NB}%`);
+    expect(t).not.toMatch(/[^\u00a0]: /);
+    expect(t).not.toMatch(/\d %/);
+  });
+  test("milliers en espace fine insécable", () => {
+    const grand = serie("2026-01", "2026-09").map((p) => ({ ...p, prix: 1234 }));
+    const t = resumeSerie(assemblerSerie(grand, undefined, "tout"), "mil", "Boromo", { reference: false, fenetre: "tout", libelleReference: "" });
+    expect(t).toContain("1\u202f234 FCFA/kg");
+  });
+});
+
 describe("resumeSerie", () => {
-  test("résume la série en français avec les prix extrêmes et la prévision", () => {
+  const opts = { reference: false, fenetre: "tout" as const, libelleReference: "naïve corrigée" };
+  test("résume la série en français avec les prix extrêmes, la prévision et l'autre méthode", () => {
     const g = assemblerSerie(serie("2025-01", "2026-09"), LIGNE, "tout");
-    const t = resumeSerie(g, "mil", "Boromo");
+    const t = resumeSerie(g, "mil", "Boromo", opts);
     expect(t).toContain("Boromo");
     expect(t).toContain("janvier 2025");
     expect(t).toContain("septembre 2026");
-    expect(t).toContain("décembre 2026");
+    expect(t).toContain("Prévision pour décembre 2026");
+    expect(t).toContain("Autre méthode (naïve corrigée)");
+    expect(t).toContain("125 FCFA/kg");
     expect(t).not.toMatch(/[\u2013\u2014]/);
+  });
+  test("mode référence : « Règle de référence pour … », jamais « Prévision pour »", () => {
+    const g = assemblerSerie(serie("2025-01", "2026-09"), LIGNE, "tout");
+    const t = resumeSerie(g, "mil", "Boromo", { ...opts, reference: true });
+    expect(t).toContain("Règle de référence pour décembre 2026");
+    expect(t).not.toContain("Prévision pour");
+  });
+  test("mentionne la fenêtre affichée", () => {
+    const g24 = assemblerSerie(serie("2015-01", "2026-09"), LIGNE, "24m");
+    expect(resumeSerie(g24, "mil", "Boromo", { ...opts, fenetre: "24m" })).toContain("24 derniers mois");
+    expect(resumeSerie(g24, "mil", "Boromo", opts)).toContain("depuis 2015");
+  });
+  test("compte les valeurs figées, suspectes et les trous seulement s'il y en a", () => {
+    const p = serie("2026-01", "2026-09", ["2026-02"]);
+    p[3] = { ...p[3], fige: true };
+    p[4] = { ...p[4], fige: true };
+    p[5] = { ...p[5], suspect: true };
+    const t = resumeSerie(assemblerSerie(p, LIGNE, "tout"), "mil", "Boromo", opts);
+    expect(t).toContain("2 valeurs figées");
+    expect(t).toContain("1 variation suspecte");
+    expect(t).toContain("1 mois sans prix");
+    const propre = resumeSerie(assemblerSerie(serie("2026-01", "2026-09"), LIGNE, "tout"), "mil", "Boromo", opts);
+    expect(propre).not.toMatch(/figée|suspecte|sans prix/);
+  });
+  test("les mois à venir ne comptent pas comme des trous", () => {
+    const t = resumeSerie(assemblerSerie(serie("2026-01", "2026-09"), LIGNE, "tout"), "mil", "Boromo", opts);
+    expect(t).not.toContain("sans prix");
   });
 });
 

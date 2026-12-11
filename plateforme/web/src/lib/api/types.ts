@@ -535,6 +535,10 @@ export interface components {
             apercu_mois_suivant: components["schemas"]["LignePrevision"][];
             /** Latitude */
             latitude: number;
+            /** Libelles Cereales */
+            libelles_cereales: {
+                [key: string]: string;
+            };
             /** Lignes */
             lignes: components["schemas"]["LignePrevision"][];
             /** Longitude */

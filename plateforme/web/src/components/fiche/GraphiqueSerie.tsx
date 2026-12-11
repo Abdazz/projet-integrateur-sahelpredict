@@ -4,22 +4,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { components } from "@/lib/api/types";
 import { formatMois, formatNombre } from "@/lib/format";
-import { usePalette, type Palette } from "@/lib/use-palette";
+import { usePalette } from "@/lib/use-palette";
 import {
   assemblerSerie,
   graduationsPrix,
   libelleRepere,
+  lignesInfoBulle,
   moisCourt,
   reperesAxe,
   resumeSerie,
+  texteStatut,
   type Fenetre,
   type PointGraphique,
 } from "@/lib/serie";
+import { MarqueCourbe, MarquePrevision, MarqueReference } from "./marques";
 
 type Point = components["schemas"]["PointSerie"];
 type Ligne = components["schemas"]["LignePrevision"];
 
-const prix = (n: number) => `${formatNombre(n, 0)} FCFA/kg`;
 const SEUIL_ETROIT = 520;
 
 type Donnee = PointGraphique & { bande: [number, number] | null };
@@ -41,80 +43,19 @@ function InfoBulle({
   return (
     <div className="max-w-60 rounded-md border border-bordure-forte bg-fond px-3 py-2 text-sm text-texte shadow-md">
       <p className="font-bold">{formatMois(p.mois)}</p>
-      {p.prix !== null ? (
-        <p className="tabular-nums">
-          Prix observé : <span className="font-bold">{prix(p.prix)}</span>
+      {lignesInfoBulle(p, { reference, libelleReference }).map((l) => (
+        <p key={l} className="text-pretty tabular-nums">
+          {l}
         </p>
-      ) : p.prevision === null && p.reference === null ? (
-        <p className="text-texte-doux">Pas de prix relevé</p>
-      ) : null}
-      {p.fige ? <p className="text-texte-doux">Valeur figée (même prix répété 4 mois ou plus)</p> : null}
-      {p.suspect ? <p className="text-texte-doux">Variation suspecte, conservée</p> : null}
-      {p.prevision !== null ? (
-        <p className="tabular-nums">
-          {reference ? "Règle de référence" : "Prévision"} : <span className="font-bold">{prix(p.prevision)}</span>
-        </p>
-      ) : null}
-      {p.bas !== null && p.haut !== null ? (
-        <p className="tabular-nums text-texte-doux">
-          Intervalle à 80 % : {formatNombre(p.bas, 0)} à {formatNombre(p.haut, 0)}
-        </p>
-      ) : null}
-      {p.reference !== null ? (
-        <p className="tabular-nums text-texte-doux">
-          Autre méthode ({libelleReference}) : {prix(p.reference)}
-        </p>
-      ) : null}
+      ))}
     </div>
   );
-}
-
-/** Marque d'un prix figé (cercle creux) ou suspect (carré creux) sur la courbe. */
-function pointCourbe(c: Palette) {
-  return function Marque(props: { cx?: number; cy?: number; payload?: Donnee; index?: number }) {
-    const { cx, cy, payload, index } = props;
-    if (cx === undefined || cy === undefined || !payload || payload.prix === null) return <g key={index} />;
-    if (payload.suspect) {
-      return <rect key={index} x={cx - 4} y={cy - 4} width={8} height={8} fill={c.fond} stroke={c.marque} strokeWidth={2} />;
-    }
-    if (payload.fige) {
-      return <circle key={index} cx={cx} cy={cy} r={4} fill={c.fond} stroke={c.marque} strokeWidth={2} />;
-    }
-    return <g key={index} />;
-  };
-}
-
-function pointPrevision(c: Palette) {
-  return function Marque(props: { cx?: number; cy?: number; payload?: Donnee; index?: number }) {
-    const { cx, cy, payload, index } = props;
-    if (cx === undefined || cy === undefined || !payload || payload.prevision === null) return <g key={index} />;
-    return <circle key={index} cx={cx} cy={cy} r={7} fill={c.ocre} stroke={c.texte} strokeWidth={2} />;
-  };
-}
-
-function pointReference(c: Palette) {
-  return function Marque(props: { cx?: number; cy?: number; payload?: Donnee; index?: number }) {
-    const { cx, cy, payload, index } = props;
-    if (cx === undefined || cy === undefined || !payload || payload.reference === null) return <g key={index} />;
-    return (
-      <rect
-        key={index}
-        x={cx + 11 - 5}
-        y={cy - 5}
-        width={10}
-        height={10}
-        transform={`rotate(45 ${cx + 11} ${cy})`}
-        fill={c["donnee-stable"]}
-        stroke={c.texte}
-        strokeWidth={2}
-      />
-    );
-  };
 }
 
 function Legende({ donnees, ligne, reference }: { donnees: Donnee[]; ligne: Ligne | undefined; reference: boolean }) {
   const figes = donnees.some((d) => d.fige);
   const suspects = donnees.some((d) => d.suspect);
+  const doubles = donnees.some((d) => d.suspect && d.fige);
   const prevu = donnees.some((d) => d.prevision !== null);
   const bande = donnees.some((d) => d.bande !== null);
   const autre = donnees.some((d) => d.reference !== null);
@@ -141,7 +82,7 @@ function Legende({ donnees, ligne, reference }: { donnees: Donnee[]; ligne: Lign
           <svg aria-hidden="true" viewBox="0 0 16 16" className={svg}>
             <rect x="4" y="4" width="8" height="8" fill="var(--fond)" stroke="var(--marque)" strokeWidth="2" />
           </svg>
-          Variation suspecte, conservée
+          Variation suspecte, conservée{doubles ? " (un point à la fois figé et suspect est dessiné ainsi)" : ""}
         </li>
       ) : null}
       {prevu ? (
@@ -157,7 +98,7 @@ function Legende({ donnees, ligne, reference }: { donnees: Donnee[]; ligne: Lign
           <svg aria-hidden="true" viewBox="0 0 16 16" className={svg}>
             <rect x="4" y="1" width="8" height="14" rx="2" fill="var(--marque)" fillOpacity="0.3" />
           </svg>
-          Intervalle à 80 %
+          Intervalle à 80 %
         </li>
       ) : null}
       {autre ? (
@@ -208,7 +149,11 @@ export function GraphiqueSerie({
     () => assemblerSerie(points, ligne, fenetre).map((d) => ({ ...d, bande: d.bas !== null && d.haut !== null ? [d.bas, d.haut] : null })),
     [points, ligne, fenetre],
   );
-  const resume = useMemo(() => resumeSerie(donnees, cereale, marche), [donnees, cereale, marche]);
+  const libelleReference = ligne?.libelle_reference ?? "";
+  const resume = useMemo(
+    () => resumeSerie(donnees, cereale, marche, { reference, fenetre, libelleReference }),
+    [donnees, cereale, marche, reference, fenetre, libelleReference],
+  );
   const reperes = useMemo(() => reperesAxe(donnees.map((d) => d.mois), fenetre, etroit), [donnees, fenetre, etroit]);
 
   const reperesY = useMemo(() => {
@@ -270,7 +215,7 @@ export function GraphiqueSerie({
                 <InfoBulle
                   active={p.active}
                   payload={p.payload as unknown as readonly { payload: Donnee }[]}
-                  libelleReference={ligne?.libelle_reference ?? ""}
+                  libelleReference={libelleReference}
                   reference={reference}
                 />
               )}
@@ -282,12 +227,12 @@ export function GraphiqueSerie({
               stroke={couleurs.marque}
               strokeWidth={2}
               connectNulls={false}
-              dot={pointCourbe(couleurs)}
+              dot={(p) => MarqueCourbe(couleurs, p as never)}
               activeDot={{ r: 4, fill: couleurs.marque, stroke: couleurs.fond, strokeWidth: 2 }}
               isAnimationActive={false}
             />
-            <Line dataKey="reference" stroke="none" dot={pointReference(couleurs)} activeDot={false} isAnimationActive={false} legendType="none" />
-            <Line dataKey="prevision" stroke="none" dot={pointPrevision(couleurs)} activeDot={false} isAnimationActive={false} legendType="none" />
+            <Line dataKey="reference" stroke="none" dot={(p) => MarqueReference(couleurs, p as never)} activeDot={false} isAnimationActive={false} legendType="none" />
+            <Line dataKey="prevision" stroke="none" dot={(p) => MarquePrevision(couleurs, p as never)} activeDot={false} isAnimationActive={false} legendType="none" />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -316,7 +261,7 @@ export function GraphiqueSerie({
               {[...donnees].reverse().map((d) => (
                 <tr key={d.mois}>
                   <th scope="row" className="px-4 py-1.5 font-normal">{moisCourt(d.mois)}</th>
-                  <td className="px-4 py-1.5 text-right tabular-nums">{d.prix !== null ? formatNombre(d.prix, 0) : "non relevé"}</td>
+                  <td className="px-4 py-1.5 text-right tabular-nums">{d.prix !== null ? formatNombre(d.prix, 0) : (texteStatut(d.statut) ?? "")}</td>
                   <td className="px-4 py-1.5 text-right tabular-nums">
                     {d.prevision !== null ? (
                       <>

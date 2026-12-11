@@ -20,7 +20,7 @@ function Valeur({ titre, children }: { titre: string; children: React.ReactNode 
 }
 
 /**
- * Une carte par céréale : dernier prix, prévision et intervalle à 80 %, variation, autre méthode,
+ * Une carte par céréale : dernier prix, prévision et intervalle à 80 %, variation, autre méthode,
  * puis l'aperçu du mois suivant (horizon plus long, donc moins sûr) s'il existe.
  */
 export function CartesCereales({
@@ -36,14 +36,14 @@ export function CartesCereales({
   choisie: string;
   onChoisir: (cereale: string) => void;
   reference: boolean;
-  selection: { cochee: (c: string) => boolean; occupee: (c: string) => boolean; basculer: (l: Ligne) => void };
+  selection: { cochee: (l: Ligne) => boolean; occupee: (l: Ligne) => boolean; basculer: (l: Ligne) => void };
 }) {
   return (
     <ul aria-label="Prévisions par céréale" className="grid gap-4 md:grid-cols-3">
       {lignes.map((l) => {
         const apercu = apercus.find((a) => a.cereale === l.cereale);
         const actif = l.cereale === choisie;
-        const cochee = selection.cochee(l.cereale);
+        const cochee = selection.cochee(l);
         return (
           <li
             key={l.cereale}
@@ -71,7 +71,7 @@ export function CartesCereales({
                     <span className="text-2xl font-bold">{prix(l.prevision)}</span>
                     {reference ? <EtiquetteReference className="mt-1 ml-0 block w-fit" /> : null}
                   </Valeur>
-                  <Valeur titre="Intervalle à 80 %">
+                  <Valeur titre="Intervalle à 80 %">
                     {l.borne_basse !== null && l.borne_haute !== null ? (
                       `${formatNombre(l.borne_basse, 0)} à ${formatNombre(l.borne_haute, 0)} FCFA/kg`
                     ) : (
@@ -93,7 +93,7 @@ export function CartesCereales({
               <div className="mt-4 rounded-md bg-surface p-3">
                 <h3 className="text-sm font-bold">Aperçu du mois suivant</h3>
                 <p className="mt-0.5 text-xs text-texte-doux">
-                  Prévision à {apercu.horizon} mois pour {formatMois(apercu.mois_cible)} : plus incertaine que la prévision principale.
+                  Prévision à {apercu.horizon} mois pour {formatMois(apercu.mois_cible)} : plus incertaine que la prévision principale.
                 </p>
                 <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                   <span className="font-bold">{prix(apercu.prevision)}</span>
@@ -101,7 +101,7 @@ export function CartesCereales({
                 </p>
                 {apercu.borne_basse !== null && apercu.borne_haute !== null ? (
                   <p className="mt-1 text-sm text-texte-doux tabular-nums">
-                    Intervalle à 80 % : {formatNombre(apercu.borne_basse, 0)} à {formatNombre(apercu.borne_haute, 0)}
+                    Intervalle à 80 % : {formatNombre(apercu.borne_basse, 0)} à {formatNombre(apercu.borne_haute, 0)}
                   </p>
                 ) : null}
               </div>
@@ -117,19 +117,19 @@ export function CartesCereales({
                 }`}
               >
                 {actif ? "Affiché sur le graphique" : "Voir sur le graphique"}
-                <span className="sr-only"> : {l.cereale_libelle}</span>
+                <span className="sr-only"> : {l.cereale_libelle}</span>
               </button>
               <button
                 type="button"
-                aria-busy={selection.occupee(l.cereale)}
+                aria-busy={selection.occupee(l)}
                 onClick={() => selection.basculer(l)}
                 className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque ${
                   cochee ? "border-marque bg-marque/10 text-marque" : "border-bordure-forte bg-fond text-texte hover:bg-surface"
-                } ${selection.occupee(l.cereale) ? "cursor-progress opacity-60" : ""}`}
+                } ${selection.occupee(l) ? "cursor-progress opacity-60" : ""}`}
               >
                 {cochee ? <Check aria-hidden="true" className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
                 {cochee ? "Retirer de ma sélection" : "Ajouter à ma sélection"}
-                <span className="sr-only"> : {l.marche}, {l.cereale_libelle}</span>
+                <span className="sr-only"> : {l.marche}, {l.cereale_libelle}</span>
               </button>
             </div>
           </li>

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { apiServeur } from "@/lib/api/serveur";
 import type { components } from "@/lib/api/types";
 import { formatMois } from "@/lib/format";
@@ -72,3 +73,11 @@ export async function chargerReunion(
   }
   return { statut: "ok", data: resultat.data, demande: demande ?? null, api };
 }
+
+/**
+ * Même résolution, dédupliquée pour une requête : `generateMetadata` et la page d'une même route
+ * partagent le résultat (un seul jeu d'appels à l'API).
+ */
+export const chargerReunionPartagee = cache((demande: string | undefined, chemin: string) =>
+  chargerReunion(demande, chemin),
+);

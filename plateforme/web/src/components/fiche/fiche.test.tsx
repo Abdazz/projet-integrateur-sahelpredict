@@ -92,6 +92,31 @@ describe("ContenuFiche", () => {
     expect(screen.getByText(/Prévision à 4 mois pour février 2027/)).toBeInTheDocument();
   });
 
+  test("séries ou prévisions passées en échec : « Données indisponibles », jamais « aucune prévision »", () => {
+    render(
+      <ContenuFiche
+        marche="Boromo"
+        lignes={lignes}
+        apercus={[]}
+        cereales={[{ code: "mil", libelle: "mil", points: null, passees: null }]}
+        moisReunion="2026-12"
+        reference={false}
+        message={null}
+      />,
+    );
+    expect(screen.queryByTestId("graphique")).toBeNull();
+    expect(screen.getAllByText("Données indisponibles pour le moment.")).toHaveLength(2);
+    expect(screen.queryByText(/Aucune prévision archivée/)).toBeNull();
+  });
+
+  test("typographie : espace insécable avant « % » et « : » dans les cartes", () => {
+    monter(lignes, [ligne({ horizon: 4, mois_cible: "2027-02", prevision: 287 })]);
+    const t = document.body.textContent ?? "";
+    expect(t).toContain("Intervalle à 80\u00a0%");
+    expect(t).toContain("février 2027\u00a0: plus incertaine");
+    expect(t).not.toMatch(/80 %/);
+  });
+
   test("sans ligne : le message, pas de carte", () => {
     monter([]);
     expect(screen.getByText("Pas de prévision.")).toBeInTheDocument();
@@ -100,6 +125,11 @@ describe("ContenuFiche", () => {
 });
 
 describe("PrevisionsPassees", () => {
+  test("appel en échec : « Données indisponibles », pas le message de liste vide", () => {
+    render(<PrevisionsPassees passees={null} cereale="mil" />);
+    expect(screen.getByText("Données indisponibles pour le moment.")).toBeInTheDocument();
+    expect(screen.queryByText(/Aucune prévision archivée/)).toBeNull();
+  });
   test("message vide verbatim", () => {
     render(<PrevisionsPassees passees={[]} cereale="mil" />);
     expect(screen.getByText("Aucune prévision archivée n'a encore été comparée à un prix publié.")).toBeInTheDocument();
@@ -138,6 +168,10 @@ describe("Voisins", () => {
 });
 
 describe("QualiteDonnees", () => {
+  test("libellé de céréale de l'API (maïs)", () => {
+    render(<QualiteDonnees qualite={{ mais: { figees_24m: 0, suspects_24m: 0, manquants_24m: 0 } }} libelles={{ mais: "maïs" }} />);
+    expect(screen.getByRole("row", { name: /maïs/ })).toBeInTheDocument();
+  });
   test("compte figées, suspectes et manquantes, et explique les mots", () => {
     render(<QualiteDonnees qualite={{ mil: { figees_24m: 5, suspects_24m: 2, manquants_24m: 1 } }} libelles={{ mil: "mil" }} />);
     expect(screen.getByRole("row", { name: /mil 5 2 1/ })).toBeInTheDocument();

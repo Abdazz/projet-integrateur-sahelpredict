@@ -7,27 +7,30 @@ import type { components } from "@/lib/api/types";
 type Ligne = components["schemas"]["LignePrevision"];
 type CodeCereale = "mil" | "sorgho" | "mais";
 
+/** Clé d'une ligne dans la sélection : un marché, une céréale. */
+export const cleLigne = (l: Pick<Ligne, "market_id" | "cereale">) => `${l.market_id}-${l.cereale}`;
+
 /**
- * Sélection d'un marché par céréale, même logique que la liste : bascule optimiste,
- * retour en arrière si l'API refuse, une seule requête à la fois par ligne.
+ * Sélection « Ma sélection » d'une réunion, partagée par la liste et la fiche d'un marché :
+ * bascule optimiste, retour en arrière annoncé si l'API refuse, une seule requête à la fois par ligne.
  */
-export function useSelectionMarche(lignes: readonly Ligne[], moisReunion: string) {
+export function useSelection(lignes: readonly Ligne[], moisReunion: string) {
   const [selection, setSelection] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(lignes.map((l) => [l.cereale, l.selectionnee])),
+    Object.fromEntries(lignes.map((l) => [cleLigne(l), l.selectionnee])),
   );
   const [occupees, setOccupees] = useState<Record<string, boolean>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const enCours = useRef(new Set<string>());
 
   async function basculer(l: Ligne) {
-    const k = l.cereale;
+    const k = cleLigne(l);
     if (enCours.current.has(k)) return;
     const avant = selection[k] ?? false;
     enCours.current.add(k);
     setOccupees((o) => ({ ...o, [k]: true }));
     setErreur(null);
     setSelection((s) => ({ ...s, [k]: !avant }));
-    const chemin = { params: { path: { mois_reunion: moisReunion, market_id: l.market_id, cereale: k as CodeCereale } } };
+    const chemin = { params: { path: { mois_reunion: moisReunion, market_id: l.market_id, cereale: l.cereale as CodeCereale } } };
     let echec = false;
     try {
       const { response } = avant
@@ -48,8 +51,8 @@ export function useSelectionMarche(lignes: readonly Ligne[], moisReunion: string
   }
 
   return {
-    cochee: (c: string) => selection[c] ?? false,
-    occupee: (c: string) => occupees[c] ?? false,
+    cochee: (l: Ligne) => selection[cleLigne(l)] ?? false,
+    occupee: (l: Ligne) => occupees[cleLigne(l)] ?? false,
     erreur,
     basculer,
   };

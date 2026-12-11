@@ -2,12 +2,12 @@
 
 import { ArrowDown, ArrowUp, ArrowUpDown, Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { BadgeVariation } from "@/components/reunion/BadgeVariation";
 import { EtiquetteReference } from "@/components/reunion/DetailPrevision";
-import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/types";
 import { formatNombre } from "@/lib/format";
+import { cleLigne as cle, useSelection } from "@/lib/use-selection";
 import {
   filtrerEtTrier,
   lireParametres,
@@ -21,10 +21,8 @@ import { FiltresPrevisions } from "./FiltresPrevisions";
 import { IndicateurQualite } from "./IndicateurQualite";
 
 type Ligne = components["schemas"]["LignePrevision"];
-type CodeCereale = "mil" | "sorgho" | "mais";
 
 const prix = (n: number) => formatNombre(n, 0);
-const cle = (l: Ligne) => `${l.market_id}-${l.cereale}`;
 
 function intervalle(l: Ligne): string | null {
   return l.borne_basse !== null && l.borne_haute !== null ? `${prix(l.borne_basse)} à ${prix(l.borne_haute)}` : null;
@@ -111,12 +109,7 @@ export function TableauPrevisions({
       setAttendues([]);
     }
   }
-  const [selection, setSelection] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(lignes.map((l) => [cle(l), l.selectionnee])),
-  );
-  const [erreur, setErreur] = useState<string | null>(null);
-  const enCours = useRef(new Set<string>());
-  const [occupees, setOccupees] = useState<Record<string, boolean>>({});
+  const selection = useSelection(lignes, moisReunion);
 
   const ecrire = useCallback(
     (p: ParametresListe) => {
@@ -154,44 +147,16 @@ export function TableauPrevisions({
     params.regions.length > 0 || params.cereales.length > 0 || params.alertesSeules || params.recherche.trim() !== "";
   const reference = etat === "reference";
 
-  async function basculer(l: Ligne) {
-    const k = cle(l);
-    if (enCours.current.has(k)) return;
-    const avant = selection[k] ?? false;
-    enCours.current.add(k);
-    setOccupees((o) => ({ ...o, [k]: true }));
-    setErreur(null);
-    setSelection((s) => ({ ...s, [k]: !avant }));
-    const chemin = { params: { path: { mois_reunion: moisReunion, market_id: l.market_id, cereale: l.cereale as CodeCereale } } };
-    let echec = false;
-    try {
-      const { response } = avant
-        ? await apiClient.DELETE("/api/v1/selections/{mois_reunion}/{market_id}/{cereale}", chemin)
-        : await apiClient.PUT("/api/v1/selections/{mois_reunion}/{market_id}/{cereale}", { ...chemin, body: { note: "" } });
-      echec = !response.ok;
-    } catch {
-      echec = true;
-    }
-    if (echec) {
-      setSelection((s) => ({ ...s, [k]: avant }));
-      setErreur(
-        `La sélection de ${l.marche} (${l.cereale_libelle}) n'a pas pu être enregistrée. Vérifiez votre connexion, puis réessayez.`,
-      );
-    }
-    enCours.current.delete(k);
-    setOccupees((o) => ({ ...o, [k]: false }));
-  }
-
   const caseDe = (l: Ligne) => (
     <CaseSelection
       marche={l.marche}
       cereale={l.cereale_libelle}
-      cochee={selection[cle(l)] ?? false}
-      occupee={occupees[cle(l)] ?? false}
-      onBasculer={() => void basculer(l)}
+      cochee={selection.cochee(l)}
+      occupee={selection.occupee(l)}
+      onBasculer={() => void selection.basculer(l)}
     />
   );
-  const selectionnee = (l: Ligne) => selection[cle(l)] ?? false;
+  const selectionnee = (l: Ligne) => selection.cochee(l);
   const n = visibles.length;
 
   return (
@@ -224,9 +189,9 @@ export function TableauPrevisions({
         </div>
       </div>
 
-      {erreur ? (
+      {selection.erreur ? (
         <p role="alert" className="rounded-lg border border-bordure border-l-[6px] border-l-donnee-alerte bg-surface px-4 py-3 text-sm">
-          {erreur}
+          {selection.erreur}
         </p>
       ) : null}
 

@@ -13,19 +13,22 @@ const pct = (p: Passee) => (p.realise !== 0 ? formatPct((p.erreur / p.realise) *
  * Prévisions déjà publiées pour cette céréale, comparées au prix relevé ensuite.
  * L'erreur est celle de la prévision à 3 mois : prévision moins prix réalisé.
  */
-export function PrevisionsPassees({ passees, cereale }: { passees: Passee[]; cereale: string }) {
-  const lignes = [...passees].sort((a, b) => b.mois_cible.localeCompare(a.mois_cible) || b.publiee_le.localeCompare(a.publiee_le));
+/** `passees` nul : l'appel a échoué ; on le dit, sans prétendre qu'aucune prévision n'existe. */
+export function PrevisionsPassees({ passees, cereale }: { passees: Passee[] | null; cereale: string }) {
+  const lignes = [...(passees ?? [])].sort((a, b) => b.mois_cible.localeCompare(a.mois_cible) || b.publiee_le.localeCompare(a.publiee_le));
   return (
     <section aria-labelledby="titre-passees" className="space-y-3">
       <h2 id="titre-passees" className="text-xl font-bold">
         Prévisions passées ({cereale})
       </h2>
-      {lignes.length === 0 ? (
+      {passees === null ? (
+        <p role="status" className="text-base">Données indisponibles pour le moment.</p>
+      ) : lignes.length === 0 ? (
         <p className="text-base">Aucune prévision archivée n&apos;a encore été comparée à un prix publié.</p>
       ) : (
         <>
           <p className="max-w-3xl text-base text-texte-doux">
-            Erreur de la prévision à 3 mois : prévision moins prix réalisé. Une erreur positive veut dire que le prix a été surestimé.
+            Erreur de la prévision à 3 mois : prévision moins prix réalisé. Une erreur positive veut dire que le prix a été surestimé.
           </p>
           <div className="hidden overflow-hidden rounded-lg border border-bordure md:block">
             <table className="w-full border-collapse text-left text-sm">
@@ -36,7 +39,7 @@ export function PrevisionsPassees({ passees, cereale }: { passees: Passee[]; cer
                   <th scope="col" className="px-3 py-2 text-right font-bold">Prévision <span className="block text-xs font-normal text-texte-doux">FCFA/kg</span></th>
                   <th scope="col" className="px-3 py-2 text-right font-bold">Prix réalisé <span className="block text-xs font-normal text-texte-doux">FCFA/kg</span></th>
                   <th scope="col" className="px-3 py-2 text-right font-bold">Erreur <span className="block text-xs font-normal text-texte-doux">FCFA/kg</span></th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Erreur <span className="block text-xs font-normal text-texte-doux">en %</span></th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Erreur <span className="block text-xs font-normal text-texte-doux">en %</span></th>
                   <th scope="col" className="px-3 py-2 font-bold">Publiée le</th>
                 </tr>
               </thead>
