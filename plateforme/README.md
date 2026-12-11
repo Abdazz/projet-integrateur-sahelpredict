@@ -92,8 +92,8 @@ Les images de l'API et du site se construisent depuis la racine du dépôt avec 
 
 | Niveau | Commande | Résultat au 11/12/2026 |
 |---|---|---|
-| API (pytest, base PostgreSQL de test sur le port 5434, nom finissant obligatoirement par `_test` ; tests lents de préparation compris, exclus par `-m "not lent"`) | `cd plateforme/api && pytest` | 386 réussis |
-| Site (Vitest) | `cd plateforme/web && npm run test` | 476 réussis (52 fichiers) |
+| API (pytest, base PostgreSQL de test sur le port 5434, nom finissant obligatoirement par `_test` ; tests lents de préparation compris, exclus par `-m "not lent"`) | `cd plateforme/api && pytest` | 416 réussis |
+| Site (Vitest) | `cd plateforme/web && npm run test` | 479 réussis (52 fichiers) |
 | Site (ESLint, TypeScript, construction) | `npm run lint`, `npm run typecheck`, `npm run build` | sans erreur |
 | Prototype J7 (racine) | `python -m pytest tests` | 13 réussis |
 | Bout en bout (Playwright, pile Docker lancée, à travers Caddy) | `cd plateforme/web && npm run e2e` | 80 réussis, deux exécutions consécutives (base de démonstration identique avant et après : aucun prix de 2026-11, aucune ligne d'envoi ni marché suivi restant) |
