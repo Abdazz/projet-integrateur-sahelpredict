@@ -35,7 +35,7 @@ export default async function PageSurveillance() {
       <header className="space-y-1">
         <h1 className="text-3xl leading-tight font-bold tracking-tight md:text-4xl">Surveillance du modèle</h1>
         <p className="max-w-3xl text-base leading-7 text-texte-doux">
-          Les indicateurs portent sur les prévisions à 3 mois ; un mois cible sans publication archivée avant ses prix n&apos;est pas compté.
+          Les indicateurs portent sur les prévisions à 3 mois ; un mois cible sans publication archivée avant ses prix n&apos;est pas compté.
         </p>
       </header>
 
@@ -59,7 +59,7 @@ export default async function PageSurveillance() {
         {bandeau ? (
           <BandeauConfiance etat={bandeau} />
         ) : (
-          <p className="max-w-2xl text-base leading-7">Aucune réunion publiée : aucun bandeau n&apos;est affiché pour l&apos;instant.</p>
+          <p className="max-w-2xl text-base leading-7">Aucune réunion publiée : aucun bandeau n&apos;est affiché pour l&apos;instant.</p>
         )}
       </section>
 
@@ -81,7 +81,7 @@ export default async function PageSurveillance() {
               Dernier rapport de qualité
             </h2>
             <p className="max-w-2xl text-base leading-7">
-              Aucune publication n&apos;a encore de rapport de qualité : le premier sera produit par la prochaine préparation.
+              Aucune publication n&apos;a encore de rapport de qualité : le premier sera produit par la prochaine préparation.
             </p>
           </section>
         )}

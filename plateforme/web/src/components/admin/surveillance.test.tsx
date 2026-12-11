@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { FiltresJournal } from "./journal/FiltresJournal";
+import { FiltreIgnore, PageHorsLimite } from "./journal/MessagesJournal";
 import { TableauJournal } from "./journal/TableauJournal";
 import { IndicateurSurveillance } from "./IndicateurSurveillance";
 import { Pagination } from "./Pagination";
@@ -123,5 +124,20 @@ describe("TableauJournal", () => {
   test("aucune entrée : message", () => {
     render(<TableauJournal entrees={[]} />);
     expect(screen.getByText("Aucune entrée du journal ne correspond à ces critères.")).toBeInTheDocument();
+  });
+});
+
+describe("messages du journal", () => {
+  test("page hors limite : message avec insécable avant « : » et lien vers la dernière page", () => {
+    const { container } = render(<PageHorsLimite parametres={{ page: 9, action: "compte_valide" }} pages={3} />);
+    expect(container.textContent).toContain(`La page 9 n'existe pas${NBSP}: il n'y a que 3 pages.`);
+    expect(screen.getByRole("link", { name: "Aller à la dernière page" })).toHaveAttribute(
+      "href",
+      "/admin/journal?action=compte_valide&page=3",
+    );
+  });
+  test("filtre ignoré : insécable avant « : »", () => {
+    const { container } = render(<FiltreIgnore />);
+    expect(container.textContent).toContain(`n'existe pas${NBSP}: ce filtre a été ignoré.`);
   });
 });

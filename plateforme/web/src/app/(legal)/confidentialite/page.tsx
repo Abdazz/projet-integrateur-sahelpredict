@@ -32,7 +32,8 @@ export default function Confidentialite() {
             préparation, publication ou abandon de prévisions, le type d&apos;action, la date et l&apos;heure, le compte
             concerné (par son identifiant), la cible, quelques détails techniques (par exemple, pour une connexion
             échouée, le courriel saisi et le motif de l&apos;échec) et l&apos;adresse IP de l&apos;appareil. Seuls les
-            administrateurs le consultent.
+            administrateurs le consultent ; la page du journal affiche le nom et le courriel du compte tant qu&apos;il
+            existe (l&apos;identifiant est résolu à l&apos;affichage, il n&apos;est pas copié dans l&apos;entrée).
           </li>
           <li>Vos sélections de marchés et vos notes, visibles de vous seul.</li>
         </ul>

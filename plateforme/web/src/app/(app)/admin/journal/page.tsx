@@ -1,13 +1,16 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FiltresJournal } from "@/components/admin/journal/FiltresJournal";
+import { FiltreIgnore, PageHorsLimite } from "@/components/admin/journal/MessagesJournal";
 import { TableauJournal } from "@/components/admin/journal/TableauJournal";
 import { Pagination } from "@/components/admin/Pagination";
 import { MessageEtat } from "@/components/reunion/MessageEtat";
 import { exigerAdministrateur } from "@/lib/admin-serveur";
-import { adresseJournal, parametresJournal, type ParametresJournal } from "@/lib/admin/journal";
+import { adresseJournal, chargerJournal, parametresJournal, type ParametresJournal } from "@/lib/admin/journal";
 import { apiServeur, siIndisponible } from "@/lib/api/serveur";
+import type { operations } from "@/lib/api/types";
 import { formatNombre } from "@/lib/format";
+
+type ActionJournal = NonNullable<operations["journal_api_v1_admin_journal_get"]["parameters"]["query"]>["action"];
 
 type Parametres = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -28,24 +31,16 @@ function enParametres(brut: Record<string, string | string[] | undefined>): URLS
 
 export default async function PageJournal({ searchParams }: Parametres) {
   await exigerAdministrateur();
-  let parametres: ParametresJournal = parametresJournal(enParametres(await searchParams));
   const api = await apiServeur();
   const lire = (p: ParametresJournal) =>
     api
       .GET("/api/v1/admin/journal", {
-        params: { query: { action: p.action as never, du: p.du, au: p.au, acteur: p.acteur, page: p.page } },
+        params: { query: { action: p.action as ActionJournal, du: p.du, au: p.au, acteur: p.acteur, page: p.page } },
       })
       .catch(siIndisponible);
-  let r = await lire(parametres);
+  const { lecture: r, parametres, filtreIgnore } = await chargerJournal(lire, parametresJournal(enParametres(await searchParams)));
   // Rôle retiré entre-temps : même réponse qu'une page inexistante.
   if (r?.response.status === 403 || r?.response.status === 404) notFound();
-  // Action inconnue de l'API (adresse modifiée à la main) : le filtre est ignoré, les autres sont conservés.
-  let filtreIgnore = false;
-  if (r?.response.status === 422 && parametres.action) {
-    filtreIgnore = true;
-    parametres = { ...parametres, action: undefined };
-    r = await lire(parametres);
-  }
   if (!r?.data) {
     return (
       <MessageEtat
@@ -68,21 +63,12 @@ export default async function PageJournal({ searchParams }: Parametres) {
         </p>
       </header>
       <FiltresJournal parametres={parametres} actions={actions} />
-      {filtreIgnore ? (
-        <p role="status" className="max-w-2xl text-base leading-7">
-          L&apos;action demandée dans l&apos;adresse n&apos;existe pas : ce filtre a été ignoré.
-        </p>
-      ) : null}
+      {filtreIgnore ? <FiltreIgnore /> : null}
       <p className="text-base">
         {formatNombre(total, 0)} {total > 1 ? "entrées" : "entrée"}
       </p>
       {horsLimite ? (
-        <p role="status" className="max-w-2xl text-base leading-7">
-          La page {parametres.page} n&apos;existe pas : il n&apos;y a que {pages} {pages > 1 ? "pages" : "page"}.{" "}
-          <Link href={adresseJournal({ ...parametres, page: pages })} className="font-bold text-marque underline underline-offset-4">
-            Aller à la dernière page
-          </Link>
-        </p>
+        <PageHorsLimite parametres={parametres} pages={pages} />
       ) : (
         <>
           <TableauJournal entrees={elements} />

@@ -1,6 +1,6 @@
 /** Paramètres d'adresse du journal d'audit : lecture validée et reconstruction de l'adresse. */
 
-/** Borne de `page` : au-delà, l'API répondrait 422. */
+/** Borne défensive de `page` (l'API n'en a pas) : évite un décalage démesuré et un nombre non sûr. */
 const PAGE_MAX = 10_000;
 
 export type ParametresJournal = { action?: string; du?: string; au?: string; acteur?: string; page: number };
@@ -19,8 +19,9 @@ function dateValide(brut: string | null): string | undefined {
 export function parametresJournal(params: URLSearchParams): ParametresJournal {
   const action = params.get("action")?.trim() ?? "";
   const acteur = (params.get("acteur") ?? "").trim().slice(0, 200);
-  const n = Number.parseInt(params.get("page") ?? "", 10);
-  const resultat: ParametresJournal = { page: Number.isInteger(n) && n >= 1 ? Math.min(n, PAGE_MAX) : 1 };
+  const brutPage = params.get("page") ?? "";
+  const n = /^\d+$/.test(brutPage) ? Number(brutPage) : 0;
+  const resultat: ParametresJournal = { page: n >= 1 ? Math.min(n, PAGE_MAX) : 1 };
   if (/^[a-z_]{1,40}$/.test(action)) resultat.action = action;
   const du = dateValide(params.get("du"));
   const au = dateValide(params.get("au"));
@@ -54,12 +55,13 @@ const CLES: Record<string, string> = {
   acquittement: "Contrôles pris en connaissance",
   prix_nouveaux: "Prix nouveaux",
   prix_revises: "Prix révisés",
-  source: "Source",
+  source: "Source des données",
 };
 
 const VALEURS: Record<string, Record<string, string>> = {
   motif: { identifiants: "identifiants incorrects", en_attente: "compte en attente", inactif: "compte inactif" },
   origine: { ligne_de_commande: "ligne de commande" },
+  source: { hdx: "téléchargement depuis HDX", fichier: "fichier déposé" },
   role: { utilisateur: "utilisateur", administrateur: "administrateur" },
   avant: { utilisateur: "utilisateur", administrateur: "administrateur" },
   apres: { utilisateur: "utilisateur", administrateur: "administrateur" },
@@ -76,4 +78,23 @@ function valeurLisible(cle: string, v: unknown): string {
 /** Détails d'une entrée en paires « libellé : valeur » (clé inconnue affichée telle quelle), dans l'ordre reçu. */
 export function detailsLisibles(details: Record<string, unknown>): { cle: string; libelle: string; valeur: string }[] {
   return Object.entries(details).map(([cle, v]) => ({ cle, libelle: CLES[cle] ?? cle, valeur: valeurLisible(cle, v) }));
+}
+
+/** Lecture d'une page du journal : seul le statut HTTP sert à la logique (R : réponse complète du client). */
+type Lecture = { response: { status: number } } | null | undefined;
+
+/**
+ * Lit le journal ; si l'API refuse l'action (422, adresse modifiée à la main), relit sans ce filtre en conservant
+ * les autres et le signale par `filtreIgnore`.
+ */
+export async function chargerJournal<R extends Lecture>(
+  lire: (p: ParametresJournal) => Promise<R>,
+  parametres: ParametresJournal,
+): Promise<{ lecture: R; parametres: ParametresJournal; filtreIgnore: boolean }> {
+  const lecture = await lire(parametres);
+  if (lecture?.response.status === 422 && parametres.action) {
+    const sans = { ...parametres, action: undefined };
+    return { lecture: await lire(sans), parametres: sans, filtreIgnore: true };
+  }
+  return { lecture, parametres, filtreIgnore: false };
 }

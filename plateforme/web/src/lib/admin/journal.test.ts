@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { adresseJournal, detailsLisibles, parametresJournal } from "./journal";
+import { describe, expect, test, vi } from "vitest";
+import { adresseJournal, chargerJournal, detailsLisibles, parametresJournal } from "./journal";
 
 const lire = (q: string) => parametresJournal(new URLSearchParams(q));
 
@@ -40,5 +40,48 @@ describe("detailsLisibles", () => {
       { cle: "prix_nouveaux", libelle: "Prix nouveaux", valeur: "120" },
       { cle: "inconnue", libelle: "inconnue", valeur: "x" },
     ]);
+  });
+});
+
+describe("page : borne et lecture stricte", () => {
+  test("page non strictement numérique : 1 (« 2abc », « 1e3 », « 2.5 »)", () => {
+    expect(lire("page=2abc").page).toBe(1);
+    expect(lire("page=1e3").page).toBe(1);
+    expect(lire("page=2.5").page).toBe(1);
+  });
+  test("page démesurée bornée", () => {
+    expect(lire("page=99999999999999999999").page).toBe(10_000);
+  });
+});
+
+describe("detailsLisibles : source", () => {
+  test("hdx et fichier ont un libellé lisible", () => {
+    expect(detailsLisibles({ source: "hdx" })[0].valeur).toBe("téléchargement depuis HDX");
+    expect(detailsLisibles({ source: "fichier" })[0].valeur).toBe("fichier déposé");
+  });
+});
+
+describe("chargerJournal", () => {
+  const ok = { response: { status: 200 }, data: 1 };
+  test("200 : une seule lecture, filtre conservé", async () => {
+    const lire = vi.fn().mockResolvedValue(ok);
+    const r = await chargerJournal(lire, { page: 1, action: "compte_valide" });
+    expect(lire).toHaveBeenCalledTimes(1);
+    expect(r.filtreIgnore).toBe(false);
+    expect(r.parametres.action).toBe("compte_valide");
+  });
+  test("422 avec action : relecture sans l'action, autres filtres et page conservés", async () => {
+    const lire = vi.fn().mockResolvedValueOnce({ response: { status: 422 } }).mockResolvedValueOnce(ok);
+    const r = await chargerJournal(lire, { page: 2, action: "inconnue", acteur: "awa" });
+    expect(lire).toHaveBeenCalledTimes(2);
+    expect(lire.mock.calls[1][0]).toEqual({ page: 2, action: undefined, acteur: "awa" });
+    expect(r.filtreIgnore).toBe(true);
+    expect(r.lecture).toBe(ok);
+  });
+  test("422 sans action : pas de relecture", async () => {
+    const lire = vi.fn().mockResolvedValue({ response: { status: 422 } });
+    const r = await chargerJournal(lire, { page: 1 });
+    expect(lire).toHaveBeenCalledTimes(1);
+    expect(r.filtreIgnore).toBe(false);
   });
 });
