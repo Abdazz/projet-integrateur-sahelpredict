@@ -149,6 +149,10 @@
             "title": "Cas",
             "type": "integer"
           },
+          "cas_bornes": {
+            "title": "Cas Bornes",
+            "type": "integer"
+          },
           "cereale": {
             "title": "Cereale",
             "type": "string"
@@ -197,6 +201,7 @@
           "mae_reference",
           "avantage",
           "couverture_pct",
+          "cas_bornes",
           "alertes",
           "cereale",
           "cereale_libelle"
@@ -485,6 +490,17 @@
             "readOnly": true,
             "title": "Niveau Libelle",
             "type": "string"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valeur"
           }
         },
         "required": [
@@ -881,6 +897,11 @@
             "type": "string"
           },
           "statut": {
+            "enum": [
+              "ok",
+              "alerte",
+              "indisponible"
+            ],
             "title": "Statut",
             "type": "string"
           },
@@ -1149,6 +1170,10 @@
             "title": "Cas",
             "type": "integer"
           },
+          "cas_bornes": {
+            "title": "Cas Bornes",
+            "type": "integer"
+          },
           "couverture_pct": {
             "anyOf": [
               {
@@ -1189,6 +1214,7 @@
           "mae_reference",
           "avantage",
           "couverture_pct",
+          "cas_bornes",
           "alertes"
         ],
         "title": "MesuresSuivi",
@@ -1212,6 +1238,10 @@
           },
           "cas": {
             "title": "Cas",
+            "type": "integer"
+          },
+          "cas_bornes": {
+            "title": "Cas Bornes",
             "type": "integer"
           },
           "couverture_pct": {
@@ -1275,6 +1305,7 @@
           "mae_reference",
           "avantage",
           "couverture_pct",
+          "cas_bornes",
           "alertes",
           "mois_cible",
           "publication_id",
@@ -1851,6 +1882,10 @@
             "title": "Cas",
             "type": "integer"
           },
+          "cas_bornes": {
+            "title": "Cas Bornes",
+            "type": "integer"
+          },
           "couverture_pct": {
             "anyOf": [
               {
@@ -1899,6 +1934,7 @@
           "mae_reference",
           "avantage",
           "couverture_pct",
+          "cas_bornes",
           "alertes",
           "region",
           "region_libelle"

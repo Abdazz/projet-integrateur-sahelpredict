@@ -178,7 +178,11 @@ def grille_reunion(bd: Session, mois_reunion: str, compte):
 
 
 def etat_reunion_courante(bd: Session) -> confiance.EtatConfiance | None:
-    """État du bandeau de la réunion du mois courant ; ``None`` sans publication pour cette réunion (h ≤ 4)."""
+    """État du bandeau de la réunion du mois courant.
+
+    État « données trop anciennes » si aucun prix n'est publié ou si h ≥ 5 ; ``None`` seulement quand
+    h ≤ 4 et qu'aucune publication ne couvre cette réunion.
+    """
     return _reunion(bd, mois_reunion_courant())[2]
 
 

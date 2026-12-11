@@ -77,6 +77,7 @@ def test_derive():
     assert c.message.startswith(f"20,0{NBSP}% des lignes")
     assert c.details == [{"variable": "x", "nombre": 2}]
     assert cq.derive(_table(10, 1), ["x"], "2026-07", "2026-09", 3).niveau == "ok"
+    assert c.valeur == float(c.message.split(NBSP)[0].replace(",", "."))  # la part chiffrée est portée par le contrôle
     # une origine dont la cible dépasse la fin d'apprentissage (2026-08 + 3 > 2026-09) ne fixe pas les bornes
     t = _table(10, 2)
     t.loc[("2026-08", 99, "mil"), :] = 1e6
@@ -85,7 +86,8 @@ def test_derive():
 
 
 def test_derive_non_evaluable():
-    assert cq.derive(_table(10, 0).iloc[100:], ["x"], "2026-07", "2026-09", 3).niveau == "attention"
+    non_evaluable = cq.derive(_table(10, 0).iloc[100:], ["x"], "2026-07", "2026-09", 3)
+    assert non_evaluable.niveau == "attention" and non_evaluable.valeur is None
 
 
 def test_revisions():

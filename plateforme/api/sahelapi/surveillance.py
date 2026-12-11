@@ -91,12 +91,18 @@ def _derniers(mois: list[MoisSuivi]) -> list[MoisSuivi]:
     return sorted(mois, key=lambda m: m.mois_cible)[-FENETRE:]
 
 
+def _nombre_de_mois(n: int) -> str:
+    """Précision « (n mois) » quand la fenêtre n'est pas complète (moins de ``FENETRE`` mois de suivi)."""
+    return "" if n >= FENETRE else f" ({n}{NBSP}mois)"
+
+
 def _erreur_modele(mois: list[MoisSuivi]) -> Indicateur:
     maes = [m.mae_modele for m in _derniers(mois) if m.mae_modele is not None]
     if not maes:
         return _indicateur("erreur_modele", None, None, None, AUCUN_MOIS)
     valeur = round(sum(maes) / len(maes), 2)
-    return _indicateur("erreur_modele", valeur, f"{_fr(valeur)} FCFA/kg", valeur > SEUIL_MAE, "")
+    return _indicateur("erreur_modele", valeur, f"{_fr(valeur)} FCFA/kg{_nombre_de_mois(len(maes))}",
+                       valeur > SEUIL_MAE, "")
 
 
 def _avantage(mois: list[MoisSuivi]) -> Indicateur:
@@ -108,18 +114,25 @@ def _avantage(mois: list[MoisSuivi]) -> Indicateur:
 
 
 def _calibration(mois: list[MoisSuivi]) -> Indicateur:
-    mesures = [(m.couverture_pct, m.cas) for m in _derniers(mois) if m.couverture_pct is not None and m.cas > 0]
+    # Pondération par les lignes bornées (base réelle de la couverture), pas par les cas comparés.
+    mesures = [(m.couverture_pct, m.cas_bornes) for m in _derniers(mois)
+               if m.couverture_pct is not None and m.cas_bornes > 0]
     if not mesures:
         return _indicateur("calibration", None, None, None, AUCUN_MOIS)
     valeur = round(sum(c * n for c, n in mesures) / sum(n for _, n in mesures), 1)
-    return _indicateur("calibration", valeur, f"{_fr(valeur)} %",
+    return _indicateur("calibration", valeur, f"{_fr(valeur)} %{_nombre_de_mois(len(mesures))}",
                        valeur < COUVERTURE_MIN or valeur > COUVERTURE_MAX, "")
 
 
 def _qualite(rapport: dict | None) -> Indicateur:
+    """Reflète le dernier rapport (date de préparation de la dernière publication), pas la date de consultation.
+
+    Le niveau « attention » du contrôle ``retard`` n'est atteint que pour un horizon d'au moins
+    ``RETARD_MAX`` mois (``controles_qualite.HORIZON_BLOQUE``) : le niveau tient lieu du seuil.
+    """
     if rapport is None:
         return _indicateur("qualite_donnees", None, None, None, AUCUN_RAPPORT)
-    niveaux = {c["code"]: c["niveau"] for c in rapport["controles"]}
+    niveaux = {c["code"]: c["niveau"] for c in rapport.get("controles", [])}
     en_alerte = sum(niveaux.get(code, "ok") != "ok" for code in CONTROLES_QUALITE)
     texte = "Aucun contrôle à examiner" if en_alerte == 0 else (
         "1 contrôle à examiner" if en_alerte == 1 else f"{en_alerte} contrôles à examiner")
@@ -129,11 +142,14 @@ def _qualite(rapport: dict | None) -> Indicateur:
 def _derive(rapport: dict | None) -> Indicateur:
     if rapport is None:
         return _indicateur("derive", None, None, None, AUCUN_RAPPORT)
-    controle = next((c for c in rapport["controles"] if c["code"] == "derive"), None)
-    trouve = _POURCENTAGE.search(controle["message"]) if controle else None
-    if trouve is None:  # contrôle absent ou « dérive non évaluable »
+    controle = next((c for c in rapport.get("controles", []) if c["code"] == "derive"), None)
+    valeur = controle.get("valeur") if controle else None
+    if valeur is None and controle:
+        # Repli pour les rapports enregistrés avant l'ajout du champ ``valeur`` : part lue dans le message.
+        trouve = _POURCENTAGE.search(controle["message"])
+        valeur = float(trouve.group(1).replace(",", ".")) if trouve else None
+    if valeur is None:  # contrôle absent ou « dérive non évaluable »
         return _indicateur("derive", None, None, None, "Dérive non évaluable")
-    valeur = float(trouve.group(1).replace(",", "."))
     return _indicateur("derive", valeur, f"{_fr(valeur)} %", valeur > SEUIL_DERIVE, "")
 
 
@@ -145,7 +161,7 @@ def indicateurs(mois: list[MoisSuivi], rapport: dict | None) -> list[Indicateur]
 def dernier_rapport(bd: Session) -> tuple[int | None, dict | None]:
     """(identifiant, rapport de qualité) de la dernière publication publiée dont le travail en a un."""
     for publication in bd.execute(select(Publication).where(Publication.visible())
-                                  .order_by(Publication.publiee_le.desc(), Publication.id.desc())).scalars():
+                                  .order_by(Publication.publiee_le.desc(), Publication.id.desc()).limit(24)).scalars():
         rapport = publications.rapport_de(publications.travail_de(bd, publication.id))
         if rapport is not None:
             return publication.id, rapport

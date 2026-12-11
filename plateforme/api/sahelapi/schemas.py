@@ -357,6 +357,7 @@ class ControleSortie(BaseModel):
     niveau: str
     message: str
     details: list[dict]
+    valeur: float | None = None  # mesure chiffrée du contrôle (dérive : % de lignes hors intervalle)
 
     @computed_field
     @property
@@ -435,6 +436,7 @@ class MesuresSuivi(BaseModel):
     mae_reference: float | None
     avantage: float | None
     couverture_pct: float | None
+    cas_bornes: int  # lignes ayant les deux bornes de l'intervalle (base de la couverture)
     alertes: AlertesSuivi
 
 
@@ -479,7 +481,7 @@ class IndicateurSortie(BaseModel):
     seuil: str
     valeur: float | None
     valeur_texte: str
-    statut: str  # ok | alerte | indisponible
+    statut: Literal["ok", "alerte", "indisponible"]
     statut_libelle: str
     action: str
 

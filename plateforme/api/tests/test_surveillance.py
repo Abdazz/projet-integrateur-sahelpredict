@@ -5,6 +5,7 @@ from conftest import connecter, creer_compte_actif
 from sahelapi import affichage
 from sahelapi.confiance import NBSP
 from sahelapi.modeles import Publication, Travail
+from sahelapi.schemas import EtatSortie
 from sahelapi.surveillance import indicateurs
 from sahelapi.suivi import Alertes, MoisSuivi
 from semis_suivi import UTC, semer_suivi
@@ -12,17 +13,18 @@ from semis_suivi import UTC, semer_suivi
 CODES = ["erreur_modele", "avantage", "calibration", "qualite_donnees", "derive"]
 
 
-def mois(mae=20.0, avantage=-1.0, couverture=80.0, cas=100, cible="2026-11"):
+def mois(mae=20.0, avantage=-1.0, couverture=80.0, cas=100, cible="2026-11", cas_bornes=None):
     return MoisSuivi(cas=cas, mae_modele=mae, mae_reference=mae - avantage, avantage=avantage,
-                     couverture_pct=couverture, alertes=Alertes(), mois_cible=cible)
+                     couverture_pct=couverture, alertes=Alertes(), mois_cible=cible,
+                     cas_bornes=cas if cas_bornes is None else cas_bornes)
 
 
 def par_code(liste):
     return {i.code: i for i in liste}
 
 
-def controle(code, niveau, message="Message."):
-    return {"code": code, "libelle": code, "niveau": niveau, "message": message, "details": []}
+def controle(code, niveau, message="Message.", valeur=None):
+    return {"code": code, "libelle": code, "niveau": niveau, "message": message, "details": [], "valeur": valeur}
 
 
 def test_indicateurs_sans_suivi():
@@ -74,19 +76,51 @@ def test_calibration():
 def test_qualite_et_derive():
     rapport = {"niveau": "attention", "controles": [
         controle("valeurs_figees", "attention"), controle("sans_prix", "ok"), controle("retard", "ok"),
-        controle("derive", "attention", f"12,5{NBSP}% des lignes de l'origine 2026-11 sortent de l'intervalle.")]}
+        controle("derive", "attention", "Dérive.", valeur=12.5)]}
     a = par_code(indicateurs([], rapport))
     assert a["qualite_donnees"].statut == "alerte" and a["derive"].statut == "alerte" and a["derive"].valeur == 12.5
     assert a["erreur_modele"].statut == "indisponible"
     propre = {"niveau": "ok", "controles": [
         controle("valeurs_figees", "ok"), controle("sans_prix", "ok"), controle("retard", "ok"),
-        controle("derive", "ok", f"10,0{NBSP}% des lignes de l'origine 2026-11 hors de l'intervalle.")]}
+        controle("derive", "ok", "Dérive.", valeur=10.0)]}
     b = par_code(indicateurs([], propre))
     assert b["qualite_donnees"].statut == "ok" and b["derive"].statut == "ok" and b["derive"].valeur == 10.0
     retard = {"niveau": "attention", "controles": [controle("retard", "attention")]}
     assert par_code(indicateurs([], retard))["qualite_donnees"].statut == "alerte"
+    # Repli : rapport enregistré avant l'ajout du champ « valeur » (part lue dans le message).
+    ancien = {"niveau": "attention", "controles": [
+        {"code": "derive", "niveau": "attention", "message": f"12,5{NBSP}% des lignes sortent.", "details": []}]}
+    assert par_code(indicateurs([], ancien))["derive"].valeur == 12.5
+    assert par_code(indicateurs([], {"niveau": "ok"}))["derive"].statut == "indisponible"
     non_evaluable = {"niveau": "attention", "controles": [controle("derive", "attention", "Dérive non évaluable.")]}
     assert par_code(indicateurs([], non_evaluable))["derive"].statut == "indisponible"
+
+
+def test_calibration_ponderee_par_les_lignes_bornees():
+    # Les cas comparés (cas) et les lignes bornées (cas_bornes) diffèrent : seule la base bornée pèse.
+    liste = [mois(couverture=60.0, cas=300, cas_bornes=100, cible="2026-11"),
+             mois(couverture=80.0, cas=100, cas_bornes=300, cible="2026-12"),
+             mois(couverture=99.0, cas=50, cas_bornes=0, cible="2027-01")]
+    c = par_code(indicateurs(liste, None))["calibration"]
+    assert c.valeur == 75.0 and c.valeur_texte == f"75,0{NBSP}% (2{NBSP}mois)"
+
+
+def test_fenetre_de_trois_mois_pour_avantage_et_calibration():
+    liste = [mois(avantage=0.5, couverture=10.0, cible="2026-11"),  # hors fenêtre
+             mois(avantage=-0.2, couverture=70.0, cible="2026-12"),
+             mois(avantage=0.2, couverture=80.0, cible="2027-01"),
+             mois(avantage=0.3, couverture=90.0, cible="2027-02")]
+    a = par_code(indicateurs(liste, None))
+    assert a["avantage"].statut == "ok"  # -0,2 dans la fenêtre : pas trois positifs de suite
+    assert a["calibration"].valeur == 80.0 and a["calibration"].statut == "ok"
+    assert a["calibration"].valeur_texte == f"80,0{NBSP}%"  # fenêtre pleine : pas de mention de mois
+
+
+def test_mois_utilises_affiches_quand_la_fenetre_est_incomplete():
+    a = par_code(indicateurs([mois(mae=32.0)], None))
+    assert a["erreur_modele"].valeur_texte == f"32,0{NBSP}FCFA/kg (1{NBSP}mois)"
+    b = par_code(indicateurs([mois(mae=m, cible=f"2026-1{n}") for n, m in enumerate((10.0, 20.0))], None))
+    assert b["erreur_modele"].valeur_texte == f"15,0{NBSP}FCFA/kg (2{NBSP}mois)"
 
 
 def test_textes_en_typographie_francaise():
@@ -97,16 +131,19 @@ def test_textes_en_typographie_francaise():
                 assert f" {signe}" not in texte, texte
             assert " FCFA" not in texte and "« " not in texte and " »" not in texte, texte
     a = par_code(indicateurs([mois(mae=21.5)], None))
-    assert a["erreur_modele"].valeur_texte == f"21,5{NBSP}FCFA/kg"
+    assert a["erreur_modele"].valeur_texte == f"21,5{NBSP}FCFA/kg (1{NBSP}mois)"
     assert a["erreur_modele"].seuil.startswith(f"plus de 30{NBSP}FCFA/kg")
 
 
-def test_route_surveillance_et_apercu(client, bd):
+def test_route_surveillance_et_apercu(client, bd, monkeypatch):
+    monkeypatch.setattr(affichage, "mois_reunion_courant", lambda: "2026-10")
     creer_compte_actif(bd, "admin@example.org", role="administrateur")
     creer_compte_actif(bd, "attente@example.org", statut="en_attente")
     creer_compte_actif(bd, "attente2@example.org", statut="en_attente")
     creer_compte_actif(bd, "simple@example.org")
     semer_suivi(bd)
+    assert client.get("/api/v1/admin/surveillance").status_code == 401
+    assert client.get("/api/v1/admin/apercu").status_code == 401
     assert connecter(client, "simple@example.org").status_code == 200
     assert client.get("/api/v1/admin/surveillance").status_code == 403
     assert client.get("/api/v1/admin/apercu").status_code == 403
@@ -118,16 +155,17 @@ def test_route_surveillance_et_apercu(client, bd):
     ind = {i["code"]: i for i in s["indicateurs"]}
     assert ind["erreur_modele"]["valeur"] == 15.0 and ind["erreur_modele"]["statut"] == "ok"
     assert ind["avantage"]["statut"] == "indisponible" and ind["derive"]["statut"] == "indisponible"
-    assert s["mois_reunion"] == affichage.mois_reunion_courant()
+    assert s["mois_reunion"] == "2026-10"
     assert s["rapport"] is None and s["rapport_publication_id"] is None
-    assert "bandeau" in s
+    attendu = EtatSortie.model_validate(affichage.etat_reunion_courante(bd)).model_dump()
+    assert s["bandeau"] == attendu
 
     a = client.get("/api/v1/admin/apercu").json()
     assert a["demandes_en_attente"] == 2 and a["suppressions_demandees"] == 0
     assert a["derniere_publication"]["statut"] == "publiee"
     assert a["brouillon"] is None and a["travail_en_cours"] is None
-    assert a["mois_reunion"] == affichage.mois_reunion_courant()
-    assert "bandeau" in a
+    assert a["mois_reunion"] == "2026-10"
+    assert a["bandeau"] == attendu
 
 
 def test_rapport_de_la_derniere_publication_qui_en_a_un(client, bd):

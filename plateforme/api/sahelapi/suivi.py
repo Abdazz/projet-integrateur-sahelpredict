@@ -41,6 +41,7 @@ class Mesures:
     avantage: float | None
     couverture_pct: float | None
     alertes: Alertes = field(default_factory=Alertes)
+    cas_bornes: int = 0  # lignes ayant les deux bornes (base de la couverture)
 
 
 @dataclass
@@ -104,7 +105,7 @@ def mesures(lignes: list[confiance.LigneSuivie]) -> Mesures:
         mae_modele=None if mae_m is None else round(mae_m, 2),
         mae_reference=None if mae_r is None else round(mae_r, 2),
         avantage=None if mae_m is None else round(mae_m - mae_r, 2),
-        couverture_pct=couverture, alertes=alertes)
+        couverture_pct=couverture, alertes=alertes, cas_bornes=len(bornees))
 
 
 def _prix_revises(bd: Session, mois: str, arrivee: datetime, lignes: list[confiance.LigneSuivie]) -> int:
@@ -129,7 +130,7 @@ def suivi(bd: Session, horizon: int) -> Suivi:
         publication = bd.get(Publication, publication_id)
         m = mesures(lignes)
         mois_suivis.append(MoisSuivi(
-            **{k: getattr(m, k) for k in ("cas", "mae_modele", "mae_reference", "avantage", "couverture_pct", "alertes")},
+            **{k: getattr(m, k) for k in ("cas", "mae_modele", "mae_reference", "avantage", "couverture_pct", "alertes", "cas_bornes")},
             mois_cible=mois, publication_id=publication_id, mois_origine=publication.mois_origine,
             publiee_le=publication.publiee_le, prix_revises=_prix_revises(bd, mois, arrivee, lignes)))
         toutes.extend(lignes)

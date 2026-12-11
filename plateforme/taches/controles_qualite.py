@@ -28,11 +28,13 @@ class Controle:
     niveau: str
     message: str
     details: list[dict] = field(default_factory=list)
+    valeur: float | None = None  # mesure chiffrée du contrôle (dérive : part de lignes en %), si elle existe
 
 
-def _controle(code: str, niveau: str, message: str, details: list[dict] | None = None) -> Controle:
+def _controle(code: str, niveau: str, message: str, details: list[dict] | None = None,
+              valeur: float | None = None) -> Controle:
     assert niveau in NIVEAUX
-    return Controle(code, CONTROLES[code], niveau, message, details or [])
+    return Controle(code, CONTROLES[code], niveau, message, details or [], valeur)
 
 
 def _noms(ids, noms: dict[int, str]) -> str:
@@ -133,9 +135,9 @@ def derive(table: pd.DataFrame, variables: list[str], origine: str, fin_apprenti
     if part > SEUIL_DERIVE:
         return _controle("derive", "attention",
                          f"{pct}{NBSP}% des lignes de l'origine {origine} sortent de l'intervalle d'apprentissage "
-                         f"(seuil {SEUIL_DERIVE:.0f}{NBSP}%).", details)
+                         f"(seuil {SEUIL_DERIVE:.0f}{NBSP}%).", details, part)
     return _controle("derive", "ok", f"{pct}{NBSP}% des lignes de l'origine {origine} hors de l'intervalle d'apprentissage.",
-                     details)
+                     details, part)
 
 
 def revisions(prepare: pd.DataFrame, existants_prix: pd.DataFrame) -> Controle:
