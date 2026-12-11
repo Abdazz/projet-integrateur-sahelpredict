@@ -21,13 +21,16 @@ class Reglages(BaseSettings):
     racine_depot: Path = Path(__file__).resolve().parents[3]
     # Dossier des préparations de publication (un sous-dossier par travail, ignoré par Git).
     # Défaut : racine_depot / "plateforme/donnees/travail" (fixé après lecture de racine_depot) ;
-    # jamais None après la validation.
+    # un chemin relatif (SAHELPREDICT_DOSSIER_TRAVAIL) est pris relativement à racine_depot, pas au
+    # dossier courant : toujours absolu et jamais None après la validation.
     dossier_travail: Path | None = None
 
     @model_validator(mode="after")
-    def _dossier_travail_par_defaut(self) -> "Reglages":
+    def _dossier_travail_absolu(self) -> "Reglages":
         if self.dossier_travail is None:
             self.dossier_travail = self.racine_depot / "plateforme" / "donnees" / "travail"
+        elif not self.dossier_travail.is_absolute():
+            self.dossier_travail = self.racine_depot / self.dossier_travail
         return self
 
 

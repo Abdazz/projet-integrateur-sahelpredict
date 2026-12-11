@@ -192,3 +192,77 @@ def inserer_brouillon(bd, depuis_origine: str, valeur: float, nouvelle_origine: 
             alerte=p.alerte, naive_corrigee=p.naive_corrigee, naive=p.naive))
     bd.commit()
     return brouillon
+
+
+def brouillon_synthetique(bd, dossier: Path, valeur: float = 9999.0, rapport_niveau: str = "ok"):
+    """Brouillon d'origine 2026-11 prêt à la relecture, sans sous-processus (base des archives chargée).
+
+    Écrit dans ``dossier`` le CSV préparé = ``data/processed`` + 120 lignes 2026-11 (dernier prix × 1,02),
+    crée le travail « termine » (rapport de qualité du niveau demandé) et le brouillon : h = 3, lignes de
+    l'archive d'origine 2026-10 recopiées avec la cible 2027-02 ; h = 4, mêmes lignes avec la cible
+    2027-03 ; toutes les prévisions (et leurs bornes) valent ``valeur``. Les 3 couples absents de l'archive
+    sont complétés (référence = dernier prix) : la grille de l'aperçu est entière. ``empreinte_donnees`` :
+    SHA-256 exact du CSV écrit.
+    """
+    import hashlib
+
+    import pandas as pd
+    from sqlalchemy import select
+
+    from sahelapi.config import reglages
+    from sahelapi.libelles import CONTROLES, NIVEAUX_CONTROLE
+    from sahelapi.modeles import CEREALES, Marche, Prevision, Publication, Travail
+    from taches import preparer_publication
+
+    racine = reglages().racine_depot
+    dossier = Path(dossier)
+    dossier.mkdir(parents=True, exist_ok=True)
+    df = pd.read_csv(racine / "data/processed/prix_cereales_mensuels.csv", dtype={"mois": str})
+    nouveau = df[df["mois"] == "2026-10"].copy()
+    nouveau["mois"] = "2026-11"
+    for colonne in ("prix_brut", "prix", "prix_complete"):
+        nouveau[colonne] = (nouveau[colonne] * 1.02).round(1)
+    nouveau[["fige", "suspect", "interpole"]] = False
+    chemin = dossier / preparer_publication.CSV_PREPARE
+    pd.concat([df, nouveau], ignore_index=True).to_csv(chemin, index=False)
+    derniers = {(int(r.market_id), r.cereale): float(r.prix) for r in nouveau.itertuples()}
+
+    rapport = {"niveau": rapport_niveau, "controles": [{
+        "code": "derive", "libelle": CONTROLES["derive"], "niveau": rapport_niveau,
+        "message": f"Contrôle synthétique{chr(0xA0)}: {NIVEAUX_CONTROLE[rapport_niveau]}.", "details": []}]}
+    etapes = preparer_publication.etapes_initiales()
+    for e in etapes:
+        if e["code"] in ("telechargement", "nettoyage", "controles", "calcul"):
+            e["statut"] = "ok"
+        if e["code"] == "controles":
+            e["resultat"] = rapport
+        if e["code"] == "relecture":
+            e["statut"] = "en_cours"
+    travail = Travail(type="preparation_publication", statut="termine", source="fichier", etapes=etapes,
+                      dossier=str(dossier))
+    archive = bd.execute(select(Publication).where(
+        Publication.source == "archive", Publication.methode == "modele",
+        Publication.mois_origine == "2026-10")).scalar_one()
+    brouillon = Publication(
+        statut="brouillon", publiee_le=None, source="calcul", methode="modele", mois_origine="2026-11",
+        version_modele=archive.version_modele, empreinte_modele=archive.empreinte_modele,
+        empreinte_donnees=hashlib.sha256(chemin.read_bytes()).hexdigest())
+    bd.add(brouillon)
+    bd.flush()
+    copiees = {(p.market_id, p.cereale): p for p in bd.execute(
+        select(Prevision).where(Prevision.publication_id == archive.id, Prevision.horizon == 3)).scalars()}
+    for m in bd.execute(select(Marche.market_id)).scalars():
+        for c in CEREALES:
+            dernier = derniers[(m, c)]
+            source = copiees.get((m, c))
+            reference = source.naive_corrigee if source is not None else dernier
+            for h, cible in ((3, "2027-02"), (4, "2027-03")):
+                bd.add(Prevision(
+                    publication_id=brouillon.id, market_id=m, cereale=c, horizon=h, mois_cible=cible,
+                    dernier_prix=dernier, prevision=valeur, borne_basse=valeur, borne_haute=valeur,
+                    variation_prevue=valeur / dernier - 1, alerte=valeur / dernier - 1 > 0.055,
+                    naive_corrigee=reference, naive=dernier))
+    travail.publication_id = brouillon.id
+    bd.add(travail)
+    bd.commit()
+    return brouillon

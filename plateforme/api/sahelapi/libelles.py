@@ -60,3 +60,10 @@ ETAPES = {
 }
 STATUTS_ETAPE = {"a_faire": "À faire", "en_cours": "En cours", "ok": "Terminée", "echec": "Échec",
                  "ignoree": "Ignorée"}
+
+# Publications et travaux de préparation (tâche 7).
+STATUTS_PUBLICATION = {"brouillon": "Brouillon", "publiee": "Publiée", "abandonnee": "Abandonnée"}
+STATUTS_TRAVAIL = {"en_cours": "En cours", "termine": "Terminé", "echec": "Échec"}
+SOURCES_TRAVAIL = {"hdx": "Téléchargement depuis HDX", "fichier": "Fichier déposé"}
+SOURCES_PUBLICATION = {"archive": "Archive", "calcul": "Calcul"}
+METHODES_PUBLICATION = {"modele": "Modèle", "naive": "Naïve"}

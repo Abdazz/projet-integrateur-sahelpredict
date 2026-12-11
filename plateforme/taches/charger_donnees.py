@@ -1,5 +1,11 @@
 """Chargement des marchés et des prix mensuels dans la base (idempotent).
 
+Le rechargement de ``data/processed`` (``charger``, appelé aussi par ``taches.initialiser``) se fait en
+insertion seule : il n'ajoute que les clés absentes et n'écrase jamais un prix existant (aucune révision
+enregistrée). Sinon, après une publication du lot 2 qui a chargé des prix plus récents ou révisés,
+il les « réviserait » à l'envers. Seule la publication contrôlée (``fusionner_prix``, au clic « Publier »)
+modifie un prix déjà chargé.
+
 Exécution : ``python -m taches.charger_donnees`` (depuis plateforme/).
 """
 import math
@@ -126,13 +132,24 @@ def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusio
 
 
 def _charger_prix(bd: Session) -> int:
+    """Insertion seule : les clés (marché, céréale, mois) déjà en base sont laissées telles quelles."""
     df = pd.read_csv(reglages().racine_depot / "data/processed/prix_cereales_mensuels.csv")
-    fusionner_prix(bd, df, datetime.now(timezone.utc))
+    maintenant = datetime.now(timezone.utc)
+    lignes = [
+        {"market_id": int(r.market_id), "cereale": r.cereale, "mois": r.mois, "prix_brut": _val(r.prix_brut),
+         "prix": _val(r.prix), "fige": bool(r.fige), "suspect": bool(r.suspect), "interpole": bool(r.interpole),
+         "charge_le": maintenant}
+        for r in df.itertuples()
+    ]
+    for i in range(0, len(lignes), TAILLE_LOT):
+        bd.execute(insert(Prix).on_conflict_do_nothing(index_elements=["market_id", "cereale", "mois"]),
+                   lignes[i:i + TAILLE_LOT])
     return len(df)
 
 
 def charger(bd: Session) -> dict[str, int]:
-    """Charge marchés et prix ; renvoie le nombre de lignes traitées."""
+    """Charge marchés et prix (prix en insertion seule : aucun prix existant n'est modifié) ; renvoie le
+    nombre de lignes traitées."""
     n = {"marches": _charger_marches(bd)}
     n["prix"] = _charger_prix(bd)
     bd.commit()

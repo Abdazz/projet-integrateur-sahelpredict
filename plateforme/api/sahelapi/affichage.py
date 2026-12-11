@@ -145,7 +145,7 @@ def lignes(bd: Session, mois_reunion: str, compte_id: int | None,
             select(Selection.market_id, Selection.cereale)
             .where(Selection.compte_id == compte_id, Selection.mois_reunion == mois_reunion)
         ).all())
-    return _grille(bd, publication, mois_suivant(mois_reunion), h, etat, dernier, choisies)
+    return _grille(bd, publication, mois_suivant(mois_reunion), h, etat.grandeur, dernier, choisies)
 
 
 def grille_reunion(bd: Session, mois_reunion: str, compte):
@@ -177,13 +177,26 @@ def lignes_apercu(bd: Session, publication: Publication, mois_reunion: str) -> l
     if dernier is None or h != 4:
         return []
     etat = confiance.etat_reunion(bd, h, avant=publication.publiee_le)
-    return _grille(bd, publication, cible, h, etat, dernier, set(), horizon_prevision=h)
+    return _grille(bd, publication, cible, h, etat.grandeur, dernier, set(), horizon_prevision=h)
 
 
-def _grille(bd: Session, publication: Publication, cible: str, h: int, etat: confiance.EtatConfiance,
-            dernier: str, choisies: set, horizon_prevision: int | None = None) -> list[LignePrevision]:
-    """Grille 40 marchés × 3 céréales de ``publication`` pour le mois cible ``cible``."""
-    if etat.grandeur == "aucune":
+def grille_publication(bd: Session, publication: Publication, horizon: int) -> list[LignePrevision]:
+    """Grille 40 × 3 d'une publication, quel que soit son statut (aperçu de l'administration).
+
+    Mois cible ``mois_origine + horizon``, grandeur « modele » (prévision du modèle, son intervalle à 80 %
+    et la référence, naïve corrigée) ; la qualité des lignes porte sur les prix déjà publiés (fenêtre de
+    24 mois jusqu'au dernier mois publié en base). Vide si la publication n'a aucune prévision à cet horizon.
+    """
+    cible = mois_depuis_indice(indice_mois(publication.mois_origine) + horizon)
+    return _grille(bd, publication, cible, horizon, "modele", dernier_mois_publie(bd), set(),
+                   horizon_prevision=horizon)
+
+
+def _grille(bd: Session, publication: Publication, cible: str, h: int, grandeur: str,
+            dernier: str | None, choisies: set, horizon_prevision: int | None = None) -> list[LignePrevision]:
+    """Grille 40 marchés × 3 céréales de ``publication`` pour le mois cible ``cible``, grandeur affichée
+    ``grandeur`` (« modele », « reference » ou « aucune »)."""
+    if grandeur == "aucune":
         return []
     requete = select(Prevision).where(Prevision.publication_id == publication.id, Prevision.mois_cible == cible)
     if horizon_prevision is not None:
@@ -192,11 +205,11 @@ def _grille(bd: Session, publication: Publication, cible: str, h: int, etat: con
     if horizon_prevision is not None and not previsions:
         return []
     marches = bd.execute(select(Marche).order_by(Marche.region, Marche.nom)).scalars().all()
-    qualite = qualites(bd, dernier)
-    calibration = lire_calibration() if etat.grandeur == "reference" else {}
+    qualite = qualites(bd, dernier) if dernier is not None else {}
+    calibration = lire_calibration() if grandeur == "reference" else {}
     vide = Qualite(figees_24m=0, manquants_24m=0, suspects_24m=0)
     return [
-        _ligne(m, c, previsions.get((m.market_id, c)), h, cible, publication.mois_origine, etat.grandeur,
+        _ligne(m, c, previsions.get((m.market_id, c)), h, cible, publication.mois_origine, grandeur,
                calibration, qualite.get((m.market_id, c), vide), (m.market_id, c) in choisies)
         for m in marches for c in CEREALES
     ]

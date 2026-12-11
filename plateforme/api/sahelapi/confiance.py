@@ -19,6 +19,7 @@ HORIZON_PRINCIPAL = 3
 # il ne doit jamais entrer dans le bandeau, même si une publication le visait.
 DEBUT_SUIVI = "2026-11"
 NBSP = "\u00a0"  # espace insécable avant « : ; ! ? % » et avant « FCFA » (typographie française)
+NNBSP = "\u202f"  # espace fine insécable : séparateur des milliers
 MESSAGE_SUIVI_INSUFFISANT = (
     "Fiabilité récente en cours de mesure. Au premier contrôle (octobre 2026), le modèle a fait "
     f"légèrement moins bien que la référence{NBSP}: voir la page Méthode."
@@ -44,6 +45,11 @@ class EtatConfiance:
     # Règle d'affichage effective (complétée par etat_reunion) : seuil d'alerte en % et méthode de l'intervalle.
     seuil_alerte_pct: float | None = None
     methode_intervalle: str | None = None
+
+
+def entier_fr(n: int) -> str:
+    """Entier au format français : « 16 920 » avec une espace fine insécable entre les milliers."""
+    return f"{int(n):,}".replace(",", NNBSP)
 
 
 def _un_decimale(x: float) -> str:
@@ -134,17 +140,21 @@ def prix_connus(bd: Session, avant: datetime | None, mois: str | None = None) ->
 
 
 def arrivees_des_mois(bd: Session, avant: datetime | None = None) -> list[tuple[str, datetime]]:
-    """(mois cible, arrivée) des mois suivis : l'arrivée d'un mois est le plus ancien ``charge_le`` de ses
-    prix non nuls. Seuls comptent les mois à partir de ``DEBUT_SUIVI`` et, si ``avant`` est donné,
-    les prix connus strictement avant cette date (``prix_connus``). Règle commune au bandeau et
-    aux prévisions passées.
+    """(mois cible, arrivée) des mois suivis. L'arrivée d'un mois est sa PREMIÈRE arrivée : le plus ancien
+    ``charge_le`` de ses prix non nuls, en comptant aussi le ``ancien_charge_le`` de ses révisions (une
+    révision remplace ``charge_le`` mais ne retarde pas l'arrivée du mois). Une publication faite après
+    la première arrivée ne compte donc jamais comme prévision de ce mois, même si tous ses prix sont
+    révisés ensuite. Seuls comptent les mois à partir de ``DEBUT_SUIVI`` et, si ``avant`` est donné, les
+    prix connus strictement avant cette date. Règle commune au bandeau, au suivi et aux prévisions passées.
     """
-    if avant is None:
-        requete = select(Prix.mois, func.min(Prix.charge_le)).where(
-            Prix.prix.is_not(None), Prix.mois >= DEBUT_SUIVI).group_by(Prix.mois)
-        return sorted(bd.execute(requete).all())
     arrivees: dict[str, datetime] = {}
     for (_, _, o), (_, ch) in prix_connus(bd, avant).items():
+        arrivees[o] = min(ch, arrivees.get(o, ch))
+    anciennes = select(RevisionPrix.mois, func.min(RevisionPrix.ancien_charge_le)).where(
+        RevisionPrix.ancien_prix.is_not(None), RevisionPrix.mois >= DEBUT_SUIVI)
+    if avant is not None:
+        anciennes = anciennes.where(RevisionPrix.ancien_charge_le < avant)
+    for o, ch in bd.execute(anciennes.group_by(RevisionPrix.mois)).all():
         arrivees[o] = min(ch, arrivees.get(o, ch))
     return sorted(arrivees.items())
 

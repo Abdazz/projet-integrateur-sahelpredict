@@ -73,19 +73,22 @@ def test_alias_ouagadougo():
     assert lignes[0]["market_id"] == 139 and lignes[0]["cereale"] == "mil"
 
 
-def test_charge_le_change_seulement_si_le_prix_change(bd):
+def test_rechargement_ne_modifie_aucun_prix_existant(bd):
+    """Tâche 7 (décision du coordinateur) : le rechargement de data/processed est en insertion seule. Un prix
+    déjà en base qui diverge de la source (par exemple chargé par une publication mensuelle) est conservé
+    tel quel, avec son ``charge_le`` ; seule la publication contrôlée (``fusionner_prix``) modifie un prix."""
     charger_donnees.charger(bd)
     ordre = (Prix.market_id, Prix.cereale, Prix.mois)
     cible = bd.query(Prix).filter(Prix.prix.is_not(None)).order_by(*ordre).first()
     cle = (cible.market_id, cible.cereale, cible.mois)
     avant = {(p.market_id, p.cereale, p.mois): p.charge_le for p in bd.query(Prix)}
     prix_source = cible.prix
-    cible.prix = prix_source + 100  # la base diverge de la source : le rechargement la corrige
+    cible.prix = prix_source + 100  # la base diverge de la source : le rechargement ne la touche pas
     bd.commit()
     bd.expire_all()
     charger_donnees.charger(bd)
     bd.expire_all()
     change = [(p.market_id, p.cereale, p.mois) for p in bd.query(Prix)
               if p.charge_le != avant[(p.market_id, p.cereale, p.mois)]]
-    assert change == [cle]
-    assert bd.get(Prix, cle).prix == prix_source
+    assert change == []
+    assert bd.get(Prix, cle).prix == prix_source + 100

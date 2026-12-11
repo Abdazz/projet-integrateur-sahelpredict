@@ -2,7 +2,9 @@
 
 Exécution : ``python -m taches.initialiser`` (depuis plateforme/). Idempotente : une seconde
 exécution ne crée rien de nouveau (la publication calculée n'est refaite que si l'origine
-a changé).
+a changé). Le rechargement des prix de ``data/processed`` se fait en insertion seule
+(``charger_donnees.charger``) : il ne modifie jamais un prix existant ni n'enregistre de révision, pour ne
+pas défaire les prix chargés par une publication mensuelle.
 """
 from pathlib import Path
 

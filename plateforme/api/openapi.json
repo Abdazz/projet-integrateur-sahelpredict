@@ -19,6 +19,26 @@
         "title": "ActionJournal",
         "type": "object"
       },
+      "Body_lancer_preparation_api_v1_admin_publications_preparations_post": {
+        "properties": {
+          "fichier": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fichier des prix du PAM (CSV, 50 Mo au plus) ; sans fichier : téléchargement depuis HDX.",
+            "title": "Fichier"
+          }
+        },
+        "title": "Body_lancer_preparation_api_v1_admin_publications_preparations_post",
+        "type": "object"
+      },
       "ChangementMotDePasseEntree": {
         "properties": {
           "actuel": {
@@ -270,6 +290,49 @@
         "title": "ConnexionEntree",
         "type": "object"
       },
+      "ControleSortie": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "niveau": {
+            "title": "Niveau",
+            "type": "string"
+          },
+          "niveau_libelle": {
+            "readOnly": true,
+            "title": "Niveau Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "libelle",
+          "niveau",
+          "message",
+          "details",
+          "niveau_libelle"
+        ],
+        "title": "ControleSortie",
+        "type": "object"
+      },
       "DemandeAccesEntree": {
         "properties": {
           "courriel": {
@@ -387,6 +450,74 @@
           "ip"
         ],
         "title": "EntreeJournalSortie",
+        "type": "object"
+      },
+      "EtapeSortie": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "debut": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debut"
+          },
+          "fin": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin"
+          },
+          "libelle": {
+            "readOnly": true,
+            "title": "Libelle",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "statut_libelle": {
+            "readOnly": true,
+            "title": "Statut Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "statut",
+          "message",
+          "debut",
+          "fin",
+          "libelle",
+          "statut_libelle"
+        ],
+        "title": "EtapeSortie",
         "type": "object"
       },
       "EtatSortie": {
@@ -1009,6 +1140,249 @@
         "title": "ProfilEntree",
         "type": "object"
       },
+      "PublicationAdmin": {
+        "properties": {
+          "abandonnee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abandonnee Le"
+          },
+          "auteur_libelle": {
+            "title": "Auteur Libelle",
+            "type": "string"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "cree_le": {
+            "format": "date-time",
+            "title": "Cree Le",
+            "type": "string"
+          },
+          "empreinte_donnees": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empreinte Donnees"
+          },
+          "empreinte_modele": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empreinte Modele"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "methode": {
+            "title": "Methode",
+            "type": "string"
+          },
+          "methode_libelle": {
+            "readOnly": true,
+            "title": "Methode Libelle",
+            "type": "string"
+          },
+          "mois_origine": {
+            "title": "Mois Origine",
+            "type": "string"
+          },
+          "publiee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publiee Le"
+          },
+          "publiee_par_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publiee Par Libelle"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_libelle": {
+            "readOnly": true,
+            "title": "Source Libelle",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "statut_libelle": {
+            "readOnly": true,
+            "title": "Statut Libelle",
+            "type": "string"
+          },
+          "travail_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travail Id"
+          },
+          "version_modele": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Modele"
+          }
+        },
+        "required": [
+          "id",
+          "statut",
+          "source",
+          "methode",
+          "mois_origine",
+          "cree_le",
+          "publiee_le",
+          "abandonnee_le",
+          "auteur_libelle",
+          "publiee_par_libelle",
+          "version_modele",
+          "commit",
+          "empreinte_modele",
+          "empreinte_donnees",
+          "travail_id",
+          "statut_libelle",
+          "source_libelle",
+          "methode_libelle"
+        ],
+        "title": "PublicationAdmin",
+        "type": "object"
+      },
+      "PublicationDetail": {
+        "properties": {
+          "acquittement_requis": {
+            "title": "Acquittement Requis",
+            "type": "boolean"
+          },
+          "apercu_h3": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Apercu H3",
+            "type": "array"
+          },
+          "apercu_h4": {
+            "items": {
+              "$ref": "#/components/schemas/LignePrevision"
+            },
+            "title": "Apercu H4",
+            "type": "array"
+          },
+          "motif_non_publiable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Non Publiable"
+          },
+          "publiable": {
+            "title": "Publiable",
+            "type": "boolean"
+          },
+          "publication": {
+            "$ref": "#/components/schemas/PublicationAdmin"
+          },
+          "rapport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RapportQualite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "travail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TravailSortie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "publication",
+          "travail",
+          "rapport",
+          "apercu_h3",
+          "apercu_h4",
+          "publiable",
+          "motif_non_publiable",
+          "acquittement_requis"
+        ],
+        "title": "PublicationDetail",
+        "type": "object"
+      },
+      "PublierEntree": {
+        "properties": {
+          "acquittement": {
+            "default": false,
+            "title": "Acquittement",
+            "type": "boolean"
+          }
+        },
+        "title": "PublierEntree",
+        "type": "object"
+      },
       "Qualite": {
         "properties": {
           "figees_24m": {
@@ -1030,6 +1404,33 @@
           "suspects_24m"
         ],
         "title": "Qualite",
+        "type": "object"
+      },
+      "RapportQualite": {
+        "properties": {
+          "controles": {
+            "items": {
+              "$ref": "#/components/schemas/ControleSortie"
+            },
+            "title": "Controles",
+            "type": "array"
+          },
+          "niveau": {
+            "title": "Niveau",
+            "type": "string"
+          },
+          "niveau_libelle": {
+            "readOnly": true,
+            "title": "Niveau Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "niveau",
+          "controles",
+          "niveau_libelle"
+        ],
+        "title": "RapportQualite",
         "type": "object"
       },
       "RefusEntree": {
@@ -1276,6 +1677,90 @@
           "region_libelle"
         ],
         "title": "SyntheseRegion",
+        "type": "object"
+      },
+      "TravailSortie": {
+        "properties": {
+          "cree_par_libelle": {
+            "title": "Cree Par Libelle",
+            "type": "string"
+          },
+          "debut": {
+            "format": "date-time",
+            "title": "Debut",
+            "type": "string"
+          },
+          "etapes": {
+            "items": {
+              "$ref": "#/components/schemas/EtapeSortie"
+            },
+            "title": "Etapes",
+            "type": "array"
+          },
+          "fin": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "interrompu": {
+            "title": "Interrompu",
+            "type": "boolean"
+          },
+          "publication_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Id"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_libelle": {
+            "readOnly": true,
+            "title": "Source Libelle",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "statut_libelle": {
+            "readOnly": true,
+            "title": "Statut Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statut",
+          "interrompu",
+          "source",
+          "debut",
+          "fin",
+          "cree_par_libelle",
+          "publication_id",
+          "etapes",
+          "statut_libelle",
+          "source_libelle"
+        ],
+        "title": "TravailSortie",
         "type": "object"
       },
       "ValidationError": {
@@ -1885,6 +2370,231 @@
         "summary": "Journal"
       }
     },
+    "/api/v1/admin/publications": {
+      "get": {
+        "operationId": "lister_publications_api_v1_admin_publications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicationAdmin"
+                  },
+                  "title": "Response Lister Publications Api V1 Admin Publications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lister Publications"
+      }
+    },
+    "/api/v1/admin/publications/preparations": {
+      "post": {
+        "operationId": "lancer_preparation_api_v1_admin_publications_preparations_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_lancer_preparation_api_v1_admin_publications_preparations_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravailSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lancer Preparation"
+      }
+    },
+    "/api/v1/admin/publications/{publication_id}": {
+      "get": {
+        "operationId": "detail_publication_api_v1_admin_publications__publication_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "title": "Publication Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detail Publication"
+      }
+    },
+    "/api/v1/admin/publications/{publication_id}/abandonner": {
+      "post": {
+        "operationId": "abandonner_api_v1_admin_publications__publication_id__abandonner_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "title": "Publication Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abandonner"
+      }
+    },
+    "/api/v1/admin/publications/{publication_id}/publier": {
+      "post": {
+        "operationId": "publier_api_v1_admin_publications__publication_id__publier_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "title": "Publication Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublierEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publier"
+      }
+    },
+    "/api/v1/admin/travaux/{travail_id}": {
+      "get": {
+        "operationId": "lire_travail_api_v1_admin_travaux__travail_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "travail_id",
+            "required": true,
+            "schema": {
+              "title": "Travail Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravailSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lire Travail"
+      }
+    },
     "/api/v1/auth/connexion": {
       "post": {
         "operationId": "connexion_api_v1_auth_connexion_post",
@@ -2250,7 +2960,7 @@
     },
     "/api/v1/marches/{market_id}/previsions-passees": {
       "get": {
-        "description": "Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.\n\nMême règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du\nmois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par\nmois cible : l'archivée d'abord, la plus anciennement publiée.",
+        "description": "Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.\n\nMême règle que le bandeau : l'arrivée est la première arrivée du mois entier\n(``confiance.arrivees_des_mois`` : plus ancien chargement de ses prix, révisions comprises) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par\nmois cible : l'archivée d'abord, la plus anciennement publiée.",
         "operationId": "previsions_passees_api_v1_marches__market_id__previsions_passees_get",
         "parameters": [
           {

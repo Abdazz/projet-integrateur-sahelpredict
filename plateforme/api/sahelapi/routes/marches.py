@@ -110,8 +110,8 @@ def previsions_passees(
 ) -> list[PrevisionPassee]:
     """Prévisions du modèle à h = 3 dont le prix réalisé existe, publiées avant l'arrivée des prix du mois.
 
-    Même règle que le bandeau : l'arrivée est celle du mois entier (plus ancien ``charge_le`` des prix du
-    mois cible) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
+    Même règle que le bandeau : l'arrivée est la première arrivée du mois entier
+    (``confiance.arrivees_des_mois`` : plus ancien chargement de ses prix, révisions comprises) et seuls les mois suivis comptent (à partir de ``DEBUT_SUIVI``). Une seule prévision par
     mois cible : l'archivée d'abord, la plus anciennement publiée.
     """
     _marche(bd, market_id)

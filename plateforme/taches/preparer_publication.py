@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from sahelapi import db
 from sahelapi.config import reglages
-from sahelapi.confiance import NBSP
+from sahelapi.confiance import NBSP, entier_fr
 from sahelapi.libelles import ETAPES, NIVEAUX_CONTROLE, STATUTS_ETAPE
 from sahelapi.modeles import Publication, Travail
 
@@ -87,25 +87,59 @@ def _etape(travail: Travail, code: str) -> dict:
 
 
 def _json(valeur):
-    """Résultat d'étape sérialisable en JSON (types numpy convertis)."""
+    """Résultat d'étape sérialisable en JSON : tableaux et scalaires numpy convertis (``tolist`` d'abord :
+    ``item`` échoue sur un tableau de plus d'un élément), ensembles en listes triées, sinon texte."""
     def convertir(x):
-        if hasattr(x, "item"):
-            return x.item()
+        if isinstance(x, (set, frozenset)):
+            try:
+                return sorted(x)
+            except TypeError:
+                return sorted(x, key=str)
         if hasattr(x, "tolist"):
             return x.tolist()
+        if hasattr(x, "item"):
+            return x.item()
         return str(x)
     return json.loads(json.dumps(valeur, default=convertir))
 
 
+def message_nettoyage(lignes: int, marches: int, dernier: str) -> str:
+    """Message de l'étape « Nettoyer » (séparateur des milliers : espace fine insécable)."""
+    return f"{entier_fr(lignes)} lignes préparées pour {marches} marchés, jusqu'à {dernier}."
+
+
 # --- Lancement (processus de l'API ou de la ligne de commande) ---
+
+def est_interrompu(bd: Session, travail: Travail) -> bool:
+    """Vrai si ce travail « en_cours » n'a plus de processus vivant : commencé il y a plus de 60 s
+    (horloge de la base) et verrou de session ``sahelpredict:preparation`` libre.
+
+    Aucune donnée n'est modifiée. Le verrou est essayé sous sa forme de transaction : s'il est libre, il
+    reste tenu jusqu'à la fin de la transaction de l'appelant (``lancer`` : un processus retardataire ne
+    peut pas démarrer avant que le travail soit marqué interrompu ; la route de lecture annule sa
+    transaction pour le relâcher). Règle unique, partagée par ``lancer`` et ``GET /admin/travaux/{id}``.
+    """
+    if travail.statut != "en_cours":
+        return False
+    ancien = bd.scalar(text("SELECT debut < now() - make_interval(secs => :s) FROM travaux WHERE id = :id"),
+                       {"s": DELAI_DEMARRAGE, "id": travail.id})
+    return bool(ancien) and bool(bd.scalar(text("SELECT pg_try_advisory_xact_lock(hashtext(:cle))"),
+                                           {"cle": VERROU_PREPARATION}))
+
+
+def etapes_interrompues(etapes: list[dict] | None, fin: str | None) -> list[dict]:
+    """Étapes d'un travail interrompu (fonction pure) : l'étape en cours, ou la première à faire, échoue
+    avec ``MSG_INTERROMPU`` ; les autres sont inchangées."""
+    etapes = [dict(e) for e in (etapes or etapes_initiales())]
+    code = next((e["code"] for e in etapes if e["statut"] == "en_cours"),
+                next((e["code"] for e in etapes if e["statut"] == "a_faire"), etapes[0]["code"]))
+    return [{**e, "statut": "echec", "message": MSG_INTERROMPU, "fin": fin} if e["code"] == code else e
+            for e in etapes]
+
 
 def _marquer_interrompu(travail: Travail) -> None:
     """Travail « en_cours » sans processus vivant : l'étape en cours (ou la première à faire) échoue."""
-    etapes = travail.etapes or etapes_initiales()
-    code = next((e["code"] for e in etapes if e["statut"] == "en_cours"),
-                next((e["code"] for e in etapes if e["statut"] == "a_faire"), etapes[0]["code"]))
-    travail.etapes = etapes
-    _modifier_etape(travail, code, statut="echec", message=MSG_INTERROMPU, fin=_maintenant().isoformat())
+    travail.etapes = etapes_interrompues(travail.etapes, _maintenant().isoformat())
     travail.statut = "echec"
     travail.fin = _maintenant()
 
@@ -144,12 +178,8 @@ def lancer(bd: Session, *, auteur_id: int | None, fichier: Path | None, attendre
             select(Travail).where(Travail.type == TYPE, Travail.statut == "en_cours").with_for_update()
         ).first()
         if en_cours is not None:
-            ancien = bd.scalar(text("SELECT debut < now() - make_interval(secs => :s) FROM travaux WHERE id = :id"),
-                               {"s": DELAI_DEMARRAGE, "id": en_cours.id})
-            # Verrou de transaction : relâché à la validation, avant le démarrage du nouveau processus.
-            libre = ancien and bd.scalar(text("SELECT pg_try_advisory_xact_lock(hashtext(:cle))"),
-                                         {"cle": VERROU_PREPARATION})
-            if not libre:
+            # Verrou d'essai tenu jusqu'à la validation, avant le démarrage du nouveau processus.
+            if not est_interrompu(bd, en_cours):
                 raise ErreurPreparation(MSG_EN_COURS)
             _marquer_interrompu(en_cours)
             bd.flush()
@@ -246,8 +276,7 @@ def _etape_nettoyage(bd: Session, travail: Travail, dossier: Path):
     dernier = str(prepare["mois"].max())
     resultat = {"lignes": len(prepare), "marches": int(prepare["market_id"].nunique()), "dernier_mois": dernier,
                 "empreinte": source_pam._sha256(chemin)}
-    _terminer(bd, travail, "nettoyage",
-              f"{resultat['lignes']} lignes préparées pour {resultat['marches']} marchés, jusqu'à {dernier}.",
+    _terminer(bd, travail, "nettoyage", message_nettoyage(resultat["lignes"], resultat["marches"], dernier),
               resultat)
     return prepare, retenus, dernier
 

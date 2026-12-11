@@ -358,6 +358,9 @@ def test_preparation_complete_cree_un_brouillon(bd, base_archives, tmp_path):
     assert {p.mois_cible for p in bd.query(Prevision).filter_by(publication_id=pub.id, horizon=3)} == {"2027-02"}
     assert {p.mois_cible for p in bd.query(Prevision).filter_by(publication_id=pub.id, horizon=4)} == {"2027-03"}
     assert (prepare.parent / "journal.txt").exists()
+    lignes = t.etapes[1]["resultat"]["lignes"]
+    assert lignes > 1000 and t.etapes[1]["message"] == preparer_publication.message_nettoyage(lignes, 40, "2026-11")
+    assert "\u202f" in t.etapes[1]["message"]  # séparateur des milliers
 
 
 @pytest.mark.lent

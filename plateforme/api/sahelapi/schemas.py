@@ -306,3 +306,117 @@ class PageComptes(BaseModel):
     page: int
     par_page: int
     compteurs: CompteursComptes
+
+
+# --- Publications et travaux (administration) ---
+
+class EtapeSortie(BaseModel):
+    code: str
+    statut: str
+    message: str | None
+    debut: datetime | None
+    fin: datetime | None
+
+    @computed_field
+    @property
+    def libelle(self) -> str:
+        return libelles.ETAPES.get(self.code, self.code)
+
+    @computed_field
+    @property
+    def statut_libelle(self) -> str:
+        return libelles.STATUTS_ETAPE.get(self.statut, self.statut)
+
+
+class TravailSortie(BaseModel):
+    id: int
+    # Un travail interrompu (processus arrêté) est montré en échec sans être modifié : ``interrompu`` vrai.
+    statut: str
+    interrompu: bool
+    source: str
+    debut: datetime
+    fin: datetime | None
+    cree_par_libelle: str
+    publication_id: int | None
+    etapes: list[EtapeSortie]
+
+    @computed_field
+    @property
+    def statut_libelle(self) -> str:
+        return libelles.STATUTS_TRAVAIL[self.statut]
+
+    @computed_field
+    @property
+    def source_libelle(self) -> str:
+        return libelles.SOURCES_TRAVAIL[self.source]
+
+
+class ControleSortie(BaseModel):
+    code: str
+    libelle: str
+    niveau: str
+    message: str
+    details: list[dict]
+
+    @computed_field
+    @property
+    def niveau_libelle(self) -> str:
+        return libelles.NIVEAUX_CONTROLE[self.niveau]
+
+
+class RapportQualite(BaseModel):
+    niveau: str
+    controles: list[ControleSortie]
+
+    @computed_field
+    @property
+    def niveau_libelle(self) -> str:
+        return libelles.NIVEAUX_CONTROLE[self.niveau]
+
+
+class PublicationAdmin(BaseModel):
+    id: int
+    statut: str
+    source: str
+    methode: str
+    mois_origine: str
+    cree_le: datetime
+    publiee_le: datetime | None
+    abandonnee_le: datetime | None
+    auteur_libelle: str
+    publiee_par_libelle: str | None
+    version_modele: str | None
+    commit: str | None
+    empreinte_modele: str | None
+    empreinte_donnees: str | None
+    travail_id: int | None
+
+    @computed_field
+    @property
+    def statut_libelle(self) -> str:
+        return libelles.STATUTS_PUBLICATION[self.statut]
+
+    @computed_field
+    @property
+    def source_libelle(self) -> str:
+        return libelles.SOURCES_PUBLICATION[self.source]
+
+    @computed_field
+    @property
+    def methode_libelle(self) -> str:
+        return libelles.METHODES_PUBLICATION[self.methode]
+
+
+class PublicationDetail(BaseModel):
+    publication: PublicationAdmin
+    travail: TravailSortie | None
+    rapport: RapportQualite | None
+    apercu_h3: list[LignePrevision]
+    apercu_h4: list[LignePrevision]
+    publiable: bool
+    motif_non_publiable: str | None
+    acquittement_requis: bool
+
+
+class PublierEntree(BaseModel):
+    acquittement: bool = False
