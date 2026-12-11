@@ -8,6 +8,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/preparation.ts",
+  // Sessions des comptes de test fermées, administrateur e2e désactivé, fichiers de session supprimés.
+  globalTeardown: "./e2e/nettoyage.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,

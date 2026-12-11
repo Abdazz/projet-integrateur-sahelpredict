@@ -99,9 +99,18 @@ test.describe("administrateur", () => {
     const { texte } = await courrielRecu(page.context(), demandes.refusee.courriel);
     expect(texte).toContain("Organisation inconnue");
 
+    // Entrée du journal propre à cette exécution : la ligne « Compte refusé » qui vise le compte refusé ici.
+    const r = await page.context().request.get(
+      `${ORIGINE}/api/v1/admin/comptes?recherche=${encodeURIComponent(demandes.refusee.courriel)}`,
+    );
+    const { elements } = (await r.json()) as { elements: { id: number; statut: string }[] };
+    expect(elements).toHaveLength(1);
+    expect(elements[0].statut).toBe("refuse");
     await page.goto("/admin/journal?action=compte_refuse");
     await expect(page.getByRole("heading", { level: 1, name: "Journal d'audit" })).toBeVisible();
-    await expect(page.getByRole("table").getByText("Compte refusé").first()).toBeVisible();
+    const ligne = page.getByRole("table").getByRole("row").filter({ hasText: `compte:${elements[0].id}` });
+    await expect(ligne).toHaveCount(1);
+    await expect(ligne).toContainText("Compte refusé");
   });
 });
 

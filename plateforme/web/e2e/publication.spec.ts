@@ -25,6 +25,8 @@ const REUNION = "2027-01";
 
 let reunionsAvant = "";
 let dernierTravailAvant = 0;
+/** Vrai seulement si CETTE exécution a écrit la sauvegarde : jamais de restauration d'une sauvegarde plus ancienne. */
+let sauvegardeFaite = false;
 
 async function lireReunions(browser: Browser): Promise<string> {
   const contexte = await browser.newContext({ storageState: ETAT_SESSION });
@@ -37,6 +39,12 @@ async function lireReunions(browser: Browser): Promise<string> {
 
 test.beforeAll(async ({ browser }) => {
   mkdirSync(DOSSIER_TMP, { recursive: true });
+  if (existsSync(SAUVEGARDE)) {
+    throw new Error(
+      `Une sauvegarde précédente n'a pas été restaurée (${SAUVEGARDE}) : restaurer d'abord à la main, voir le README ` +
+        "(section « Test de bout en bout qui publie »), puis supprimer ce fichier.",
+    );
+  }
   // Une exécution précédente interrompue aurait laissé des prix synthétiques : on refuse de sauvegarder cet état.
   expect(sql(`SELECT count(*) FROM prix WHERE mois = '${MOIS_NOUVEAU}'`), "base de démonstration déjà modifiée : restaurer d'abord").toBe("0");
   expect(sql("SELECT count(*) FROM publications WHERE statut = 'brouillon'"), "un brouillon attend déjà sa relecture").toBe("0");
@@ -48,6 +56,7 @@ test.beforeAll(async ({ browser }) => {
     closeSync(fd);
   }
   expect(statSync(SAUVEGARDE).size, "sauvegarde vide").toBeGreaterThan(10_000);
+  sauvegardeFaite = true;
   reunionsAvant = await lireReunions(browser);
   dernierTravailAvant = Number(sql("SELECT coalesce(max(id), 0) FROM travaux"));
 
@@ -62,7 +71,8 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async ({ browser }) => {
-  if (!existsSync(SAUVEGARDE)) return;
+  // Seule la sauvegarde écrite par cette exécution est restaurée (une plus ancienne n'est jamais touchée).
+  if (!sauvegardeFaite) return;
   // Dossiers de travail des préparations de ce test (le volume n'est pas couvert par la sauvegarde de la base).
   const nouveaux = sql(`SELECT id FROM travaux WHERE id > ${dernierTravailAvant}`).split("\n").filter(Boolean);
   dansService("db", ["pg_restore", "--clean", "--if-exists", "-U", "sahelpredict", "-d", "sahelpredict"], {
@@ -102,7 +112,9 @@ test("préparation par dépôt de fichier, relecture, brouillon invisible, publi
   await expect(page.getByRole("heading", { level: 2, name: "Aperçu des prévisions" })).toBeVisible();
   await expect(page.getByText("120 prévisions affichées sur 120")).toBeVisible();
 
-  // Le brouillon n'est visible d'aucun analyste : la réunion de janvier 2027 garde l'origine publiée (2026-10).
+  // Le brouillon n'est visible d'aucun analyste : la liste des réunions est inchangée et la réunion de janvier 2027
+  // garde l'origine publiée (2026-10).
+  expect(await lireReunions(browser), "réunions inchangées tant que le brouillon n'est pas publié").toBe(reunionsAvant);
   const avant = await analyste.request.get(`${ORIGINE}/api/v1/reunions/${REUNION}`);
   if (avant.status() !== 404) {
     expect(avant.ok()).toBeTruthy();
