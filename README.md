@@ -87,6 +87,10 @@ test `test_fiche_et_empreintes` le signale tant que `src/entrainer.py` n'a pas �
 - Diffusion réservée aux acteurs humanitaires (tableau de bord protégé par mot de passe).
 - Surveillance et réentraînement : `docs/surveillance.md`.
 
+## Plateforme web (lot 1)
+
+Au-delà du prototype J7, une plateforme web (API FastAPI, base PostgreSQL, site Next.js, le tout sous Docker) se trouve dans `plateforme/`. Son lancement, son architecture, ses tests et ses limites sont décrits dans [`plateforme/README.md`](plateforme/README.md). Démonstration locale seulement.
+
 ## Données
 
 PAM, « Burkina Faso - Food Prices » (HDX, CC BY-IGO) ; CHIRPS, « Burkina Faso: Rainfall Indicators at Subnational

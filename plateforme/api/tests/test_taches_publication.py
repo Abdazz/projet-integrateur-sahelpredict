@@ -33,3 +33,16 @@ def test_calibration():
             q10, q90 = c[h]["quantiles"][cer]
             assert q10 < 0 < q90
     assert calibrer_reference.lire()["h3"]["seuil"] == c["h3"]["seuil"]  # fichier versionné à jour
+
+
+def test_commit_repli_variable_environnement(monkeypatch, tmp_path):
+    def sans_git(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(publier.subprocess, "run", sans_git)
+    monkeypatch.setenv("SAHELPREDICT_COMMIT", "abc1234")
+    assert publier._commit(tmp_path) == "abc1234"
+    monkeypatch.setenv("SAHELPREDICT_COMMIT", "inconnu")
+    assert publier._commit(tmp_path) is None
+    monkeypatch.delenv("SAHELPREDICT_COMMIT")
+    assert publier._commit(tmp_path) is None

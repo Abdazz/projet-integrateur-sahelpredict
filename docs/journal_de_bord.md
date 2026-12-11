@@ -34,6 +34,7 @@ significative : date, auteur, ce qui a été fait, résultat vérifiable (fichie
 | 03/12/2026 | A. A. ZOROM | J6 : pluie CHIRPS, marchés voisins, Gradient Boosting, MLP, combinaisons avec la référence, classifieur des hausses ; règle de décision remplie par (Gradient Boosting + voisins + naïve corrigée) / 2 (23,68 contre 24,09, 6 plis sur 7) ; seconde utilisation déclarée du test à 22 h 05 (21,67 contre 22,91) ; atelier de la séance 7 refait | src/variables_j6.py, src/amelioration.py, src/evaluation_j6.py, notebooks 04 et 05, rapport J6 |
 | 03/12/2026 | A. A. ZOROM | J7 : modèles livrés, fiche du modèle, API, tableau de bord protégé, 13 tests, Dockerfile (image construite et testée), surveillance, script de la vidéo | src/entrainer.py, src/predire.py, src/api.py, app/interface.py, tests/, docs/ |
 | 10/12/2026 | A. A. ZOROM | Exception à la règle de relecture : pull request n° 15 (J6, J7 et corrections des retours J2 à J5) fusionnée sans relecture, à la demande de A. A. ZOROM ; relecture a posteriori demandée aux deux autres membres | Pull request n° 15 |
+| 11/12/2026 | A. A. ZOROM | Plateforme web, lot 1 : API FastAPI et base PostgreSQL, site Next.js, pile Docker complète (db, mailpit, api, web), tests de bout en bout (parcours, accessibilité WCAG 2.2 AA, mobile, réseau limité) et mesures Lighthouse ; code produit avec l'assistance d'une IA (Claude), relu et vérifié tâche par tâche avant intégration ; démonstration locale seulement | plateforme/, plateforme/README.md |
 
 ## Rétrospectives (samedi, 10 minutes)
 

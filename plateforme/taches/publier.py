@@ -3,6 +3,7 @@
 Exécution : ``python -m taches.publier [AAAA-MM]`` (depuis plateforme/).
 """
 import hashlib
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -19,13 +20,18 @@ def _sha256(chemin) -> str:
 
 
 def _commit(racine) -> str | None:
+    """Commit Git courant ; dans l'image Docker (pas de git), repli sur SAHELPREDICT_COMMIT.
+
+    La valeur « inconnu » (défaut de la composition) est traitée comme absente.
+    """
     try:
         return subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], cwd=racine, capture_output=True,
             text=True, check=True,
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        return None
+        valeur = os.environ.get("SAHELPREDICT_COMMIT", "").strip()
+        return valeur[:40] if valeur and valeur != "inconnu" else None
 
 
 def publier(bd: Session, mois_origine: str | None = None) -> int:

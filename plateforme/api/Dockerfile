@@ -26,7 +26,11 @@ COPY plateforme/donnees/ plateforme/donnees/
 RUN useradd --system --create-home --uid 10001 sahel && chown -R sahel /app
 USER sahel
 WORKDIR /app/plateforme/api
-ENV PYTHONPATH=/app/plateforme/api:/app/plateforme:/app/src \
+# Git est absent de l'image : le commit des publications calculées vient de cet argument
+# (SAHELPREDICT_COMMIT=$(git rev-parse --short HEAD) docker compose ... up -d --build).
+ARG SAHELPREDICT_COMMIT=inconnu
+ENV SAHELPREDICT_COMMIT=$SAHELPREDICT_COMMIT \
+    PYTHONPATH=/app/plateforme/api:/app/plateforme:/app/src \
     PYTHONUNBUFFERED=1
 
 EXPOSE 8000

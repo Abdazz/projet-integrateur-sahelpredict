@@ -51,3 +51,6 @@ next-env.d.ts
 
 # copies produites par scripts/copier-contour.mjs : contour du Burkina (plateforme/donnees) et worker de MapLibre
 /public/carte/
+
+# session ouverte par la préparation des tests de bout en bout (cookie : jamais versionné)
+/e2e/.auth/

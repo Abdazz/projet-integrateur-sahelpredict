@@ -3,6 +3,7 @@ services:
   db:
     image: postgres:17-alpine
     environment:
+      # Identifiants de développement uniquement, à remplacer avant toute mise en ligne.
       POSTGRES_USER: sahelpredict
       POSTGRES_PASSWORD: sahelpredict
       POSTGRES_DB: sahelpredict
@@ -27,10 +28,14 @@ services:
     build:
       context: ..
       dockerfile: plateforme/api/Dockerfile
+      args:
+        # Git est absent de l'image : SAHELPREDICT_COMMIT=$(git rev-parse --short HEAD) docker compose ... up -d --build
+        SAHELPREDICT_COMMIT: ${SAHELPREDICT_COMMIT:-inconnu}
     depends_on:
       db:
         condition: service_healthy
     environment:
+      # Identifiants de développement uniquement, à remplacer avant toute mise en ligne.
       SAHELPREDICT_DATABASE_URL: postgresql+psycopg://sahelpredict:sahelpredict@db:5432/sahelpredict
       SAHELPREDICT_COOKIE_SECURISE: "false"
       SAHELPREDICT_SMTP_HOTE: mailpit
@@ -39,6 +44,19 @@ services:
       SAHELPREDICT_URL_WEB: http://localhost:3000
     ports:
       - "127.0.0.1:8000:8000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: plateforme/web/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SAHELPREDICT_API_INTERNE: http://api:8000
+      SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   sahelpredict_pgdata:
