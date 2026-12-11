@@ -290,6 +290,14 @@ describe("TableauComptes", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Réactiver/ }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
   });
+
+  test("erreur du serveur (500) : message d'erreur du serveur, pas « informations non valides »", async () => {
+    post.mockResolvedValue({ response: { ok: false, status: 500 }, error: "Internal Server Error" });
+    render(<TableauComptes comptes={[compte({ statut: "desactive", statut_libelle: "Désactivé" })]} moiCourriel="a@b.c" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Réactiver/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Erreur du serveur");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("ne sont pas valides");
+  });
 });
 
 describe("DialogueConfirmation", () => {

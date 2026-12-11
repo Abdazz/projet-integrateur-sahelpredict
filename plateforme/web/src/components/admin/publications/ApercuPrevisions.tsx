@@ -66,6 +66,7 @@ export function ApercuPrevisions({
           <p className="text-base">
             Mois cible{NBSP}: <span className="font-bold">{formatMois(premiere.mois_cible)}</span> (origine{NBSP}: {formatMois(premiere.mois_origine)}).
           </p>
+          {/* moisReunion ne sert qu'à la sélection et à l'export, masqués ici (sansSelection) : le mois cible suffit. */}
           <TableauPrevisions
             key={horizon}
             lignes={lignes}

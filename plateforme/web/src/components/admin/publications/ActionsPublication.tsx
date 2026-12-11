@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { DialogueConfirmation } from "@/components/admin/comptes/DialogueConfirmation";
-import { messageReponse, peutPublier, type PublicationDetail } from "@/lib/admin/etapes";
+import { peutPublier, type PublicationDetail } from "@/lib/admin/etapes";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
+import { messageReponse } from "@/lib/api/messages";
 import { formatMois } from "@/lib/format";
 
 const NBSP = " ";
@@ -23,7 +24,8 @@ type Action = "publier" | "abandonner";
 /**
  * Décision sur un brouillon : case de prise de connaissance (si des contrôles sont à examiner), « Publier » et
  * « Abandonner », chacun avec confirmation. Rien n'est proposé si la publication n'est pas un brouillon. Les refus
- * de l'API (409, 422) s'affichent tels quels dans la confirmation ; après un succès, la page est rafraîchie et le
+ * de l'API (409, 422) s'affichent tels quels dans la confirmation, et la page est rafraîchie à sa fermeture (état
+ * éventuellement changé par une autre personne) ; après un succès, la page est rafraîchie et le
  * focus va au message de résultat (`role="status"`), qui reste affiché quand les boutons disparaissent.
  */
 export function ActionsPublication({ detail }: { detail: PublicationDetail }) {
@@ -38,6 +40,9 @@ export function ActionsPublication({ detail }: { detail: PublicationDetail }) {
   const [ouvert, setOuvert] = useState(false);
   const zoneMessage = useRef<HTMLDivElement>(null);
   const focusApresDialogue = useRef(false);
+  // Refus de l'API (une autre personne a pu publier ou abandonner entre-temps) : la page est rafraîchie à la
+  // fermeture de la boîte, jamais pendant que son message est affiché.
+  const rafraichirALaFermeture = useRef(false);
 
   const brouillon = publication.statut === "brouillon";
   if (!brouillon && message === null) return null;
@@ -63,7 +68,10 @@ export function ActionsPublication({ detail }: { detail: PublicationDetail }) {
         action === "publier"
           ? await apiClient.POST("/api/v1/admin/publications/{publication_id}/publier", { ...params, body: { acquittement: acquitte } })
           : await apiClient.POST("/api/v1/admin/publications/{publication_id}/abandonner", params);
-      if (!r.response.ok) return messageReponse(r.response.status, r.error);
+      if (!r.response.ok) {
+        rafraichirALaFermeture.current = true;
+        return messageReponse(r.response.status, r.error);
+      }
     } catch {
       return MESSAGE_RESEAU;
     }
@@ -73,6 +81,7 @@ export function ActionsPublication({ detail }: { detail: PublicationDetail }) {
         : `Publication n°${NBSP}${publication.id} abandonnée${NBSP}: ses prévisions ne seront jamais visibles des analystes. Vous pouvez préparer une nouvelle publication.`,
     );
     focusApresDialogue.current = true;
+    rafraichirALaFermeture.current = false; // déjà rafraîchie ici
     routeur.refresh();
     return undefined;
   }
@@ -136,7 +145,12 @@ export function ActionsPublication({ detail }: { detail: PublicationDetail }) {
         description={confirmation.description}
         libelleConfirmer={confirmation.libelle}
         onOpenChange={(o) => {
-          if (!o) setOuvert(false);
+          if (o) return;
+          setOuvert(false);
+          if (rafraichirALaFermeture.current) {
+            rafraichirALaFermeture.current = false;
+            routeur.refresh();
+          }
         }}
         finalFocus={focusFinal}
         onConfirmer={executer}

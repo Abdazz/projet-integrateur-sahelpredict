@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { MESSAGE_ACQUITTEMENT, MESSAGE_SERVEUR, messageReponse, peutPublier, resumeEtapes, type EtapeSortie, type PublicationDetail } from "./etapes";
+import { MESSAGE_ACQUITTEMENT, peutPublier, resumeEtapes, type EtapeSortie, type PublicationDetail } from "./etapes";
 
 const NBSP = " ";
 
@@ -124,17 +124,5 @@ describe("peutPublier", () => {
     const r = peutPublier(detail({ publiable: true }, "publiee"), true);
     expect(r.possible).toBe(false);
     expect(r.raison).toBeTruthy();
-  });
-});
-
-describe("messageReponse", () => {
-  test("erreur du serveur (5xx) : message générique, jamais « informations non valides »", () => {
-    expect(messageReponse(500, "Internal Server Error")).toBe(MESSAGE_SERVEUR);
-    expect(messageReponse(502, undefined)).toBe(MESSAGE_SERVEUR);
-  });
-
-  test("refus de l'API : son message tel quel", () => {
-    expect(messageReponse(409, { detail: "Une préparation est déjà en cours." })).toBe("Une préparation est déjà en cours.");
-    expect(messageReponse(413, { detail: "Fichier trop volumineux (50 Mo au plus)." })).toBe("Fichier trop volumineux (50 Mo au plus).");
   });
 });

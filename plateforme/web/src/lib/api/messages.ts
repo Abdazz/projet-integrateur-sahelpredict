@@ -16,3 +16,14 @@ export function messageApi(erreur: unknown): string {
   }
   return messageDErreur(erreur);
 }
+
+/** Message d'une erreur du serveur (5xx) : son corps n'est pas un message destiné à l'utilisateur. */
+export const MESSAGE_SERVEUR = "Erreur du serveur\u00a0: l'opération n'a pas abouti. Réessayez dans un instant.";
+
+/**
+ * Message d'une réponse d'erreur selon son statut : message générique pour une erreur du serveur (5xx), sinon celui de
+ * l'API tel quel (`messageApi` : 409, 413, 422...).
+ */
+export function messageReponse(statut: number, erreur: unknown): string {
+  return statut >= 500 ? MESSAGE_SERVEUR : messageApi(erreur);
+}

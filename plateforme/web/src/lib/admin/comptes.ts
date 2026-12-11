@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
-import { messageApi } from "@/lib/api/messages";
+import { messageReponse } from "@/lib/api/messages";
 import type { components } from "@/lib/api/types";
 
 export type CompteAdmin = components["schemas"]["CompteAdmin"];
@@ -73,14 +73,14 @@ export async function envoyerAction(action: Action, compte: CompteAdmin, motif?:
           reactiver: "/api/v1/admin/comptes/{compte_id}/reactiver",
         } as const;
         const { response, data, error } = await apiClient.POST(chemin[action], params);
-        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageApi(error) };
+        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageReponse(response.status, error) };
       }
       case "refuser": {
         const { response, data, error } = await apiClient.POST("/api/v1/admin/comptes/{compte_id}/refuser", {
           ...params,
           body: { motif: motif ?? "" },
         });
-        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageApi(error) };
+        return response.ok ? { ok: true, message: messageAction(action, data ?? compte) } : { ok: false, message: messageReponse(response.status, error) };
       }
       case "promouvoir":
       case "retrograder": {
@@ -91,13 +91,13 @@ export async function envoyerAction(action: Action, compte: CompteAdmin, motif?:
         const c = data ?? compte;
         return response.ok
           ? { ok: true, message: messageAction(action, c) }
-          : { ok: false, message: messageApi(error) };
+          : { ok: false, message: messageReponse(response.status, error) };
       }
       case "supprimer": {
         const { response, error } = await apiClient.DELETE("/api/v1/admin/comptes/{compte_id}", params);
         return response.ok
           ? { ok: true, message: messageAction(action, compte) }
-          : { ok: false, message: messageApi(error) };
+          : { ok: false, message: messageReponse(response.status, error) };
       }
     }
   } catch {

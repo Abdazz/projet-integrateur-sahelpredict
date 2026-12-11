@@ -1,4 +1,3 @@
-import { messageApi } from "@/lib/api/messages";
 import type { components } from "@/lib/api/types";
 
 export type EtapeSortie = components["schemas"]["EtapeSortie"];
@@ -53,12 +52,4 @@ export function peutPublier(detail: PublicationDetail, acquitte: boolean): { pos
     return { possible: false, raison: MESSAGE_ACQUITTEMENT };
   }
   return { possible: true, raison: null };
-}
-
-/** Message d'une erreur du serveur (5xx), dont le corps n'est pas un message destiné à l'administrateur. */
-export const MESSAGE_SERVEUR = `Erreur du serveur${NBSP}: l'opération n'a pas abouti. Réessayez dans un instant${NBSP}; si l'erreur persiste, consultez les journaux de l'API.`;
-
-/** Message d'une réponse d'erreur : celui de l'API tel quel (409, 413, 422...), un message générique pour 5xx. */
-export function messageReponse(statut: number, erreur: unknown): string {
-  return statut >= 500 ? MESSAGE_SERVEUR : messageApi(erreur);
 }

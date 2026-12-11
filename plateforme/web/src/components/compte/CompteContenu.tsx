@@ -10,7 +10,7 @@ import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
-import { messageApi } from "@/lib/api/messages";
+import { messageReponse } from "@/lib/api/messages";
 import type { components } from "@/lib/api/types";
 import { erreurMotDePasseNouveau, erreurObligatoire } from "@/lib/validation";
 import { DialogueSuppression } from "./DialogueSuppression";
@@ -73,7 +73,7 @@ function FormulaireProfil({ compte }: { compte: Compte }) {
       if (response.ok) {
         setOk(true);
         routeur.refresh(); // le nom affiché dans l'en-tête vient du serveur
-      } else setMessage(messageApi(error));
+      } else setMessage(messageReponse(response.status, error));
     } catch {
       setMessage(MESSAGE_RESEAU);
     }
@@ -210,7 +210,7 @@ function FormulaireMotDePasse() {
         setOk(true);
         f.reset();
       } else {
-        setMessage(messageApi(error));
+        setMessage(messageReponse(response.status, error));
       }
     } catch {
       setMessage(MESSAGE_RESEAU);

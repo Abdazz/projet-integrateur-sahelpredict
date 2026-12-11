@@ -4,9 +4,10 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { messageReponse, type TravailSortie } from "@/lib/admin/etapes";
+import type { TravailSortie } from "@/lib/admin/etapes";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
+import { messageReponse } from "@/lib/api/messages";
 import { SuiviEtapes } from "./SuiviEtapes";
 
 const NBSP = " ";

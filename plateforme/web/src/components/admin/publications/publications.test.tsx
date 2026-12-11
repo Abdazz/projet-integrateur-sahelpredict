@@ -251,6 +251,23 @@ describe("SuiviEtapes", () => {
     // Sur la page de la publication elle-même, pas de lien vers elle.
     expect(screen.queryByRole("link", { name: "Relire la publication" })).toBeNull();
   });
+  test("travail fourni déjà fini (non figé) : aucune lecture", async () => {
+    vi.useFakeTimers();
+    const e = etapes("ok", "echec");
+    render(<SuiviEtapes travailId={5} initial={travail({ statut: "echec", statut_libelle: "Échec", interrompu: true, etapes: e })} />);
+    await avancer(6000);
+    expect(get).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Préparation interrompue");
+  });
+
+  test("travail fourni en cours : sondage immédiat", async () => {
+    vi.useFakeTimers();
+    get.mockResolvedValue(ok(travail()));
+    render(<SuiviEtapes travailId={5} initial={travail()} />);
+    await avancer(0);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
   test("figé : suit le travail fourni par la page après un rafraîchissement (publication abandonnée)", () => {
     const avant = travail({ statut: "termine", statut_libelle: "Terminé", publication_id: 12, etapes: etapes("ok", "ok", "ok", "ok", "en_cours") });
     const { rerender } = render(<SuiviEtapes travailId={5} initial={avant} fige />);
@@ -366,7 +383,7 @@ describe("ActionsPublication", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("publiée");
   });
 
-  test("refus de l'API (409) affiché tel quel dans la confirmation, sans rafraîchir", async () => {
+  test("refus de l'API (409) affiché tel quel dans la confirmation, rafraîchissement seulement à la fermeture", async () => {
     const msg = `Une publication plus récente existe déjà${NBSP}: préparez-en une nouvelle.`;
     post.mockResolvedValue(ko(msg, 409));
     render(<ActionsPublication detail={detail()} />);
@@ -374,6 +391,16 @@ describe("ActionsPublication", () => {
     const boite = screen.getByRole("dialog");
     await userEvent.click(within(boite).getByRole("button", { name: "Confirmer la publication" }));
     expect(within(boite).getByRole("alert")).toHaveTextContent(plat(msg));
+    // La boîte reste ouverte avec le message : la page n'est pas rafraîchie sous elle.
+    expect(refresh).not.toHaveBeenCalled();
+    await userEvent.click(within(boite).getByRole("button", { name: "Annuler" }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("fermeture sans tentative : aucun rafraîchissement", async () => {
+    render(<ActionsPublication detail={detail()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Annuler" }));
     expect(refresh).not.toHaveBeenCalled();
   });
 

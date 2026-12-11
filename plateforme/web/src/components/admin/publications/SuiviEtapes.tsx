@@ -3,9 +3,10 @@
 import { Circle, CircleCheck, CircleMinus, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useState } from "react";
-import { messageReponse, resumeEtapes, type TravailSortie } from "@/lib/admin/etapes";
+import { resumeEtapes, type TravailSortie } from "@/lib/admin/etapes";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
+import { messageReponse } from "@/lib/api/messages";
 import { formatDateHeure } from "@/lib/format";
 
 /** Intervalle entre deux lectures du travail (ms). */
@@ -37,7 +38,10 @@ export function SuiviEtapes({
   onFin,
 }: {
   travailId: number;
-  /** Travail déjà lu par la page (évite une première lecture ; obligatoire avec `fige`). */
+  /**
+   * Travail déjà lu par la page (obligatoire avec `fige`). S'il n'est plus en cours (terminé, en échec ou
+   * interrompu), il est affiché sans aucune lecture ; s'il est en cours, le sondage commence par une lecture immédiate.
+   */
   initial?: TravailSortie;
   fige?: boolean;
   /** Appelé une fois quand le travail n'est plus en cours (terminé, en échec ou interrompu). */
@@ -50,9 +54,11 @@ export function SuiviEtapes({
   const [reprise, setReprise] = useState(0);
   const titreId = useId();
   const finir = useEffectEvent((t: TravailSortie) => onFin?.(t));
+  // Travail fourni déjà fini : rien à lire (sauf « Reprendre le suivi » après une erreur).
+  const [departFinal] = useState(() => initial !== undefined && (initial.statut !== "en_cours" || initial.interrompu));
 
   useEffect(() => {
-    if (fige) return;
+    if (fige || (departFinal && reprise === 0)) return;
     let actif = true;
     let minuterie: ReturnType<typeof setTimeout> | undefined;
 
@@ -82,7 +88,7 @@ export function SuiviEtapes({
       actif = false;
       clearTimeout(minuterie);
     };
-  }, [travailId, fige, reprise]);
+  }, [travailId, fige, reprise, departFinal]);
 
   function reprendre() {
     setErreur(null);
