@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -44,19 +45,28 @@ def de_mois(mois: str) -> str:
 
 
 def nombre_fr(x: float | None, decimales: int = 0) -> str:
-    """Nombre au format français : virgule décimale, espace insécable entre les milliers."""
+    """Nombre au format français : virgule décimale, espace insécable entre les milliers.
+
+    Arrondi identique à celui du site (``formatNombre`` : ``Intl.NumberFormat``) : la valeur décimale la plus
+    courte qui représente ``x`` (``repr``) est arrondie demi vers l'extérieur ; 170,5 donne 171, et non 170
+    comme l'arrondi bancaire de ``round`` ou du format ``.0f``.
+    """
     if x is None:
         return ""
-    texte = f"{x:,.{decimales}f}".replace(",", " ").replace(".", ",")
-    return texte
+    arrondi = Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-decimales), rounding=ROUND_HALF_UP)
+    if arrondi == 0:
+        arrondi = abs(arrondi)  # jamais « -0 »
+    return f"{arrondi:,.{decimales}f}".replace(",", "\u00a0").replace(".", ",")
 
 
 def variation_fr(x: float | None) -> str:
-    """Variation en pourcentage avec signe explicite, espace insécable avant « % »."""
+    """Variation en pourcentage avec signe explicite, espace insécable avant « % » ; comme ``formatPct`` du
+    site, aucun signe quand la valeur arrondie à une décimale est nulle."""
     if x is None:
         return ""
-    signe = "+" if x > 0 else ""
-    return f"{signe}{nombre_fr(x, 1)} %"
+    texte = nombre_fr(abs(x), 1)
+    signe = "" if texte == "0,0" else ("+" if x > 0 else "-")
+    return f"{signe}{texte}\u00a0%"
 
 
 def sens(l: LignePrevision) -> str:

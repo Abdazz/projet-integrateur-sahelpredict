@@ -219,3 +219,66 @@ def test_carte_svg_echappe_les_noms():
     marches = [Marche(market_id=1, nom="A<b>&", region="R", latitude=12, longitude=-1)]
     svg = carte_svg.dessiner([_ligne(1, 1.0)], carte_svg.CONTOUR_REPLI, marches)
     assert "A<b>&" not in svg and "A&lt;b&gt;&amp;" in svg
+
+
+# --- Arrondi des prix et variations : le même que l'affichage web (demi vers l'extérieur) ---
+
+@pytest.mark.parametrize("x, decimales, attendu", [
+    (170.5, 0, "171"), (171.5, 0, "172"), (1234.5, 0, "1 235"), (2.25, 1, "2,3"),
+    (0.15, 1, "0,2"), (1.45, 1, "1,5"), (2.675, 2, "2,68"), (169.4, 0, "169"), (None, 0, ""),
+])
+def test_nombre_fr_arrondit_comme_le_web(x, decimales, attendu):
+    """Mêmes résultats que ``Intl.NumberFormat("fr-FR")`` (``formatNombre`` du site), qui arrondit la valeur
+    décimale affichée demi vers l'extérieur : 170,5 donne 171 (et non 170, arrondi bancaire de Python)."""
+    from sahelapi.exports.contexte import nombre_fr
+
+    assert nombre_fr(x, decimales) == attendu
+
+
+@pytest.mark.parametrize("x, attendu", [
+    (2.25, "+2,3 %"), (-2.25, "-2,3 %"), (0.04, "0,0 %"), (-0.04, "0,0 %"), (0.05, "+0,1 %"),
+    (-3.0, "-3,0 %"),
+])
+def test_variation_fr_comme_le_web(x, attendu):
+    """Comme ``formatPct`` du site : signe explicite, aucun signe quand la valeur arrondie est nulle (sert au PDF
+    et aux lignes de risque du courriel de publication)."""
+    from sahelapi.exports.contexte import variation_fr
+
+    assert variation_fr(x) == attendu
+
+
+def _prix_en_demi(bd, nom="Boromo", cereale="mais"):
+    """Prix « en demi » pour la réunion de décembre 2026 : dernier prix 312,5, prévision 340,5 (référence aussi),
+    intervalle 300,5 à 380,5 FCFA/kg. Le site affiche 313, 341, 301 et 381."""
+    mid = bd.query(Marche).filter(Marche.nom == nom).one().market_id
+    n = bd.query(Prevision).filter(Prevision.market_id == mid, Prevision.cereale == cereale,
+                                   Prevision.mois_cible == "2027-01").update(
+        {"dernier_prix": 312.5, "prevision": 340.5, "naive_corrigee": 340.5, "borne_basse": 300.5,
+         "borne_haute": 380.5})
+    assert n >= 1
+    bd.commit()
+    return mid
+
+
+def test_pdf_arrondit_les_prix_comme_le_web(client_connecte, base_archives):
+    _prix_en_demi(base_archives)
+    ligne = next(l for l in _lignes(client_connecte) if (l["marche"], l["cereale"]) == ("Boromo", "mais"))
+    assert (ligne["dernier_prix"], ligne["prevision"]) == (312.5, 340.5)  # valeurs servies au site
+    _selectionner(base_archives, _compte_id(base_archives), ("Boromo", "mais"))
+    t = texte_pdf(client_connecte.get(f"{EX}/2026-12/note.pdf").content)
+    for attendu in ("313", "341", "301 à 381"):
+        assert attendu in t, attendu
+    for arrondi_bancaire in ("312", "340", "300 à 380"):
+        assert arrondi_bancaire not in t, arrondi_bancaire
+
+
+def test_excel_garde_la_valeur_servie(client_connecte, base_archives):
+    """Le classeur garde la valeur servie au site (une décimale, format « #,##0.0 ») : 312,5 s'affiche 312,5,
+    jamais 312 ; aucun arrondi propre au classeur."""
+    _prix_en_demi(base_archives)
+    ws = load_workbook(io.BytesIO(client_connecte.get(f"{EX}/2026-12/liste.xlsx").content))["Liste"]
+    entetes = [c.value for c in ws[1]]
+    ligne = next(r for r in ws.iter_rows(min_row=2) if r[0].value == "Boromo" and r[2].value == "maïs")
+    for titre, valeur in (("Prévision (FCFA/kg)", 340.5), ("Dernier prix (FCFA/kg)", 312.5)):
+        cellule = ligne[entetes.index(titre)]
+        assert cellule.value == valeur and cellule.number_format == "#,##0.0", titre
