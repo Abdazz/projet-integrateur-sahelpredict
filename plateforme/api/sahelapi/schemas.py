@@ -344,6 +344,60 @@ class CompteAdmin(BaseModel):
         return libelles.STATUTS_COMPTE[self.statut]
 
 
+LONGUEUR_MAX_CHAMP_COMPTE = 200
+LONGUEUR_MAX_COURRIEL = 254
+_CHAMPS_COMPTE = {"nom": "le nom", "organisation": "l'organisation", "fonction": "la fonction"}
+
+
+class CreationCompteEntree(BaseModel):
+    """Compte créé par un administrateur depuis l'interface (mêmes longueurs que la demande d'accès)."""
+
+    courriel: str = Field(json_schema_extra={"minLength": 3, "maxLength": LONGUEUR_MAX_COURRIEL})
+    nom: str = Field(json_schema_extra={"minLength": 1, "maxLength": LONGUEUR_MAX_CHAMP_COMPTE})
+    organisation: str = Field(json_schema_extra={"minLength": 1, "maxLength": LONGUEUR_MAX_CHAMP_COMPTE})
+    fonction: str = Field(json_schema_extra={"minLength": 1, "maxLength": LONGUEUR_MAX_CHAMP_COMPTE})
+    role: Literal["utilisateur", "administrateur"]
+
+    @field_validator("courriel")
+    @classmethod
+    def _courriel(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) > LONGUEUR_MAX_COURRIEL:
+            raise PydanticCustomError(
+                "courriel_trop_long", f"Le courriel ne doit pas dépasser {LONGUEUR_MAX_COURRIEL} caractères."
+            )
+        try:
+            return courriel_plausible(v)
+        except ValueError:
+            raise PydanticCustomError("courriel_invalide", "Courriel invalide.") from None
+
+    @field_validator("nom", "organisation", "fonction")
+    @classmethod
+    def _texte(cls, v: str, info) -> str:
+        v = v.strip()
+        champ = _CHAMPS_COMPTE[info.field_name]
+        if not v:
+            raise PydanticCustomError("champ_vide", f"Renseignez {champ}.")
+        if len(v) > LONGUEUR_MAX_CHAMP_COMPTE:
+            raise PydanticCustomError(
+                "champ_trop_long",
+                f"{champ[0].upper()}{champ[1:]} ne doit pas dépasser {LONGUEUR_MAX_CHAMP_COMPTE} caractères.",
+            )
+        return v
+
+
+class LienAccesSortie(BaseModel):
+    """Lien d'accès (usage unique, 72 h) remis une seule fois à l'administrateur, avec le compte concerné.
+
+    ``courriel_envoye`` est vrai si le même lien est aussi parti par courriel (courriels actifs et envoi réussi).
+    """
+
+    compte: CompteAdmin
+    lien: str
+    lien_expire_le: datetime
+    courriel_envoye: bool
+
+
 class CompteursComptes(BaseModel):
     en_attente: int
     actif: int

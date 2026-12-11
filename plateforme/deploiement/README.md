@@ -89,7 +89,11 @@ Le garde-fou des liens analyse les adresses (hôte exact) : si le serveur SMTP 
 
 ## 6. Créer un compte
 
-L'accès est réservé à l'équipe et à l'enseignant ; la demande d'accès publique est fermée tant que la formalité auprès de l'ARCOD n'est pas faite. Depuis le serveur (`compose.sh` du dossier `courante/plateforme/deploiement`) :
+L'accès est réservé à l'équipe et à l'enseignant ; la demande d'accès publique est fermée tant que la formalité auprès de l'ARCOD n'est pas faite.
+
+**Depuis le site (à privilégier).** Un administrateur connecté ouvre « Administration », puis « Comptes » : « Créer un compte » (courriel, nom, organisation, fonction, rôle) crée un compte actif et affiche une seule fois son lien d'accès personnel (usage unique, valable 72 heures), avec un bouton « Copier le lien » ; si les courriels sont actifs, le même lien part aussi par courriel. Sur un compte actif, « Nouveau lien d'accès » (après confirmation) en crée un nouveau et rend les précédents inutilisables, par exemple si la personne a laissé expirer le sien ou a oublié son mot de passe pendant que les courriels sont désactivés. L'administrateur transmet le lien par ses propres moyens ; il n'est ni journalisé (actions « Compte créé sur invitation » et « Lien d'accès créé », avec l'administrateur et sans le jeton), ni réaffiché, ni mis en cache (en-tête `Cache-Control: no-store`). Fermer le panneau perd le lien : en créer un nouveau au besoin.
+
+**En ligne de commande (toujours disponible, par exemple pour le premier administrateur).** Depuis le serveur (`compose.sh` du dossier `courante/plateforme/deploiement`) :
 
 ```bash
 compose.sh exec -T api python -m taches.comptes inviter COURRIEL --nom "..." --organisation "..." --fonction "..." [--admin]

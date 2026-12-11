@@ -1,4 +1,4 @@
-"""Administration des comptes (administrateurs) : liste, décisions, rôles, suppression."""
+"""Administration des comptes (administrateurs) : liste, création, liens d'accès, décisions, rôles, suppression."""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from .. import gestion_comptes
 from ..db import session
-from ..gestion_comptes import AccesRefuse, ActionInterdite, CompteInconnu, ErreurCompte
+from ..gestion_comptes import AccesRefuse, ActionInterdite, CompteInconnu, ErreurCompte, LienAcces
 from ..modeles import Compte
-from ..schemas import CompteAdmin, CompteursComptes, PageComptes, RefusEntree, RoleEntree
+from ..schemas import (
+    CompteAdmin, CompteursComptes, CreationCompteEntree, LienAccesSortie, PageComptes, RefusEntree, RoleEntree,
+)
 from ..securite import adresse_ip, administrateur
 
 PAR_PAGE = 25
@@ -69,6 +71,43 @@ def lister_comptes(
         elements=[CompteAdmin.model_validate(c) for c in comptes], total=total, page=page,
         par_page=PAR_PAGE, compteurs=_compteurs(bd),
     )
+
+
+def _lien_sortie(reponse: Response, compte: Compte, lien: LienAcces) -> LienAccesSortie:
+    """Réponse qui porte un lien d'accès : jamais mise en cache (le lien n'est remis qu'une fois)."""
+    reponse.headers["Cache-Control"] = "no-store"
+    return LienAccesSortie(
+        compte=CompteAdmin.model_validate(compte), lien=lien.adresse, lien_expire_le=lien.expire_le,
+        courriel_envoye=lien.courriel_envoye,
+    )
+
+
+@routeur.post("/comptes", response_model=LienAccesSortie, status_code=201)
+def creer_compte(
+    corps: CreationCompteEntree, reponse: Response, acteur: Compte = Depends(administrateur),
+    ip: str = Depends(adresse_ip), bd: Session = Depends(session),
+) -> LienAccesSortie:
+    """Crée un compte actif sur invitation et renvoie, une seule fois, son lien d'accès (usage unique, 72 h).
+
+    Si les courriels sont actifs, le même lien part aussi par courriel (``courriel_envoye``). 409 si un compte
+    existe déjà pour ce courriel (sans tenir compte de la casse)."""
+    compte, lien = _executer(
+        gestion_comptes.inviter_compte, bd, corps.courriel, corps.nom, corps.organisation, corps.fonction,
+        admin=corps.role == "administrateur", acteur_id=acteur.id, ip=ip,
+    )
+    return _lien_sortie(reponse, compte, lien)
+
+
+@routeur.post("/comptes/{compte_id}/lien", response_model=LienAccesSortie)
+def creer_lien(
+    compte_id: int, reponse: Response, acteur: Compte = Depends(administrateur),
+    ip: str = Depends(adresse_ip), bd: Session = Depends(session),
+) -> LienAccesSortie:
+    """Nouveau lien d'accès (usage unique, 72 h) pour un compte actif ; les liens précédents deviennent
+    invalides. Rien n'est envoyé par courriel : l'administrateur transmet le lien par ses propres moyens."""
+    compte = _compte(bd, compte_id)
+    lien = _executer(gestion_comptes.nouveau_lien, bd, compte, acteur.id, ip)
+    return _lien_sortie(reponse, compte, lien)
 
 
 @routeur.post("/comptes/{compte_id}/valider", response_model=CompteAdmin)
