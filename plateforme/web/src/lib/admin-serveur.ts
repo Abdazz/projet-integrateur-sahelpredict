@@ -10,6 +10,8 @@ type Compte = components["schemas"]["CompteSortie"];
  * À appeler dans la mise en page de `/admin` ET dans chaque page : une mise en page n'est pas rejouée à
  * chaque navigation côté client. Aucun `loading.tsx` sous `/admin` : le statut 404 doit partir avant le flux.
  * `chargerMoi` est dédupliqué pour une requête : la coquille, la mise en page et la page partagent un seul GET /moi.
+ * `chargerMoi` renvoie `null` aussi bien sans session que lorsque l'API ne répond pas à GET /moi : une panne de
+ * l'API donne donc aussi un 404 sur `/admin` (accepté : le brief demande `notFound()` dès qu'il n'y a pas de compte).
  */
 export async function exigerAdministrateur(): Promise<Compte> {
   const moi = await chargerMoi();

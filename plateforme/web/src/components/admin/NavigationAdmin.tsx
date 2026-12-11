@@ -24,7 +24,7 @@ export function NavigationAdmin() {
   const chemin = usePathname();
   return (
     <nav aria-label="Administration" className="-mx-4 min-w-0 overflow-x-auto border-b border-bordure px-4 sm:mx-0 sm:overflow-visible sm:px-0">
-      <ul className="flex w-max gap-1 pt-1 sm:w-auto sm:flex-wrap">
+      <ul className="flex w-max gap-1 pt-1 pb-1 sm:w-auto sm:flex-wrap sm:pb-0">
         {ENTREES.map(({ href, libelle }) => {
           const courant = actif(chemin, href);
           return (

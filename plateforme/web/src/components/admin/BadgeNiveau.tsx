@@ -13,12 +13,12 @@ const STYLES: Record<"ok" | "attention" | "bloquant", Style> = {
   ok: {
     icone: Check,
     glyphe: "✓",
-    classes: "border border-bordure-forte bg-donnee-stable text-[#1b1f33] dark:text-texte",
+    classes: "border border-bordure-forte bg-donnee-stable text-texte",
   },
   attention: {
     icone: TriangleAlert,
     glyphe: "⚠",
-    classes: "border border-bordure-forte bg-donnee-hausse text-[#1b1f33] dark:text-[#12141d]",
+    classes: "border border-bordure-forte bg-donnee-hausse text-texte dark:text-fond",
   },
   bloquant: {
     icone: X,
