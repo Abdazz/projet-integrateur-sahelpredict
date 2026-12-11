@@ -1,4 +1,6 @@
 # Services locaux de la plateforme SahelPredict (démonstration locale seulement).
+# Point d'entrée unique : Caddy sur http://localhost:3000 (/api/* vers l'API, le reste vers l'interface).
+# Tous les ports publiés sont liés à la boucle locale (127.0.0.1) : rien n'est exposé au réseau.
 services:
   db:
     image: postgres:17-alpine
@@ -8,7 +10,8 @@ services:
       POSTGRES_PASSWORD: sahelpredict
       POSTGRES_DB: sahelpredict
     ports:
-      - "5434:5432"
+      # Lié à la boucle locale seulement : jamais exposé au réseau.
+      - "127.0.0.1:5434:5432"
     volumes:
       - sahelpredict_pgdata:/var/lib/postgresql/data
       - ./initdb:/docker-entrypoint-initdb.d:ro
@@ -21,8 +24,9 @@ services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      # Liens de réinitialisation et d'accès lisibles ici : boucle locale seulement.
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   api:
     build:
@@ -42,8 +46,14 @@ services:
       SAHELPREDICT_SMTP_PORT: "1025"
       SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
       SAHELPREDICT_URL_WEB: http://localhost:3000
+    # Adresse du client : seul Caddy (adresse fixe ci-dessous) est cru pour X-Forwarded-For.
+    command: ["uvicorn", "sahelapi.app:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips=172.30.41.10"]
     ports:
       - "127.0.0.1:8000:8000"
+    networks:
+      - default
+      - relais
 
   web:
     build:
@@ -55,8 +65,31 @@ services:
     environment:
       SAHELPREDICT_API_INTERNE: http://api:8000
       SAHELPREDICT_ORIGINE_WEB: http://localhost:3000
+    # Plus de port publié : l'interface n'est joignable que par Caddy (réseau interne).
+    networks:
+      - default
+      - relais
+
+  caddy:
+    image: caddy:2.11.1-alpine
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
     ports:
       - "127.0.0.1:3000:3000"
+    networks:
+      relais:
+        ipv4_address: 172.30.41.10
+
+networks:
+  relais:
+    ipam:
+      config:
+        - subnet: 172.30.41.0/24
 
 volumes:
   sahelpredict_pgdata:

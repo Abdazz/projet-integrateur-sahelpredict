@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Pas d'en-tête X-Powered-By (les autres en-têtes de sécurité sont posés par Caddy, voir plateforme/caddy).
+  poweredByHeader: false,
   async headers() {
     return [
       {
@@ -14,6 +16,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Relais /api pour le développement sans Docker (`next dev`). Dans la pile Docker, le navigateur
+  // n'atteint jamais ce relais : Caddy envoie /api/* directement à l'API, avec l'adresse réelle du client.
   async rewrites() {
     return [
       {
