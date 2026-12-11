@@ -9,6 +9,7 @@ toujours au moins un administrateur actif.
 """
 import functools
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, or_, select, text, update
@@ -20,10 +21,10 @@ from . import libelles
 from .audit import journaliser
 from .config import reglages
 from .confiance import NBSP
-from .modeles import Compte, EntreeJournal, Tentative
+from .modeles import Compte, EntreeJournal, JetonReinitialisation, Tentative
 from .schemas import controler_motif_refus, courriel_plausible
 from .securite import (
-    creer_jeton_reinitialisation, fermer_sessions, hacher, normaliser_courriel,
+    creer_jeton_reinitialisation, empreinte, fermer_sessions, hacher, normaliser_courriel,
     supprimer_jetons_inutilises,
 )
 
@@ -47,6 +48,19 @@ class ActionInterdite(ErreurCompte):
 
 class AccesRefuse(ActionInterdite):
     """L'acteur n'est plus un administrateur actif (traduite en 403 par l'API)."""
+
+
+class CompteExistant(ActionInterdite):
+    """Le courriel est déjà celui d'un compte (traduite en 409 par l'API)."""
+
+
+@dataclass(frozen=True)
+class LienAcces:
+    """Lien d'accès remis à l'administrateur (jamais journalisé) : adresse, expiration et envoi par courriel."""
+
+    adresse: str
+    expire_le: datetime
+    courriel_envoye: bool = False
 
 
 def _transaction(f):
@@ -77,13 +91,18 @@ def _relire(bd: Session, id_: int) -> Compte | None:
     ).scalar_one_or_none()
 
 
-def _verrouiller(bd: Session, compte: Compte, acteur_id: int | None) -> Compte:
-    """Prend le verrou des administrateurs, relit l'acteur et la cible et renvoie la cible à jour."""
+def _verifier_acteur(bd: Session, acteur_id: int | None) -> None:
+    """Prend le verrou des administrateurs et vérifie que l'acteur (s'il y en a un) l'est toujours."""
     bd.execute(text("SELECT pg_advisory_xact_lock(hashtext('sahelpredict:administrateurs'))"))
     if acteur_id is not None:
         acteur = _relire(bd, acteur_id)
         if acteur is None or acteur.role != "administrateur" or acteur.statut != "actif":
             raise AccesRefuse("Accès réservé aux administrateurs")
+
+
+def _verrouiller(bd: Session, compte: Compte, acteur_id: int | None) -> Compte:
+    """Prend le verrou des administrateurs, relit l'acteur et la cible et renvoie la cible à jour."""
+    _verifier_acteur(bd, acteur_id)
     cible = _relire(bd, compte.id)
     if cible is None:
         raise CompteInconnu(f"Compte inconnu{NBSP}: n° {compte.id}.")
@@ -103,9 +122,10 @@ def lien_reinitialisation(jeton: str) -> str:
     return f"{reglages().url_web}/reinitialiser?jeton={jeton}"
 
 
-def _courriel_ouverture(compte: Compte, jeton: str, introduction: str) -> None:
-    """Courriel d'ouverture d'accès (lien de 72 h) ; ses erreurs sont absorbées (type seul journalisé)."""
-    courriels.envoyer_sans_erreur(
+def _courriel_ouverture(compte: Compte, jeton: str, introduction: str) -> bool:
+    """Courriel d'ouverture d'accès (lien de 72 h) ; ses erreurs sont absorbées (type seul journalisé).
+    Renvoie vrai si le courriel est parti."""
+    return courriels.envoyer_sans_erreur(
         compte.courriel, "Votre accès à SahelPredict est ouvert",
         f"Bonjour {compte.nom},\n\n{introduction} "
         f"Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures{NBSP}:"
@@ -337,28 +357,42 @@ def creer(
 
 
 def _courriel_nouveau(bd: Session, courriel: str) -> str:
-    """Courriel normalisé, plausible et encore libre (sinon ``ErreurCompte``)."""
+    """Courriel normalisé, plausible et encore libre (sinon ``ErreurCompte`` ou ``CompteExistant``)."""
     courriel = normaliser_courriel(courriel)
     try:
         courriel_plausible(courriel)
     except ValueError:
         raise ErreurCompte("Courriel invalide.") from None
     if bd.execute(select(Compte.id).where(Compte.courriel == courriel)).first():
-        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.")
+        raise CompteExistant(f"Un compte existe déjà pour {courriel}.")
     return courriel
 
 
+def _creer_lien(bd: Session, compte_id: int) -> tuple[str, datetime]:
+    """Nouveau jeton d'accès (usage unique, 72 h ; les précédents non utilisés sont supprimés) et son
+    expiration. Ne valide pas la transaction."""
+    jeton = creer_jeton_reinitialisation(bd, compte_id, DUREE_LIEN_ACCES)
+    bd.flush()
+    expire_le = bd.execute(
+        select(JetonReinitialisation.expire_le).where(JetonReinitialisation.empreinte == empreinte(jeton))
+    ).scalar_one()
+    return jeton, expire_le
+
+
 @_transaction
-def inviter(
+def inviter_compte(
     bd: Session, courriel: str, nom: str, organisation: str, fonction: str, admin: bool = False,
-) -> tuple[Compte, str]:
-    """Crée un compte actif sur invitation (ligne de commande) et renvoie ``(compte, lien)``.
+    acteur_id: int | None = None, ip: str | None = None,
+) -> tuple[Compte, LienAcces]:
+    """Crée un compte actif sur invitation et renvoie ``(compte, lien)``.
 
     Le compte reçoit une empreinte aléatoire inutilisable : la personne choisit son mot de passe par le
     lien (usage unique, 72 h), que l'administrateur lui transmet par ses propres moyens. Si les courriels
     sont actifs, le même lien part aussi par courriel (garde-fou des adresses compris). Le journal
-    (``compte_invite``) ne contient jamais le jeton.
+    (``compte_invite``, acteur et adresse IP pour l'administration web, origine « ligne de commande »
+    sinon) ne contient jamais le jeton.
     """
+    _verifier_acteur(bd, acteur_id)
     courriel = _courriel_nouveau(bd, courriel)
     compte = Compte(
         courriel=courriel, nom=nom, organisation=organisation, fonction=fonction,
@@ -370,24 +404,42 @@ def inviter(
     try:
         bd.flush()
     except IntegrityError:
-        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.") from None
-    jeton = creer_jeton_reinitialisation(bd, compte.id, DUREE_LIEN_ACCES)
-    journaliser(bd, "compte_invite", cible=_cible(compte), details={**ORIGINE_CLI, "role": compte.role})
+        raise CompteExistant(f"Un compte existe déjà pour {courriel}.") from None
+    jeton, expire_le = _creer_lien(bd, compte.id)
+    journaliser(bd, "compte_invite", acteur_id=acteur_id, cible=_cible(compte),
+                details=_details(acteur_id, role=compte.role), ip=ip)
     bd.commit()
-    if reglages().courriels_actifs:
-        _courriel_ouverture(compte, jeton, "Un compte SahelPredict a été créé pour vous par l'équipe.")
-    return compte, lien_reinitialisation(jeton)
+    envoye = bool(reglages().courriels_actifs) and _courriel_ouverture(
+        compte, jeton, "Un compte SahelPredict a été créé pour vous par l'équipe."
+    )
+    return compte, LienAcces(lien_reinitialisation(jeton), expire_le, envoye)
+
+
+def inviter(
+    bd: Session, courriel: str, nom: str, organisation: str, fonction: str, admin: bool = False,
+) -> tuple[Compte, str]:
+    """Ligne de commande : comme ``inviter_compte``, renvoie ``(compte, adresse du lien)``."""
+    compte, lien = inviter_compte(bd, courriel, nom, organisation, fonction, admin)
+    return compte, lien.adresse
 
 
 @_transaction
-def lien_acces(bd: Session, compte: Compte) -> str:
+def nouveau_lien(
+    bd: Session, compte: Compte, acteur_id: int | None = None, ip: str | None = None,
+) -> LienAcces:
     """Crée un nouveau lien d'accès (usage unique, 72 h) pour un compte actif et le renvoie ; les liens
     précédents non utilisés sont invalidés. Rien n'est envoyé : l'administrateur transmet le lien par ses
     propres moyens. Journal ``lien_acces_cree`` (sans le jeton)."""
-    cible = _verrouiller(bd, compte, None)  # sérialisé avec une désactivation simultanée
+    cible = _verrouiller(bd, compte, acteur_id)  # sérialisé avec une désactivation simultanée
     if cible.statut != "actif":
-        raise ErreurCompte("Lien possible seulement pour un compte actif.")
-    jeton = creer_jeton_reinitialisation(bd, cible.id, DUREE_LIEN_ACCES)
-    journaliser(bd, "lien_acces_cree", cible=_cible(cible), details=dict(ORIGINE_CLI))
+        raise ActionInterdite("Lien possible seulement pour un compte actif.")
+    jeton, expire_le = _creer_lien(bd, cible.id)
+    journaliser(bd, "lien_acces_cree", acteur_id=acteur_id, cible=_cible(cible),
+                details=_details(acteur_id), ip=ip)
     bd.commit()
-    return lien_reinitialisation(jeton)
+    return LienAcces(lien_reinitialisation(jeton), expire_le)
+
+
+def lien_acces(bd: Session, compte: Compte) -> str:
+    """Ligne de commande : comme ``nouveau_lien``, renvoie l'adresse du lien."""
+    return nouveau_lien(bd, compte).adresse

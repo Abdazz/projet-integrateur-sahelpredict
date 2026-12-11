@@ -590,6 +590,52 @@
         "title": "ControleSortie",
         "type": "object"
       },
+      "CreationCompteEntree": {
+        "description": "Compte créé par un administrateur depuis l'interface (mêmes longueurs que la demande d'accès).",
+        "properties": {
+          "courriel": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Courriel",
+            "type": "string"
+          },
+          "fonction": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Fonction",
+            "type": "string"
+          },
+          "nom": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nom",
+            "type": "string"
+          },
+          "organisation": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Organisation",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "utilisateur",
+              "administrateur"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courriel",
+          "nom",
+          "organisation",
+          "fonction",
+          "role"
+        ],
+        "title": "CreationCompteEntree",
+        "type": "object"
+      },
       "DecompteNotifications": {
         "description": "Courriels de la dernière publication, par statut d'envoi.",
         "properties": {
@@ -1105,6 +1151,35 @@
           "action"
         ],
         "title": "IndicateurSortie",
+        "type": "object"
+      },
+      "LienAccesSortie": {
+        "description": "Lien d'accès (usage unique, 72 h) remis une seule fois à l'administrateur, avec le compte concerné.\n\n``courriel_envoye`` est vrai si le même lien est aussi parti par courriel (courriels actifs et envoi réussi).",
+        "properties": {
+          "compte": {
+            "$ref": "#/components/schemas/CompteAdmin"
+          },
+          "courriel_envoye": {
+            "title": "Courriel Envoye",
+            "type": "boolean"
+          },
+          "lien": {
+            "title": "Lien",
+            "type": "string"
+          },
+          "lien_expire_le": {
+            "format": "date-time",
+            "title": "Lien Expire Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "compte",
+          "lien",
+          "lien_expire_le",
+          "courriel_envoye"
+        ],
+        "title": "LienAccesSortie",
         "type": "object"
       },
       "LignePrevision": {
@@ -2830,6 +2905,43 @@
           }
         },
         "summary": "Lister Comptes"
+      },
+      "post": {
+        "description": "Crée un compte actif sur invitation et renvoie, une seule fois, son lien d'accès (usage unique, 72 h).\n\nSi les courriels sont actifs, le même lien part aussi par courriel (``courriel_envoye``). 409 si un compte\nexiste déjà pour ce courriel (sans tenir compte de la casse).",
+        "operationId": "creer_compte_api_v1_admin_comptes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreationCompteEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LienAccesSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Creer Compte"
       }
     },
     "/api/v1/admin/comptes/{compte_id}": {
@@ -2901,6 +3013,46 @@
           }
         },
         "summary": "Desactiver"
+      }
+    },
+    "/api/v1/admin/comptes/{compte_id}/lien": {
+      "post": {
+        "description": "Nouveau lien d'accès (usage unique, 72 h) pour un compte actif ; les liens précédents deviennent\ninvalides. Rien n'est envoyé par courriel : l'administrateur transmet le lien par ses propres moyens.",
+        "operationId": "creer_lien_api_v1_admin_comptes__compte_id__lien_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "compte_id",
+            "required": true,
+            "schema": {
+              "title": "Compte Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LienAccesSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Creer Lien"
       }
     },
     "/api/v1/admin/comptes/{compte_id}/reactiver": {

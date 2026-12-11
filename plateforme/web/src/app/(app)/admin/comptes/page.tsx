@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CreationCompte } from "@/components/admin/comptes/CreationCompte";
 import { FiltresComptes } from "@/components/admin/comptes/FiltresComptes";
 import { PaginationComptes } from "@/components/admin/comptes/PaginationComptes";
 import { TableauComptes } from "@/components/admin/comptes/TableauComptes";
@@ -50,9 +51,15 @@ export default async function PageComptes({ searchParams }: Parametres) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-3xl leading-tight font-bold tracking-tight md:text-4xl">Comptes</h1>
-        <p className="text-base text-texte-doux">Valider ou refuser les demandes d&apos;accès, gérer les rôles et les suppressions.</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl leading-tight font-bold tracking-tight md:text-4xl">Comptes</h1>
+          <p className="text-base text-texte-doux">
+            Créer des comptes, valider ou refuser les demandes d&apos;accès, remettre un lien d&apos;accès, gérer les rôles et
+            les suppressions.
+          </p>
+        </div>
+        <CreationCompte />
       </header>
       <FiltresComptes parametres={parametres} compteurs={compteurs} />
       <p className="text-base">

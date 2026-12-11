@@ -266,7 +266,7 @@ describe("TableauComptes", () => {
     expect(screen.getByText("Aucun compte ne correspond à ces critères.")).toBeInTheDocument();
   });
 
-  test("noms accessibles exacts des sept boutons", () => {
+  test("noms accessibles exacts des huit boutons", () => {
     const NBSP = "\u00a0";
     const en = compte({ id: 1, nom: "Ana", courriel: "1@x.org", statut: "en_attente" });
     const actif = compte({ id: 2, nom: "Bob", courriel: "2@x.org" });
@@ -279,8 +279,10 @@ describe("TableauComptes", () => {
       "Refuser la demande de Ana",
       "Désactiver le compte de Bob",
       `Rendre administrateur${NBSP}: Bob`,
+      "Nouveau lien d'accès pour Bob",
       "Désactiver le compte de Cléo",
       "Retirer le rôle d'administrateur à Cléo",
+      "Nouveau lien d'accès pour Cléo",
       "Supprimer le compte de Cléo",
       "Réactiver le compte de Dan",
       "Supprimer le compte de Dan",

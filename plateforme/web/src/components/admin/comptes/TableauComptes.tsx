@@ -10,10 +10,12 @@ import {
   LIBELLES_ACTIONS,
   suffixeNomAccessible,
   type Action,
+  type ActionStatut,
   type CompteAdmin,
 } from "@/lib/admin/comptes";
 import { formatDateHeure } from "@/lib/format";
 import { DialogueConfirmation } from "./DialogueConfirmation";
+import { DialogueNouveauLien } from "./DialogueNouveauLien";
 import { DialogueRefus } from "./DialogueRefus";
 
 const NBSP = " ";
@@ -26,7 +28,7 @@ const BOUTON_PRINCIPAL = `${BOUTON} bg-marque text-primary-foreground hover:opac
 const BOUTON_SECONDAIRE = `${BOUTON} border border-bordure-forte bg-fond text-texte hover:bg-surface`;
 
 /** Texte des boîtes de confirmation (désactiver, retirer le rôle, supprimer). */
-function confirmation(action: Action, nom: string) {
+function confirmation(action: ActionStatut, nom: string) {
   switch (action) {
     case "desactiver":
       return {
@@ -110,7 +112,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
     return zoneMessage.current;
   }
 
-  async function executer(action: Action, compte: CompteAdmin, motif?: string, viaDialogue = false): Promise<string | undefined> {
+  async function executer(action: ActionStatut, compte: CompteAdmin, motif?: string, viaDialogue = false): Promise<string | undefined> {
     setEnCours(true);
     setMessage(undefined);
     setErreur(undefined);
@@ -127,7 +129,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
   }
 
   async function declencher(action: Action, compte: CompteAdmin) {
-    if (action === "refuser" || ACTIONS_CONFIRMEES.includes(action)) {
+    if (action === "lien" || action === "refuser" || ACTIONS_CONFIRMEES.includes(action)) {
       setDialogue({ action, compte });
       setOuvert(true);
       return;
@@ -139,7 +141,8 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
     }
   }
 
-  const actif = dialogue ? confirmation(dialogue.action, dialogue.compte.nom) : null;
+  const confirmee = dialogue && dialogue.action !== "lien" && dialogue.action !== "refuser" ? dialogue.action : null;
+  const actif = dialogue && confirmee ? confirmation(confirmee, dialogue.compte.nom) : null;
 
   return (
     <div className="space-y-4">
@@ -240,8 +243,15 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
         finalFocus={focusFinal}
         onEnvoyer={(motif) => (dialogue ? executer("refuser", dialogue.compte, motif, true) : undefined)}
       />
+      <DialogueNouveauLien
+        open={ouvert && dialogue?.action === "lien"}
+        compte={dialogue?.compte ?? null}
+        onOpenChange={(o) => {
+          if (!o) setOuvert(false);
+        }}
+      />
       <DialogueConfirmation
-        open={ouvert && dialogue !== null && dialogue.action !== "refuser"}
+        open={ouvert && confirmee !== null}
         titre={actif?.titre ?? ""}
         description={actif?.description ?? ""}
         libelleConfirmer={actif?.libelle ?? ""}
@@ -249,7 +259,7 @@ export function TableauComptes({ comptes, moiCourriel }: { comptes: CompteAdmin[
           if (!o) setOuvert(false);
         }}
         finalFocus={focusFinal}
-        onConfirmer={() => (dialogue ? executer(dialogue.action, dialogue.compte, undefined, true) : undefined)}
+        onConfirmer={() => (dialogue && confirmee ? executer(confirmee, dialogue.compte, undefined, true) : undefined)}
       />
     </div>
   );

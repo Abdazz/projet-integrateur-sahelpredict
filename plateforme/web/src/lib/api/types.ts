@@ -35,7 +35,14 @@ export interface paths {
         /** Lister Comptes */
         get: operations["lister_comptes_api_v1_admin_comptes_get"];
         put?: never;
-        post?: never;
+        /**
+         * Creer Compte
+         * @description Crée un compte actif sur invitation et renvoie, une seule fois, son lien d'accès (usage unique, 72 h).
+         *
+         *     Si les courriels sont actifs, le même lien part aussi par courriel (``courriel_envoye``). 409 si un compte
+         *     existe déjà pour ce courriel (sans tenir compte de la casse).
+         */
+        post: operations["creer_compte_api_v1_admin_comptes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -70,6 +77,27 @@ export interface paths {
         put?: never;
         /** Desactiver */
         post: operations["desactiver_api_v1_admin_comptes__compte_id__desactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/comptes/{compte_id}/lien": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creer Lien
+         * @description Nouveau lien d'accès (usage unique, 72 h) pour un compte actif ; les liens précédents deviennent
+         *     invalides. Rien n'est envoyé par courriel : l'administrateur transmet le lien par ses propres moyens.
+         */
+        post: operations["creer_lien_api_v1_admin_comptes__compte_id__lien_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1101,6 +1129,25 @@ export interface components {
             valeur?: number | null;
         };
         /**
+         * CreationCompteEntree
+         * @description Compte créé par un administrateur depuis l'interface (mêmes longueurs que la demande d'accès).
+         */
+        CreationCompteEntree: {
+            /** Courriel */
+            courriel: string;
+            /** Fonction */
+            fonction: string;
+            /** Nom */
+            nom: string;
+            /** Organisation */
+            organisation: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "utilisateur" | "administrateur";
+        };
+        /**
          * DecompteNotifications
          * @description Courriels de la dernière publication, par statut d'envoi.
          */
@@ -1278,6 +1325,24 @@ export interface components {
             valeur: number | null;
             /** Valeur Texte */
             valeur_texte: string;
+        };
+        /**
+         * LienAccesSortie
+         * @description Lien d'accès (usage unique, 72 h) remis une seule fois à l'administrateur, avec le compte concerné.
+         *
+         *     ``courriel_envoye`` est vrai si le même lien est aussi parti par courriel (courriels actifs et envoi réussi).
+         */
+        LienAccesSortie: {
+            compte: components["schemas"]["CompteAdmin"];
+            /** Courriel Envoye */
+            courriel_envoye: boolean;
+            /** Lien */
+            lien: string;
+            /**
+             * Lien Expire Le
+             * Format: date-time
+             */
+            lien_expire_le: string;
         };
         /** LignePrevision */
         LignePrevision: {
@@ -1834,6 +1899,39 @@ export interface operations {
             };
         };
     };
+    creer_compte_api_v1_admin_comptes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreationCompteEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LienAccesSortie"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     supprimer_api_v1_admin_comptes__compte_id__delete: {
         parameters: {
             query?: never;
@@ -1881,6 +1979,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompteAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_lien_api_v1_admin_comptes__compte_id__lien_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LienAccesSortie"];
                 };
             };
             /** @description Validation Error */
