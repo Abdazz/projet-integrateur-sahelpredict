@@ -2,10 +2,11 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { ChampTexte } from "@/components/formulaires/ChampTexte";
+import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires/erreursFormulaire";
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU, messageDErreur } from "@/lib/api/erreurs";
-import { erreurCourriel, erreurObligatoire, focaliserPremiereErreur } from "@/lib/validation";
+import { erreurCourriel, erreurObligatoire } from "@/lib/validation";
 import { BoutonEnvoi, LienTexte } from "./elements";
 
 const CHAMPS = ["nom", "organisation", "fonction", "courriel", "motif"] as const;
@@ -19,6 +20,8 @@ export function FormulaireDemande() {
   const [confirmation, setConfirmation] = useState<string>();
   const [enCours, setEnCours] = useState(false);
   const [longueurMotif, setLongueurMotif] = useState(0);
+  const [tentative, setTentative] = useState(0);
+  useFocusPremiereErreur(formulaire, tentative);
 
   async function soumettre(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
@@ -42,7 +45,7 @@ export function FormulaireDemande() {
     setMessageApi(undefined);
     const enErreur = CHAMPS.filter((n) => prochaines[n]);
     if (enErreur.length > 0) {
-      if (formulaire.current) focaliserPremiereErreur(formulaire.current, [...enErreur]);
+      setTentative((t) => t + 1);
       return;
     }
 
@@ -82,7 +85,9 @@ export function FormulaireDemande() {
 
   return (
     <form ref={formulaire} onSubmit={soumettre} noValidate className="space-y-5">
+      <AnnonceErreurs nombre={Object.values(erreurs).filter(Boolean).length} />
       <MessageErreur>{messageApi}</MessageErreur>
+      <p className="text-sm text-texte-doux">Tous les champs sont obligatoires.</p>
       <ChampTexte label="Nom et prénom" name="nom" autoComplete="name" required maxLength={200} erreur={erreurs.nom} />
       <div className="grid gap-5 sm:grid-cols-2">
         <ChampTexte

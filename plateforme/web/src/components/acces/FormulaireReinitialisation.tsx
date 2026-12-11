@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChampMotDePasse } from "@/components/formulaires/ChampTexte";
+import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires/erreursFormulaire";
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU, messageDErreur } from "@/lib/api/erreurs";
 import { LONGUEUR_MIN_MOT_DE_PASSE, erreurMotDePasseNouveau } from "@/lib/validation";
-import { BoutonEnvoi, LienTexte } from "./elements";
+import { BoutonEnvoi, EnteteAcces, LienTexte } from "./elements";
 
 const LIEN_INVALIDE = "Lien invalide ou expiré.";
 
@@ -22,6 +23,9 @@ export function FormulaireReinitialisation() {
   const [lienMort, setLienMort] = useState(false);
   const [termine, setTermine] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  const formulaire = useRef<HTMLFormElement>(null);
+  const [tentative, setTentative] = useState(0);
+  useFocusPremiereErreur(formulaire, tentative);
 
   // Lecture unique d'un système externe (l'adresse du navigateur) au montage : seul moyen d'éviter
   // un écart entre le rendu serveur et le rendu client.
@@ -40,8 +44,7 @@ export function FormulaireReinitialisation() {
 
   async function soumettre(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
-    const formulaire = evenement.currentTarget;
-    const d = new FormData(formulaire);
+    const d = new FormData(evenement.currentTarget);
     const nouveau = String(d.get("nouveau") ?? "");
     const confirmation = String(d.get("confirmation") ?? "");
     const prochaines = {
@@ -56,8 +59,7 @@ export function FormulaireReinitialisation() {
     setErreurs(prochaines);
     setMessageApi(undefined);
     if (prochaines.nouveau || prochaines.confirmation) {
-      const premier = prochaines.nouveau ? "nouveau" : "confirmation";
-      (formulaire.elements.namedItem(premier) as HTMLElement | null)?.focus();
+      setTentative((t) => t + 1);
       return;
     }
     if (!jeton) {
@@ -76,7 +78,8 @@ export function FormulaireReinitialisation() {
         return;
       }
       const message = messageDErreur(error);
-      if (response.status === 400 || message === LIEN_INVALIDE) setLienMort(true);
+      // Seul ce message de l'API désigne un jeton invalide ou expiré ; tout autre refus garde le formulaire.
+      if (message === LIEN_INVALIDE) setLienMort(true);
       setMessageApi(message);
     } catch {
       setMessageApi(MESSAGE_RESEAU);
@@ -84,52 +87,76 @@ export function FormulaireReinitialisation() {
     setEnCours(false);
   }
 
+  const titre = "Choisir votre mot de passe";
+
   if (termine) {
     return (
-      <div className="space-y-6">
-        <MessageConfirmation titre="Mot de passe enregistré">
-          <p>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
-        </MessageConfirmation>
-        <p className="text-sm">
-          <LienTexte href="/connexion">Aller à la connexion</LienTexte>
-        </p>
-      </div>
+      <>
+        <EnteteAcces titre={titre} />
+        <div className="space-y-6">
+          <MessageConfirmation titre="Mot de passe enregistré">
+            <p>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
+          </MessageConfirmation>
+          <p className="text-sm">
+            <LienTexte href="/connexion">Aller à la connexion</LienTexte>
+          </p>
+        </div>
+      </>
+    );
+  }
+
+  // Jeton pas encore lu : état neutre, sans formulaire (évite d'afficher puis de retirer les champs).
+  if (jeton === undefined) {
+    return (
+      <>
+        <EnteteAcces titre={titre} />
+        <div aria-busy="true" className="h-48" />
+      </>
     );
   }
 
   if (jeton === null || lienMort) {
     return (
-      <div className="space-y-6">
-        <MessageErreur>{messageApi ?? LIEN_INVALIDE}</MessageErreur>
-        <p className="text-base leading-7 text-texte-doux">
-          Le lien a peut-être déjà servi ou dépassé sa durée de validité de 72&nbsp;heures. Demandez-en un nouveau.
-        </p>
-        <p className="text-sm">
-          <LienTexte href="/mot-de-passe-oublie">Mot de passe oublié&nbsp;?</LienTexte>
-        </p>
-      </div>
+      <>
+        <EnteteAcces titre={titre} />
+        <div className="space-y-6">
+          <MessageErreur>{messageApi ?? LIEN_INVALIDE}</MessageErreur>
+          <p className="text-base leading-7 text-texte-doux">
+            Le lien a peut-être déjà servi ou dépassé sa durée de validité de 72&nbsp;heures. Demandez-en un nouveau.
+          </p>
+          <p className="text-sm">
+            <LienTexte href="/mot-de-passe-oublie">Mot de passe oublié&nbsp;?</LienTexte>
+          </p>
+        </div>
+      </>
     );
   }
 
   return (
-    <form onSubmit={soumettre} noValidate className="space-y-5">
-      <MessageErreur>{messageApi}</MessageErreur>
-      <ChampMotDePasse
-        label="Nouveau mot de passe"
-        name="nouveau"
-        autoComplete="new-password"
-        required
-        aide={`${LONGUEUR_MIN_MOT_DE_PASSE} caractères au minimum. Une phrase de passe facile à retenir convient très bien.`}
-        erreur={erreurs.nouveau}
-      />
-      <ChampMotDePasse
-        label="Confirmer le mot de passe"
-        name="confirmation"
-        autoComplete="new-password"
-        required
-        erreur={erreurs.confirmation}
-      />
-      <BoutonEnvoi enCours={enCours} libelle="Enregistrer le mot de passe" libelleEnCours="Enregistrement…" />
-    </form>
+    <>
+      <EnteteAcces titre={titre}>
+        Après ce choix, vous pourrez vous connecter. Toute session ouverte sur ce compte sera fermée.
+      </EnteteAcces>
+      <form ref={formulaire} onSubmit={soumettre} noValidate className="space-y-5">
+        <AnnonceErreurs nombre={Object.values(erreurs).filter(Boolean).length} />
+        <MessageErreur>{messageApi}</MessageErreur>
+        <ChampMotDePasse
+          label="Nouveau mot de passe"
+          name="nouveau"
+          autoComplete="new-password"
+          required
+          aide={`${LONGUEUR_MIN_MOT_DE_PASSE}\u00a0caractères au minimum. Une phrase de passe facile à retenir convient très bien.`}
+          erreur={erreurs.nouveau}
+        />
+        <ChampMotDePasse
+          label="Confirmer le mot de passe"
+          name="confirmation"
+          autoComplete="new-password"
+          required
+          erreur={erreurs.confirmation}
+        />
+        <BoutonEnvoi enCours={enCours} libelle="Enregistrer le mot de passe" libelleEnCours="Enregistrement…" />
+      </form>
+    </>
   );
 }

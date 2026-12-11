@@ -2,11 +2,12 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { ChampMotDePasse, ChampTexte } from "@/components/formulaires/ChampTexte";
+import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires/erreursFormulaire";
 import { MessageErreur } from "@/components/formulaires/MessageErreur";
 import { suiteSure } from "@/lib/acces";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU, messageDErreur } from "@/lib/api/erreurs";
-import { erreurCourriel, erreurObligatoire, focaliserPremiereErreur } from "@/lib/validation";
+import { erreurCourriel, erreurObligatoire } from "@/lib/validation";
 import { BoutonEnvoi, LienTexte } from "./elements";
 
 export function FormulaireConnexion({ suite }: { suite: string }) {
@@ -14,6 +15,8 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
   const [erreurs, setErreurs] = useState<{ courriel?: string; mot_de_passe?: string }>({});
   const [messageApi, setMessageApi] = useState<string>();
   const [enCours, setEnCours] = useState(false);
+  const [tentative, setTentative] = useState(0);
+  useFocusPremiereErreur(formulaire, tentative);
 
   async function soumettre(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
@@ -27,14 +30,7 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
     setErreurs(prochaines);
     setMessageApi(undefined);
     if (prochaines.courriel || prochaines.mot_de_passe) {
-      if (formulaire.current) {
-        focaliserPremiereErreur(
-          formulaire.current,
-          [prochaines.courriel && "courriel", prochaines.mot_de_passe && "mot_de_passe"].filter(
-            (n): n is string => Boolean(n),
-          ),
-        );
-      }
+      setTentative((t) => t + 1);
       return;
     }
 
@@ -57,6 +53,7 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
 
   return (
     <form ref={formulaire} onSubmit={soumettre} noValidate className="space-y-5">
+      <AnnonceErreurs nombre={Object.values(erreurs).filter(Boolean).length} />
       <MessageErreur>{messageApi}</MessageErreur>
       <ChampTexte
         label="Adresse de courriel"

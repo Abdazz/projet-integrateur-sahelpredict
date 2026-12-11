@@ -23,14 +23,3 @@ export function erreurMotDePasseNouveau(valeur: string): string | undefined {
   }
   return undefined;
 }
-
-/** Donne le focus au premier champ en erreur (par nom), pour guider la correction au clavier. */
-export function focaliserPremiereErreur(formulaire: HTMLFormElement, noms: string[]): void {
-  for (const nom of noms) {
-    const champ = formulaire.elements.namedItem(nom);
-    if (champ instanceof HTMLElement) {
-      champ.focus();
-      return;
-    }
-  }
-}

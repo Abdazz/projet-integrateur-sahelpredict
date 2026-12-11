@@ -5,12 +5,11 @@ import type { ReactNode } from "react";
  * Zone d'erreur du formulaire (réponse de l'API, réseau). `role="alert"` : annoncée dès son
  * apparition. Le texte reste lisible sans la couleur : icône et texte la portent aussi.
  */
-export function MessageErreur({ children, id }: { children?: ReactNode; id?: string }) {
+export function MessageErreur({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
     <div
       role="alert"
-      id={id}
       className="flex items-start gap-3 rounded-lg border border-donnee-alerte bg-fond px-4 py-3 text-sm text-texte"
     >
       <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-donnee-alerte" />

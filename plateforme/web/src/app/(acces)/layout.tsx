@@ -38,7 +38,7 @@ export default function MiseEnPageAcces({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col">
         <div className="flex items-center justify-between px-6 pt-6 sm:px-10 lg:justify-end">
           <div className="lg:hidden">
-            <Logo hauteur={32} />
+            <Logo hauteur={32} priorite={false} />
           </div>
           <BoutonTheme />
         </div>

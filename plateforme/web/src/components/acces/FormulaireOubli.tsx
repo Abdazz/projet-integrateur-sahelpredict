@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ChampTexte } from "@/components/formulaires/ChampTexte";
+import { AnnonceErreurs, useFocusPremiereErreur } from "@/components/formulaires/erreursFormulaire";
 import { MessageConfirmation, MessageErreur } from "@/components/formulaires/MessageErreur";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU, messageDErreur } from "@/lib/api/erreurs";
@@ -13,16 +14,18 @@ export function FormulaireOubli() {
   const [messageApi, setMessageApi] = useState<string>();
   const [confirmation, setConfirmation] = useState<string>();
   const [enCours, setEnCours] = useState(false);
+  const formulaire = useRef<HTMLFormElement>(null);
+  const [tentative, setTentative] = useState(0);
+  useFocusPremiereErreur(formulaire, tentative);
 
   async function soumettre(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
-    const formulaire = evenement.currentTarget;
-    const courriel = String(new FormData(formulaire).get("courriel") ?? "").trim();
+    const courriel = String(new FormData(evenement.currentTarget).get("courriel") ?? "").trim();
     const e = erreurCourriel(courriel);
     setErreur(e);
     setMessageApi(undefined);
     if (e) {
-      (formulaire.elements.namedItem("courriel") as HTMLElement | null)?.focus();
+      setTentative((t) => t + 1);
       return;
     }
     setEnCours(true);
@@ -57,7 +60,8 @@ export function FormulaireOubli() {
   }
 
   return (
-    <form onSubmit={soumettre} noValidate className="space-y-5">
+    <form ref={formulaire} onSubmit={soumettre} noValidate className="space-y-5">
+      <AnnonceErreurs nombre={erreur ? 1 : 0} />
       <MessageErreur>{messageApi}</MessageErreur>
       <ChampTexte
         label="Adresse de courriel"
