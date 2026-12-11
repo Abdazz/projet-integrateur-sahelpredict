@@ -52,8 +52,8 @@ Remet la version précédente (dossier et images gardés) sans reconstruire. Si 
 
 **Dossier de verrou resté après une coupure.** `deployer.sh` et `revenir.sh` prennent le verrou `<racine>/verrou` (un seul à la fois). Une coupure brutale (`kill -9`, perte de connexion, arrêt du serveur) peut le laisser en place : le script suivant s'arrête alors avec « Un autre déploiement ou retour est en cours (…) ». Retrait en sécurité, sur le serveur :
 
-1. lire qui l'a posé et quand : `cat <racine>/verrou/qui` ;
-2. vérifier qu'aucun déploiement ne tourne : `pgrep -af 'deployer.sh|revenir.sh'` et `docker ps` (aucune construction ou migration du projet en cours) ;
+1. lire quel script a posé le verrou et quand : `cat <racine>/verrou/qui` (le nom d'hôte indiqué est celui du serveur, pas celui de l'opérateur) ;
+2. vérifier qu'aucun déploiement ne tourne. `deployer.sh` et `revenir.sh` s'exécutent sur la machine de l'opérateur ; sur le serveur, seules leurs commandes distantes apparaissent, et chacune exporte `SAHELPREDICT_RACINE` dans sa ligne de commande : `pgrep -af SAHELPREDICT_RACINE` et `pgrep -af 'docker compose|docker-compose|buildx'` (une construction de plusieurs minutes y figure). Demander aussi à l'équipe (groupe WhatsApp) si quelqu'un déploie, et tenir compte de l'heure inscrite dans `qui` ;
 3. seulement si rien ne tourne : `rm -f <racine>/verrou/qui && rmdir <racine>/verrou` ;
 4. relancer la même commande : `deployer.sh <commit>` reprend sans refaire la sauvegarde `avant-deploiement-<commit>` d'origine (celle d'avant la première migration), ou `revenir.sh`.
 
@@ -77,7 +77,8 @@ Tant que `secrets/smtp.env` n'existe pas, les courriels sont **désactivés** :
 
 Pour l'activer, sur le serveur :
 
-1. créer `secrets/smtp.env` en 600 (écrit directement par une commande locale au serveur, jamais passé en argument ni affiché) avec cinq variables : `SAHELPREDICT_SMTP_HOTE`, `SAHELPREDICT_SMTP_PORT`, `SAHELPREDICT_SMTP_SECURITE` (`starttls` ou `tls`), `SAHELPREDICT_SMTP_UTILISATEUR`, `SAHELPREDICT_SMTP_MOT_DE_PASSE` ; ajouter `SAHELPREDICT_COURRIEL_EXPEDITEUR` si l'expéditeur par défaut ne convient pas (domaine réel, pas `.local`) ;
+1. créer `secrets/smtp.env` en 600 (écrit directement par une commande locale au serveur, jamais passé en argument ni affiché) avec **six** variables obligatoires : `SAHELPREDICT_SMTP_HOTE`, `SAHELPREDICT_SMTP_PORT`, `SAHELPREDICT_SMTP_SECURITE` (`starttls` ou `tls`), `SAHELPREDICT_SMTP_UTILISATEUR`, `SAHELPREDICT_SMTP_MOT_DE_PASSE` et `SAHELPREDICT_COURRIEL_EXPEDITEUR` (par exemple `SahelPredict <ne-pas-repondre@<domaine>>`, adresse d'un domaine dont SPF et DKIM sont configurés, ce que l'étape 5 contrôle). L'expéditeur par défaut (`ne-pas-repondre@sahelpredict.local`) est refusé en production dès qu'un serveur SMTP est fourni : sans cette sixième variable, l'API ne démarre pas et le site répond 502 ;
+   valider les réglages avant de recréer l'API : `compose.sh run --rm --no-deps -T api python -c "from sahelapi.config import reglages; reglages()"` (n'affiche que les noms des variables fautives) ;
 2. recréer l'API : `compose.sh up -d --force-recreate api` (et **non** `restart`, qui ne relit pas `env_file`) ; un réglage incomplet ou sans chiffrement empêche l'API de démarrer, avec un message qui nomme la variable ;
 3. contrôler `GET /api/v1/configuration` (`courriels_actifs: true`) ;
 4. envoyer un courriel d'essai : `compose.sh exec -T api python -m taches.essai_courriel <adresse>` (code 0 si le serveur SMTP l'a accepté, 1 sinon, avec le seul type de l'erreur) ;
