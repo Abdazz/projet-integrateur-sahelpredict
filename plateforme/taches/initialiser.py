@@ -2,9 +2,10 @@
 
 Exécution : ``python -m taches.initialiser`` (depuis plateforme/). Idempotente : une seconde
 exécution ne crée rien de nouveau (la publication calculée d'amorçage n'est créée que si la base
-n'en contient aucune ; les suivantes passent par ``taches.preparer_publication``). Le rechargement des prix de ``data/processed`` se fait en insertion seule
-(``charger_donnees.charger``) : il ne modifie jamais un prix existant ni n'enregistre de révision, pour ne
-pas défaire les prix chargés par une publication mensuelle.
+n'en contient aucune ; les suivantes passent par ``taches.preparer_publication``). Le rechargement
+des prix de ``data/processed`` se fait en insertion seule (``charger_donnees.charger``) : il ne
+modifie jamais un prix existant ni n'enregistre de révision, pour ne pas défaire les prix chargés
+par une publication mensuelle.
 """
 from pathlib import Path
 
