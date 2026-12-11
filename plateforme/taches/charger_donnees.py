@@ -46,6 +46,14 @@ def _charger_marches(bd: Session) -> int:
     return len(lignes)
 
 
+def est_revision(ancien, nouveau) -> bool:
+    """Règle de révision partagée : un prix déjà chargé (non nul) dont la valeur change.
+
+    Un prix nul en base qui reçoit une valeur est un prix nouveau, pas une révision.
+    """
+    return ancien is not None and ancien != nouveau
+
+
 @dataclass
 class Revision:
     """Prix déjà chargé (non nul) dont la valeur change."""
@@ -88,7 +96,7 @@ def fusionner_prix(bd: Session, df: pd.DataFrame, maintenant: datetime) -> Fusio
             ligne["charge_le"] = maintenant
         elif existants[cle][0] != prix:
             ancien, ancien_charge_le = existants[cle]
-            if ancien is None:
+            if not est_revision(ancien, prix):
                 fusion.nouveaux += 1
             else:
                 fusion.revises.append(Revision(cle[0], cle[1], cle[2], ancien, prix))

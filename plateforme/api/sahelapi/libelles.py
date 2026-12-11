@@ -35,3 +35,16 @@ ACTIONS_AUDIT = {
 
 STATUTS_COMPTE = {"en_attente": "En attente", "actif": "Actif", "refuse": "Refusé", "desactive": "Désactivé"}
 ROLES = {"utilisateur": "Utilisateur", "administrateur": "Administrateur"}
+
+# Contrôles de qualité de la publication mensuelle (taches/controles_qualite.py).
+NIVEAUX_CONTROLE = {"ok": "Conforme", "attention": "À examiner", "bloquant": "Bloquant"}
+CONTROLES = {
+    "nouveau_mois": "Nouveau mois de données",
+    "marches_retenus": "Marchés retenus présents",
+    "valeurs_figees": "Nouvelles valeurs figées",
+    "sans_prix": "Marchés sans prix récent",
+    "retard": "Retard de publication",
+    "derive": "Dérive des entrées",
+    "revisions": "Prix révisés",
+    "selection_actuelle": "Critères de sélection",
+}
