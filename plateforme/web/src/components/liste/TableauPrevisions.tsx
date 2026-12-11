@@ -92,8 +92,25 @@ export function TableauPrevisions({
   reunion: string | null;
 }) {
   const searchParams = useSearchParams();
-  const [params, setParams] = useState<ParametresListe>(() => lireParametres(new URLSearchParams(searchParams.toString())));
+  const courant = searchParams.toString();
+  const [params, setParams] = useState<ParametresListe>(() => lireParametres(new URLSearchParams(courant)));
   const [recherche, setRecherche] = useState(params.recherche);
+  // Requêtes écrites par cette liste et pas encore revues par `useSearchParams` (qui suit avec un léger
+  // retard) : une requête qui change sans en faire partie (lien, retour arrière) est relue ; les nôtres jamais.
+  const [vue, setVue] = useState(courant);
+  const [attendues, setAttendues] = useState<string[]>([]);
+  if (courant !== vue) {
+    setVue(courant);
+    const rang = attendues.indexOf(courant);
+    if (rang >= 0) {
+      setAttendues(attendues.slice(rang + 1));
+    } else {
+      const relue = lireParametres(new URLSearchParams(courant));
+      setParams(relue);
+      setRecherche(relue.recherche);
+      setAttendues([]);
+    }
+  }
   const [selection, setSelection] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(lignes.map((l) => [cle(l), l.selectionnee])),
   );
@@ -104,20 +121,16 @@ export function TableauPrevisions({
   const ecrire = useCallback(
     (p: ParametresListe) => {
       const q = queryDepuisParametres(p, reunion);
-      window.history.replaceState(window.history.state, "", q ? `?${q}` : window.location.pathname);
+      setAttendues((a) => [...a, q]);
+      window.history.replaceState(null, "", q ? `?${q}` : window.location.pathname);
     },
     [reunion],
   );
-  const modifier = useCallback(
-    (patch: Partial<ParametresListe>) => {
-      setParams((courant) => {
-        const suivant = { ...courant, ...patch };
-        ecrire(suivant);
-        return suivant;
-      });
-    },
-    [ecrire],
-  );
+  const modifier = (patch: Partial<ParametresListe>) => {
+    const suivant = { ...params, ...patch };
+    setParams(suivant);
+    ecrire(suivant);
+  };
   const changerRecherche = (valeur: string) => {
     setRecherche(valeur);
     modifier({ recherche: valeur });

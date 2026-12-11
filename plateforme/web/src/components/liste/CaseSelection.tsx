@@ -24,7 +24,7 @@ export function CaseSelection({
       aria-busy={occupee}
       aria-label={`${cochee ? "Retirer" : "Ajouter"} ${marche} ${cereale} ${cochee ? "de" : "à"} ma sélection`}
       onChange={onBasculer}
-      className="size-5 cursor-pointer accent-marque"
+      className={`size-5 accent-marque transition-opacity ${occupee ? "cursor-progress opacity-50" : "cursor-pointer"}`}
     />
   );
 }

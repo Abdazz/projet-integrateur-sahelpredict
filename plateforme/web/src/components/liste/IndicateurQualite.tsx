@@ -37,6 +37,7 @@ export function IndicateurQualite({ qualite, className = "" }: { qualite: compon
       <span
         id={id}
         role="tooltip"
+        data-ouverte={ouverte}
         className={`pointer-events-none absolute right-0 bottom-full z-20 mb-1 w-56 rounded-md border border-bordure-forte bg-fond px-3 py-2 text-left text-sm font-normal text-texte shadow-md ${ouverte ? "block" : "sr-only"}`}
       >
         {texte}
