@@ -34,6 +34,7 @@ with SessionLocal() as bd:
     c.statut = "actif"
     c.role = os.environ["E2E_ROLE"]
     c.notifications_publication = False
+    c.notifications_activees_le = None
     bd.execute(delete(Selection).where(Selection.compte_id == c.id))
     bd.execute(delete(Favori).where(Favori.compte_id == c.id))
     bd.execute(delete(Notification).where(Notification.compte_id == c.id))

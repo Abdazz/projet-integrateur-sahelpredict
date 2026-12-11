@@ -20,6 +20,7 @@ with SessionLocal() as bd:
         bd.execute(delete(Favori).where(Favori.compte_id == c.id))
         bd.execute(delete(Notification).where(Notification.compte_id == c.id))
         c.notifications_publication = False
+        c.notifications_activees_le = None
         if courriel == os.environ["E2E_COURRIEL_ADMIN"]:
             c.statut = "desactive"
     bd.commit()

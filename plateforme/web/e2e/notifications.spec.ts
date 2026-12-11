@@ -164,6 +164,8 @@ test("suivre deux marchés depuis leur fiche, les retrouver partout, activer la 
   await caseNotif.check();
   await expect(page.getByRole("status").filter({ hasText: "Vous recevrez un courriel à chaque publication" })).toBeVisible();
   expect(await preferenceNotifications(analyste)).toBe(true);
+  // Preuve du consentement : date de l'activation enregistrée (loi n° 037-2026/ALP).
+  expect(sql(`SELECT notifications_activees_le IS NOT NULL FROM comptes WHERE id = ${compteAnalyste()}`)).toBe("t");
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Recevoir un courriel à chaque publication" })).toHaveCount(0);
 
@@ -202,7 +204,7 @@ test("publication : courriel reçu, lien ouvert sans effet, désabonnement au cl
   const ids = new Set(SUIVIS.map((m) => m.id));
   const risques = grille.lignes.filter((l) => l.alerte && ids.has(l.market_id)).length;
   if (risques === 0) {
-    expect(texte).toContain("Aucun risque de hausse sur vos marchés suivis.");
+    expect(texte).toContain("Aucun risque de hausse sur vos 2 marchés suivis.");
   } else {
     expect(texte).toContain(`${risques} ${risques > 1 ? "risques" : "risque"} de hausse sur vos 2 marchés suivis${NBSP}:`);
     expect(texte.split("\n").filter((l) => /^- (Boromo|Kaya) \(/.test(l))).toHaveLength(risques);
@@ -234,6 +236,7 @@ test("publication : courriel reçu, lien ouvert sans effet, désabonnement au cl
   await expect(pageLien.getByText("Vous ne recevrez plus de courriel à chaque publication.")).toBeVisible();
   expect(new URL(pageLien.url()).search, "jeton retiré de l'adresse").toBe("");
   expect(await preferenceNotifications(analyste), "désabonné après le clic").toBe(false);
+  expect(sql(`SELECT notifications_activees_le IS NULL FROM comptes WHERE id = ${compteAnalyste()}`), "date du consentement effacée").toBe("t");
   expect(envois, "un seul POST de désabonnement, au clic").toHaveLength(1);
 
   // Vue d'ensemble de l'administration : au moins un courriel envoyé pour la dernière publication.

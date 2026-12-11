@@ -28,8 +28,18 @@ export async function lireReunions(browser: Browser): Promise<string> {
 }
 
 /**
- * Refuse de commencer si une sauvegarde d'une exécution précédente est restée (restauration manquée) ou si la base
- * porte déjà des traces d'une publication de test : on ne sauvegarde jamais cet état.
+ * Comptes hors tests (ni `…@sahelpredict.local`, ni `…@<sous-domaine>.sahelpredict.local`) qui ont demandé le courriel à
+ * chaque publication : publier en enverrait un à chacun (l'envoi de fond suit « Publier »).
+ */
+const ABONNES_HORS_TESTS =
+  "SELECT count(*) FROM comptes WHERE notifications_publication " +
+  "AND courriel NOT LIKE '%@sahelpredict.local' AND courriel NOT LIKE '%.sahelpredict.local'";
+
+/**
+ * Refuse de commencer si une sauvegarde d'une exécution précédente est restée (restauration manquée), si la base
+ * porte déjà des traces d'une publication de test (on ne sauvegarde jamais cet état), ou si un compte hors tests a
+ * activé le courriel à chaque publication : la publication de test lui enverrait un courriel. Ces tests ne doivent
+ * jamais tourner sur une base de production (voir le README).
  */
 export function verifierBaseIntacte(): void {
   mkdirSync(DOSSIER_TMP, { recursive: true });
@@ -42,6 +52,10 @@ export function verifierBaseIntacte(): void {
   }
   expect(sql(`SELECT count(*) FROM prix WHERE mois = '${MOIS_NOUVEAU}'`), "base de démonstration déjà modifiée : restaurer d'abord").toBe("0");
   expect(sql("SELECT count(*) FROM publications WHERE statut = 'brouillon'"), "un brouillon attend déjà sa relecture").toBe("0");
+  expect(
+    sql(ABONNES_HORS_TESTS),
+    "des comptes hors tests reçoivent un courriel à chaque publication : la publication de test leur écrirait (jamais sur une base de production)",
+  ).toBe("0");
 }
 
 /**
