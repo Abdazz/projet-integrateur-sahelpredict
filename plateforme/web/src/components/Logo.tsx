@@ -16,7 +16,7 @@ export function Logo({ hauteur = 36, className = "" }: { hauteur?: number; class
         height={hauteur}
         unoptimized
         priority
-        className={`logo-clair ${className}`}
+        className={`logo-clair block ${className}`}
       />
       <Image
         src="/logo/logo_horizontal_sombre.svg"
@@ -24,8 +24,7 @@ export function Logo({ hauteur = 36, className = "" }: { hauteur?: number; class
         width={largeur}
         height={hauteur}
         unoptimized
-        priority
-        className={`logo-sombre ${className}`}
+        className={`logo-sombre block ${className}`}
       />
     </>
   );

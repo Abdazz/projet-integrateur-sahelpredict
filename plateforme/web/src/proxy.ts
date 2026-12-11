@@ -25,6 +25,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Exclut le relais /api, les ressources statiques et les logos.
   matcher: [
-    "/((?!api/|_next/static|_next/image|logo/|icon\\.png|favicon\\.ico|.*\\.(?:png|svg|jpg|jpeg|webp|ico|woff2?)$).*)",
+    "/((?!api(?:/|$)|_next/static|_next/image|logo/|icon\\.png|favicon\\.ico|.*\\.(?:png|svg|jpg|jpeg|webp|ico|woff2?)$).*)",
   ],
 };

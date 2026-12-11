@@ -9,10 +9,10 @@ vi.mock("@/lib/api/client", () => ({
   apiClient: { PATCH: (...args: unknown[]) => patch(...args) },
 }));
 
-function rendre(theme: "light" | "dark" = "light") {
+function rendre(theme: "light" | "dark" = "light", connecte = true) {
   window.localStorage.setItem("theme", theme);
   return render(
-    <FournisseurTheme>
+    <FournisseurTheme connecte={connecte}>
       <BoutonTheme />
     </FournisseurTheme>,
   );
@@ -56,6 +56,30 @@ describe("BoutonTheme", () => {
     expect(patch).toHaveBeenCalledWith("/api/v1/moi", {
       body: { theme: "sombre" },
     });
+  });
+
+  test("sans session, aucun appel à l'API", async () => {
+    const user = userEvent.setup();
+    rendre("light", false);
+    await user.click(
+      await screen.findByRole("button", { name: "Passer en mode sombre" }),
+    );
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  test("la prop connecte prime sur le fournisseur", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("theme", "light");
+    render(
+      <FournisseurTheme connecte={false}>
+        <BoutonTheme connecte />
+      </FournisseurTheme>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Passer en mode sombre" }),
+    );
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
   });
 
   test("un échec de l'enregistrement ne bloque pas le bouton", async () => {

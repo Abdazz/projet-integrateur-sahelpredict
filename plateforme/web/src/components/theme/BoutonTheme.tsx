@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { apiClient } from "@/lib/api/client";
+import { useConnecte } from "./FournisseurTheme";
 
 const sAbonner = () => () => {};
 
@@ -17,9 +18,12 @@ function useMonte(): boolean {
 
 /**
  * Bascule clair/sombre. Le nom accessible dit ce que le bouton fera.
- * Si une session existe, le choix est enregistré dans le profil (échec silencieux sinon).
+ * Le choix est enregistré dans le profil seulement si une session existe : `connecte`
+ * vient du serveur (cookie HttpOnly lu par le layout) ; sans prop, la valeur du fournisseur.
  */
-export function BoutonTheme() {
+export function BoutonTheme({ connecte }: { connecte?: boolean }) {
+  const sessionFournisseur = useConnecte();
+  const avecSession = connecte ?? sessionFournisseur;
   const { resolvedTheme, setTheme } = useTheme();
   const monte = useMonte();
   const sombre = monte && resolvedTheme === "dark";
@@ -27,12 +31,13 @@ export function BoutonTheme() {
   function basculer() {
     const suivant = sombre ? "light" : "dark";
     setTheme(suivant);
+    if (!avecSession) return;
     void Promise.resolve(
       apiClient.PATCH("/api/v1/moi", {
         body: { theme: suivant === "dark" ? "sombre" : "clair" },
       }),
     ).catch(() => {
-      // Visiteur anonyme ou API indisponible : le choix reste local.
+      // API indisponible : le choix reste local.
     });
   }
 

@@ -164,5 +164,5 @@
   display: none;
 }
 .dark .logo-sombre {
-  display: inline-block;
+  display: block;
 }

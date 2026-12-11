@@ -25,3 +25,14 @@ Le dépôt se trouve sur un disque exFAT, qui refuse les liens symboliques ; l'i
 `package.json` appelle les outils directement par `node node_modules/<paquet>/...` au lieu de `node_modules/.bin`.
 Pour un outil sans script (par exemple shadcn) : `node node_modules/shadcn/dist/index.js <commande>`.
 Sur un système de fichiers ordinaire, ces contournements restent sans effet.
+
+## Production (sortie standalone)
+
+`npm run start` lance `node .next/standalone/server.js`. Le dossier `standalone` ne contient ni `public/` ni `.next/static` :
+ils doivent être copiés à côté (`public/` dans `.next/standalone/public`, `.next/static` dans `.next/standalone/.next/static`).
+La tâche Docker s'en charge ; sans cette copie, logos, polices et scripts ne sont pas servis.
+
+## Police
+
+Noto Sans (Regular et Bold, licence SIL OFL 1.1, `src/fonts/OFL.txt`) est chargée par `next/font/local` : la construction n'a besoin
+d'aucun accès réseau.

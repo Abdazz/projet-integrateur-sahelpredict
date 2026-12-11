@@ -1,18 +1,33 @@
 "use client";
 
 import { ThemeProvider } from "next-themes";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+
+const ContexteSession = createContext(false);
+
+/** Vrai si une session existe (calculé sur le serveur d'après le cookie `sp_session`). */
+export function useConnecte(): boolean {
+  return useContext(ContexteSession);
+}
 
 /** Thème clair, sombre ou du système (par défaut), mémorisé dans le navigateur. */
-export function FournisseurTheme({ children }: { children: ReactNode }) {
+export function FournisseurTheme({
+  children,
+  connecte = false,
+}: {
+  children: ReactNode;
+  connecte?: boolean;
+}) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      {children}
-    </ThemeProvider>
+    <ContexteSession.Provider value={connecte}>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        {children}
+      </ThemeProvider>
+    </ContexteSession.Provider>
   );
 }
