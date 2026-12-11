@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from ..config import reglages
 from ..db import session
 from ..modeles import Compte
+from ..schemas import ConfigurationSortie
 from ..securite import compte_courant
+from .auth import MESSAGE_COURRIELS_DESACTIVES, MESSAGE_DEMANDE_FERMEE
 
 routeur = APIRouter()
 
@@ -25,6 +27,17 @@ def _fiche() -> dict:
 def sante(bd: Session = Depends(session)) -> dict:
     bd.execute(text("SELECT 1"))
     return {"statut": "ok", "base": "ok", "version_modele": _fiche()["version"]}
+
+
+@routeur.get("/configuration", response_model=ConfigurationSortie)
+def configuration() -> ConfigurationSortie:
+    """État public (sans session) : demande d'accès ouverte ou fermée, courriels en service ou non."""
+    r = reglages()
+    return ConfigurationSortie(
+        demande_acces_ouverte=r.demande_acces_ouverte, courriels_actifs=r.courriels_actifs,
+        message_demande_fermee=None if r.demande_acces_ouverte else MESSAGE_DEMANDE_FERMEE,
+        message_courriels_desactives=None if r.courriels_actifs else MESSAGE_COURRIELS_DESACTIVES,
+    )
 
 
 @routeur.get("/methode")

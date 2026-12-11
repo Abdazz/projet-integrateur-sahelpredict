@@ -64,6 +64,10 @@
               }
             ]
           },
+          "courriels_actifs": {
+            "title": "Courriels Actifs",
+            "type": "boolean"
+          },
           "demandes_en_attente": {
             "title": "Demandes En Attente",
             "type": "integer"
@@ -77,6 +81,17 @@
                 "type": "null"
               }
             ]
+          },
+          "message_courriels": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Courriels"
           },
           "mois_reunion": {
             "title": "Mois Reunion",
@@ -115,7 +130,9 @@
           "travail_en_cours",
           "bandeau",
           "mois_reunion",
-          "notifications_derniere_publication"
+          "notifications_derniere_publication",
+          "courriels_actifs",
+          "message_courriels"
         ],
         "title": "ApercuSortie",
         "type": "object"
@@ -454,6 +471,49 @@
           "suppression_demandee"
         ],
         "title": "CompteursComptes",
+        "type": "object"
+      },
+      "ConfigurationSortie": {
+        "description": "État public de la plateforme (sans session), lu par les pages d'accès avant d'afficher un formulaire.\n\nLes messages sont nuls quand la fonction correspondante est en service.",
+        "properties": {
+          "courriels_actifs": {
+            "title": "Courriels Actifs",
+            "type": "boolean"
+          },
+          "demande_acces_ouverte": {
+            "title": "Demande Acces Ouverte",
+            "type": "boolean"
+          },
+          "message_courriels_desactives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Courriels Desactives"
+          },
+          "message_demande_fermee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Demande Fermee"
+          }
+        },
+        "required": [
+          "demande_acces_ouverte",
+          "courriels_actifs",
+          "message_demande_fermee",
+          "message_courriels_desactives"
+        ],
+        "title": "ConfigurationSortie",
         "type": "object"
       },
       "ConnexionEntree": {
@@ -2664,7 +2724,7 @@
   "paths": {
     "/api/v1/admin/apercu": {
       "get": {
-        "description": "Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,\ntravail en cours et état du bandeau.",
+        "description": "Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,\ntravail en cours, état du bandeau et état de l'envoi des courriels.",
         "operationId": "apercu_api_v1_admin_apercu_get",
         "responses": {
           "200": {
@@ -3045,7 +3105,9 @@
                     "mot_de_passe_reinitialise",
                     "preparation_lancee",
                     "publication_publiee",
-                    "publication_abandonnee"
+                    "publication_abandonnee",
+                    "compte_invite",
+                    "lien_acces_cree"
                   ],
                   "type": "string"
                 },
@@ -3490,7 +3552,7 @@
     },
     "/api/v1/auth/mot-de-passe-oublie": {
       "post": {
-        "description": "Envoie un lien à usage unique si le compte est actif ; la réponse ne dépend pas du compte.\n\nL'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai\nde la réponse ne distinguent un courriel connu d'un courriel inconnu.",
+        "description": "Envoie un lien à usage unique si le compte est actif ; la réponse ne dépend pas du compte.\n\nL'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai\nde la réponse ne distinguent un courriel connu d'un courriel inconnu.\n\nCourriels désactivés : aucun jeton n'est créé ni supprimé (même réponse). Le lien qu'un\nadministrateur vient de remettre (``python -m taches.comptes lien``) reste donc valable.",
         "operationId": "mot_de_passe_oublie_api_v1_auth_mot_de_passe_oublie_post",
         "requestBody": {
           "content": {
@@ -3557,6 +3619,25 @@
           }
         },
         "summary": "Reinitialiser"
+      }
+    },
+    "/api/v1/configuration": {
+      "get": {
+        "description": "État public (sans session) : demande d'accès ouverte ou fermée, courriels en service ou non.",
+        "operationId": "configuration_api_v1_configuration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationSortie"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Configuration"
       }
     },
     "/api/v1/exports/{mois_reunion}/liste.xlsx": {

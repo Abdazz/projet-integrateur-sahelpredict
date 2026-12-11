@@ -23,7 +23,7 @@ def entrees(bd, action):
 
 
 def test_actions_identiques_au_modele():
-    assert audit.ACTIONS is ACTIONS_JOURNAL and len(audit.ACTIONS) == 14
+    assert audit.ACTIONS is ACTIONS_JOURNAL and len(audit.ACTIONS) == 16  # 14 du lot 2, 2 de la migration 0008
 
 
 def test_connexion_reussie_journalisee(client, bd, ip_client):

@@ -21,6 +21,8 @@ ACTIONS_JOURNAL = (
     "connexion_reussie", "connexion_echouee", "deconnexion_partout", "demande_acces", "compte_valide",
     "compte_refuse", "compte_desactive", "compte_reactive", "role_change", "compte_supprime",
     "mot_de_passe_reinitialise", "preparation_lancee", "publication_publiee", "publication_abandonnee",
+    # Mise en ligne (migration 0008) : comptes sur invitation et liens d'accès créés en ligne de commande.
+    "compte_invite", "lien_acces_cree",
 )
 
 

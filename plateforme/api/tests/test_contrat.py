@@ -9,6 +9,7 @@ from conftest import connecter, creer_compte_actif
 RACINE_API = Path(__file__).resolve().parent.parent
 PUBLIQUES = {
     ("GET", "/api/v1/sante"),
+    ("GET", "/api/v1/configuration"),
     ("POST", "/api/v1/auth/connexion"),
     ("POST", "/api/v1/auth/demande-acces"),
     ("POST", "/api/v1/auth/mot-de-passe-oublie"),

@@ -8,6 +8,7 @@ cible : deux administrateurs qui se rétrogradent mutuellement sont sérialisés
 toujours au moins un administrateur actif.
 """
 import functools
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, or_, select, text, update
@@ -97,6 +98,23 @@ def _exiger_statut(compte: Compte, attendu: str, formule: str) -> None:
         )
 
 
+def lien_reinitialisation(jeton: str) -> str:
+    """Lien de la page où l'intéressé choisit son mot de passe avec ``jeton`` (usage unique)."""
+    return f"{reglages().url_web}/reinitialiser?jeton={jeton}"
+
+
+def _courriel_ouverture(compte: Compte, jeton: str, introduction: str) -> None:
+    """Courriel d'ouverture d'accès (lien de 72 h) ; ses erreurs sont absorbées (type seul journalisé)."""
+    courriels.envoyer_sans_erreur(
+        compte.courriel, "Votre accès à SahelPredict est ouvert",
+        f"Bonjour {compte.nom},\n\n{introduction} "
+        f"Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures{NBSP}:"
+        f"\n\n{lien_reinitialisation(jeton)}\n\n"
+        f"Passé ce délai, utilisez «{NBSP}Mot de passe oublié{NBSP}» sur la page de connexion."
+        "\n\nL'équipe SahelPredict\n",
+    )
+
+
 def _est_admin_actif(compte: Compte) -> bool:
     return compte.role == "administrateur" and compte.statut == "actif"
 
@@ -163,14 +181,7 @@ def valider(bd: Session, compte: Compte, acteur_id: int | None = None, ip: str |
     journaliser(bd, "compte_valide", acteur_id=acteur_id, cible=_cible(compte),
                 details=_details(acteur_id), ip=ip)
     bd.commit()
-    courriels.envoyer_sans_erreur(
-        compte.courriel, "Votre accès à SahelPredict est ouvert",
-        f"Bonjour {compte.nom},\n\nVotre demande d'accès à SahelPredict a été acceptée. "
-        f"Pour choisir votre mot de passe et vous connecter, ouvrez ce lien, valable 72 heures{NBSP}:"
-        f"\n\n{reglages().url_web}/reinitialiser?jeton={jeton}\n\n"
-        f"Passé ce délai, utilisez «{NBSP}Mot de passe oublié{NBSP}» sur la page de connexion."
-        "\n\nL'équipe SahelPredict\n",
-    )
+    _courriel_ouverture(compte, jeton, "Votre demande d'accès à SahelPredict a été acceptée.")
     return compte
 
 
@@ -323,3 +334,60 @@ def creer(
                 details={**ORIGINE_CLI, "creation": True, "role": compte.role})
     bd.commit()
     return compte
+
+
+def _courriel_nouveau(bd: Session, courriel: str) -> str:
+    """Courriel normalisé, plausible et encore libre (sinon ``ErreurCompte``)."""
+    courriel = normaliser_courriel(courriel)
+    try:
+        courriel_plausible(courriel)
+    except ValueError:
+        raise ErreurCompte("Courriel invalide.") from None
+    if bd.execute(select(Compte.id).where(Compte.courriel == courriel)).first():
+        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.")
+    return courriel
+
+
+@_transaction
+def inviter(
+    bd: Session, courriel: str, nom: str, organisation: str, fonction: str, admin: bool = False,
+) -> tuple[Compte, str]:
+    """Crée un compte actif sur invitation (ligne de commande) et renvoie ``(compte, lien)``.
+
+    Le compte reçoit une empreinte aléatoire inutilisable : la personne choisit son mot de passe par le
+    lien (usage unique, 72 h), que l'administrateur lui transmet par ses propres moyens. Si les courriels
+    sont actifs, le même lien part aussi par courriel (garde-fou des adresses compris). Le journal
+    (``compte_invite``) ne contient jamais le jeton.
+    """
+    courriel = _courriel_nouveau(bd, courriel)
+    compte = Compte(
+        courriel=courriel, nom=nom, organisation=organisation, fonction=fonction,
+        motif="Compte créé sur invitation", hash_mdp=hacher(secrets.token_urlsafe(32)),
+        role="administrateur" if admin else "utilisateur", statut="actif",
+        valide_le=datetime.now(timezone.utc),
+    )
+    bd.add(compte)
+    try:
+        bd.flush()
+    except IntegrityError:
+        raise ErreurCompte(f"Un compte existe déjà pour {courriel}.") from None
+    jeton = creer_jeton_reinitialisation(bd, compte.id, DUREE_LIEN_ACCES)
+    journaliser(bd, "compte_invite", cible=_cible(compte), details={**ORIGINE_CLI, "role": compte.role})
+    bd.commit()
+    if reglages().courriels_actifs:
+        _courriel_ouverture(compte, jeton, "Un compte SahelPredict a été créé pour vous par l'équipe.")
+    return compte, lien_reinitialisation(jeton)
+
+
+@_transaction
+def lien_acces(bd: Session, compte: Compte) -> str:
+    """Crée un nouveau lien d'accès (usage unique, 72 h) pour un compte actif et le renvoie ; les liens
+    précédents non utilisés sont invalidés. Rien n'est envoyé : l'administrateur transmet le lien par ses
+    propres moyens. Journal ``lien_acces_cree`` (sans le jeton)."""
+    cible = _verrouiller(bd, compte, None)  # sérialisé avec une désactivation simultanée
+    if cible.statut != "actif":
+        raise ErreurCompte("Lien possible seulement pour un compte actif.")
+    jeton = creer_jeton_reinitialisation(bd, cible.id, DUREE_LIEN_ACCES)
+    journaliser(bd, "lien_acces_cree", cible=_cible(cible), details=dict(ORIGINE_CLI))
+    bd.commit()
+    return lien_reinitialisation(jeton)

@@ -14,7 +14,7 @@ export interface paths {
         /**
          * Apercu
          * @description Demandes en attente, dernière publication (et ses courriels par statut d'envoi), brouillon,
-         *     travail en cours et état du bandeau.
+         *     travail en cours, état du bandeau et état de l'envoi des courriels.
          */
         get: operations["apercu_api_v1_admin_apercu_get"];
         put?: never;
@@ -379,6 +379,9 @@ export interface paths {
          *
          *     L'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai
          *     de la réponse ne distinguent un courriel connu d'un courriel inconnu.
+         *
+         *     Courriels désactivés : aucun jeton n'est créé ni supprimé (même réponse). Le lien qu'un
+         *     administrateur vient de remettre (``python -m taches.comptes lien``) reste donc valable.
          */
         post: operations["mot_de_passe_oublie_api_v1_auth_mot_de_passe_oublie_post"];
         delete?: never;
@@ -401,6 +404,26 @@ export interface paths {
          * @description Change le mot de passe avec un jeton à usage unique et ferme toutes les sessions du compte.
          */
         post: operations["reinitialiser_api_v1_auth_reinitialiser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuration
+         * @description État public (sans session) : demande d'accès ouverte ou fermée, courriels en service ou non.
+         */
+        get: operations["configuration_api_v1_configuration_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -861,9 +884,13 @@ export interface components {
         ApercuSortie: {
             bandeau: components["schemas"]["EtatSortie"] | null;
             brouillon: components["schemas"]["PublicationAdmin"] | null;
+            /** Courriels Actifs */
+            courriels_actifs: boolean;
             /** Demandes En Attente */
             demandes_en_attente: number;
             derniere_publication: components["schemas"]["PublicationAdmin"] | null;
+            /** Message Courriels */
+            message_courriels: string | null;
             /** Mois Reunion */
             mois_reunion: string;
             notifications_derniere_publication: components["schemas"]["DecompteNotifications"] | null;
@@ -979,6 +1006,22 @@ export interface components {
             refuse: number;
             /** Suppression Demandee */
             suppression_demandee: number;
+        };
+        /**
+         * ConfigurationSortie
+         * @description État public de la plateforme (sans session), lu par les pages d'accès avant d'afficher un formulaire.
+         *
+         *     Les messages sont nuls quand la fonction correspondante est en service.
+         */
+        ConfigurationSortie: {
+            /** Courriels Actifs */
+            courriels_actifs: boolean;
+            /** Demande Acces Ouverte */
+            demande_acces_ouverte: boolean;
+            /** Message Courriels Desactives */
+            message_courriels_desactives: string | null;
+            /** Message Demande Fermee */
+            message_demande_fermee: string | null;
         };
         /** ConnexionEntree */
         ConnexionEntree: {
@@ -1935,7 +1978,7 @@ export interface operations {
     journal_api_v1_admin_journal_get: {
         parameters: {
             query?: {
-                action?: ("connexion_reussie" | "connexion_echouee" | "deconnexion_partout" | "demande_acces" | "compte_valide" | "compte_refuse" | "compte_desactive" | "compte_reactive" | "role_change" | "compte_supprime" | "mot_de_passe_reinitialise" | "preparation_lancee" | "publication_publiee" | "publication_abandonnee") | null;
+                action?: ("connexion_reussie" | "connexion_echouee" | "deconnexion_partout" | "demande_acces" | "compte_valide" | "compte_refuse" | "compte_desactive" | "compte_reactive" | "role_change" | "compte_supprime" | "mot_de_passe_reinitialise" | "preparation_lancee" | "publication_publiee" | "publication_abandonnee" | "compte_invite" | "lien_acces_cree") | null;
                 du?: string | null;
                 au?: string | null;
                 acteur?: string | null;
@@ -2330,6 +2373,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuration_api_v1_configuration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationSortie"];
                 };
             };
         };

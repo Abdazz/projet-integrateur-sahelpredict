@@ -126,6 +126,15 @@ def deconnexion_partout(
 
 
 MESSAGE_DEMANDE = "Votre demande a été enregistrée. Vous recevrez un courriel après son examen."
+MESSAGE_DEMANDE_FERMEE = (
+    f"Les demandes d'accès en ligne sont fermées pour le moment{NBSP}: la plateforme est ouverte sur "
+    "invitation de l'équipe SahelPredict. Pour toute question, contactez la personne qui vous a "
+    "communiqué cette adresse."
+)
+MESSAGE_COURRIELS_DESACTIVES = (
+    f"L'envoi de courriels n'est pas encore en service{NBSP}: pour recevoir un lien de réinitialisation, "
+    "contactez l'administrateur de la plateforme."
+)
 MESSAGE_OUBLI = (
     "Si un compte actif correspond à cette adresse, un courriel contenant un lien "
     "de réinitialisation vient d'être envoyé."
@@ -133,7 +142,17 @@ MESSAGE_OUBLI = (
 DUREE_JETON_REINITIALISATION = timedelta(hours=1)
 
 
-@routeur.post("/demande-acces", status_code=202, response_model=MessageSortie)
+def _demande_ouverte() -> None:
+    """Refuse la demande d'accès quand elle est fermée (``SAHELPREDICT_DEMANDE_ACCES_OUVERTE=false``).
+
+    Dépendance de la route : elle est résolue avant la validation du corps, la limitation des tentatives
+    et toute écriture ; un formulaire fermé ne laisse donc aucune trace en base."""
+    if not reglages().demande_acces_ouverte:
+        raise HTTPException(403, MESSAGE_DEMANDE_FERMEE)
+
+
+@routeur.post("/demande-acces", status_code=202, response_model=MessageSortie,
+              dependencies=[Depends(_demande_ouverte)])
 def demande_acces(
     entree: DemandeAccesEntree, bd: Session = Depends(session),
     ip: str = Depends(securite.adresse_ip),
@@ -181,13 +200,16 @@ def mot_de_passe_oublie(
 
     L'envoi se fait après la réponse et ses erreurs sont absorbées : ni le contenu ni le délai
     de la réponse ne distinguent un courriel connu d'un courriel inconnu.
+
+    Courriels désactivés : aucun jeton n'est créé ni supprimé (même réponse). Le lien qu'un
+    administrateur vient de remettre (``python -m taches.comptes lien``) reste donc valable.
     """
     adresse = securite.normaliser_courriel(entree.courriel)
     securite.limiter(bd, "mot_de_passe_oublie", ip, adresse)
     compte = bd.execute(
         select(Compte).where(Compte.courriel == adresse, Compte.statut == "actif")
     ).scalar_one_or_none()
-    if compte is not None:
+    if compte is not None and reglages().courriels_actifs:
         # un nouveau lien invalide les précédents
         jeton = securite.creer_jeton_reinitialisation(bd, compte.id, DUREE_JETON_REINITIALISATION)
         bd.commit()

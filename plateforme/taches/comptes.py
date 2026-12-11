@@ -1,6 +1,6 @@
 """Gestion des comptes en ligne de commande.
 
-Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|reactiver|role|supprimer|creer ...``
+Exécution (depuis plateforme/) : ``python -m taches.comptes lister|valider|refuser|desactiver|reactiver|role|supprimer|creer|inviter|lien ...``
 Pour ``creer``, le mot de passe est demandé deux fois en saisie masquée (``getpass``) : usage
 interactif à privilégier. L'option ``--mot-de-passe`` existe pour les scripts, mais le mot de
 passe y est visible dans la liste des processus (``ps``) et dans l'historique du shell.
@@ -8,6 +8,12 @@ passe y est visible dans la liste des processus (``ps``) et dans l'historique du
 Les demandes d'accès ne contiennent pas de mot de passe : ``valider`` active le compte et envoie
 à l'intéressé un lien (valable 72 h) pour choisir son mot de passe, ce qui prouve qu'il possède la
 boîte. Sans cette étape, la personne ne peut pas se connecter.
+
+Accès sur invitation : ``inviter`` crée un compte actif sans mot de passe utilisable et imprime un
+lien (usage unique, valable 72 h) par lequel la personne choisit le sien ; ``lien`` en crée un
+nouveau pour un compte actif (les précédents deviennent invalides), par exemple quand les courriels
+sont désactivés et que « Mot de passe oublié » ne peut rien envoyer. L'administrateur transmet le
+lien par ses propres moyens ; il n'est jamais journalisé.
 """
 import argparse
 import getpass
@@ -16,6 +22,7 @@ import sys
 from sqlalchemy.orm import Session
 
 from sahelapi import gestion_comptes
+from sahelapi.confiance import NBSP
 from sahelapi.db import SessionLocal
 from sahelapi.gestion_comptes import LONGUEUR_MIN_MDP, ErreurCompte  # noqa: F401 (même objet que l'API)
 from sahelapi.modeles import Compte
@@ -60,6 +67,26 @@ def creer(
     return gestion_comptes.creer(bd, courriel, nom, organisation, fonction, mot_de_passe, admin)
 
 
+ENTETE_LIEN = f"Lien à transmettre par vos propres moyens (usage unique, valable 72 heures){NBSP}:"
+
+
+def inviter(
+    bd: Session, courriel: str, nom: str, organisation: str, fonction: str, admin: bool = False,
+) -> tuple[Compte, str]:
+    """Crée un compte actif sur invitation et renvoie ``(compte, lien)``."""
+    return gestion_comptes.inviter(bd, courriel, nom, organisation, fonction, admin)
+
+
+def lien(bd: Session, courriel: str) -> str:
+    """Nouveau lien d'accès (72 h) pour un compte actif ; invalide les précédents."""
+    return gestion_comptes.lien_acces(bd, gestion_comptes.trouver(bd, courriel))
+
+
+def _imprimer_lien(adresse: str) -> None:
+    print(ENTETE_LIEN)
+    print(adresse)
+
+
 def _parseur() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m taches.comptes", description=__doc__.splitlines()[0])
     sous = p.add_subparsers(dest="commande", required=True)
@@ -84,6 +111,13 @@ def _parseur() -> argparse.ArgumentParser:
     c.add_argument("--mot-de-passe", help=f"{LONGUEUR_MIN_MDP} caractères au moins ; "
                    "visible dans ps et l'historique, de préférence omis (saisie masquée)")
     c.add_argument("--admin", action="store_true", help="Rôle administrateur")
+    i = sous.add_parser("inviter", help="Crée un compte actif sur invitation et imprime son lien d'accès (72 h)")
+    i.add_argument("courriel")
+    i.add_argument("--nom", required=True)
+    i.add_argument("--organisation", required=True)
+    i.add_argument("--fonction", required=True)
+    i.add_argument("--admin", action="store_true", help="Rôle administrateur")
+    sous.add_parser("lien", help="Imprime un nouveau lien d'accès (72 h) pour un compte actif").add_argument("courriel")
     return p
 
 
@@ -103,6 +137,11 @@ def main(argv: list[str] | None = None) -> int:
                 c = creer(bd, args.courriel, args.nom, args.organisation, args.fonction,
                           mdp, args.admin)
                 print(f"Compte créé : {c.courriel} ({c.role}).")
+            elif args.commande == "inviter":
+                _, adresse = inviter(bd, args.courriel, args.nom, args.organisation, args.fonction, args.admin)
+                _imprimer_lien(adresse)
+            elif args.commande == "lien":
+                _imprimer_lien(lien(bd, args.courriel))
             elif args.commande == "supprimer":
                 gestion_comptes.supprimer(bd, gestion_comptes.trouver(bd, args.courriel))
                 print(f"{args.courriel} : supprimé.")

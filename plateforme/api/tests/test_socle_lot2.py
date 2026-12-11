@@ -15,6 +15,7 @@ from tests.conftest import inserer_brouillon
 RACINE_PLATEFORME = Path(__file__).resolve().parents[2]
 RACINE_API = Path(__file__).resolve().parents[1]
 MIGRATION_0003 = RACINE_API / "migrations/versions/0003_administration.py"
+MIGRATION_0008 = RACINE_API / "migrations/versions/0008_comptes_sur_invitation.py"
 
 
 def test_publications_existantes_publiees(bd, base_archives):
@@ -91,18 +92,22 @@ def test_messages_d_erreur_typographie():
     assert not fautes, f"Espace ordinaire avant la ponctuation double : {sorted(set(fautes))}"
 
 
-def _charger_migration():
-    spec = importlib.util.spec_from_file_location("migration_0003", MIGRATION_0003)
+def _charger_migration(chemin=MIGRATION_0003):
+    spec = importlib.util.spec_from_file_location(chemin.stem, chemin)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def test_actions_de_la_migration_egales_a_celles_du_modele():
+    """Les 14 actions de la migration 0003, plus les 2 de la migration 0008 (mise en ligne), sont celles du
+    modèle, dans le même ordre."""
     from sahelapi.modeles import ACTIONS_JOURNAL
 
-    assert tuple(_charger_migration().ACTIONS) == tuple(ACTIONS_JOURNAL)
-    assert len(ACTIONS_JOURNAL) == 14
+    m0003, m0008 = _charger_migration(), _charger_migration(MIGRATION_0008)
+    assert tuple(m0008.AVANT) == tuple(m0003.ACTIONS) and len(m0003.ACTIONS) == 14
+    assert tuple(m0008.APRES) == tuple(ACTIONS_JOURNAL)
+    assert len(ACTIONS_JOURNAL) == 16
 
 
 def test_migration_0003_sur_base_peuplee_et_descente(monkeypatch):

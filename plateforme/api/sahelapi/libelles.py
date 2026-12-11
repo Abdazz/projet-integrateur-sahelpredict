@@ -31,6 +31,8 @@ ACTIONS_AUDIT = {
     "preparation_lancee": "Préparation lancée",
     "publication_publiee": "Publication publiée",
     "publication_abandonnee": "Publication abandonnée",
+    "compte_invite": "Compte créé sur invitation",
+    "lien_acces_cree": "Lien d'accès créé",
 }
 
 STATUTS_COMPTE = {"en_attente": "En attente", "actif": "Actif", "refuse": "Refusé", "desactive": "Désactivé"}

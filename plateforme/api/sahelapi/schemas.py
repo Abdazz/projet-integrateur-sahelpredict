@@ -67,6 +67,17 @@ class MessageSortie(BaseModel):
     message: str
 
 
+class ConfigurationSortie(BaseModel):
+    """État public de la plateforme (sans session), lu par les pages d'accès avant d'afficher un formulaire.
+
+    Les messages sont nuls quand la fonction correspondante est en service."""
+
+    demande_acces_ouverte: bool
+    courriels_actifs: bool
+    message_demande_fermee: str | None
+    message_courriels_desactives: str | None
+
+
 class OubliEntree(BaseModel):
     courriel: str = Field(max_length=254)
 
@@ -560,3 +571,6 @@ class ApercuSortie(BaseModel):
     mois_reunion: str
     # Nul sans publication publiée.
     notifications_derniere_publication: DecompteNotifications | None
+    # Faux tant qu'aucun serveur SMTP n'est configuré ; le message (nul sinon) donne la commande des liens.
+    courriels_actifs: bool
+    message_courriels: str | None

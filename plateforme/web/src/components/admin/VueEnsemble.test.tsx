@@ -76,6 +76,8 @@ function apercu(partiel: Partial<Apercu> = {}): Apercu {
     brouillon: null,
     travail_en_cours: null,
     notifications_derniere_publication: null,
+    courriels_actifs: true,
+    message_courriels: null,
     bandeau: {
       etat: "suivi_insuffisant",
       grandeur: "modele",
