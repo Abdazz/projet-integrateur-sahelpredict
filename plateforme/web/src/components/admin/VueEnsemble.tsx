@@ -92,22 +92,33 @@ function CartePreparation({ brouillon, travail }: { brouillon: Apercu["brouillon
   );
 }
 
-/** Courriels de la dernière publication : décomptes par statut ; la commande de relance apparaît s'il reste des échecs ou des envois en attente. */
+type Decompte = NonNullable<Apercu["notifications_derniere_publication"]>;
+/** Ordre d'affichage des décomptes ; les libellés viennent de l'API (`libelles`). */
+const STATUTS = ["envoyees", "en_attente", "echec", "ignorees"] as const satisfies readonly (keyof Decompte)[];
+
+/**
+ * Courriels de la dernière publication : décomptes par statut (libellés de l'API). La commande de relance n'apparaît
+ * que s'il reste des courriels relançables (en attente, ou en échec à moins de 3 tentatives) ; des échecs qui ne le
+ * sont plus reçoivent une note.
+ */
 function CarteCourriels({ decompte }: { decompte: Apercu["notifications_derniere_publication"] }) {
   return (
     <Carte id="carte-courriels" titre="Courriels de la dernière publication">
       {decompte ? (
         <>
           <dl>
-            <Ligne terme="Envoyés">{formatNombre(decompte.envoyees, 0)}</Ligne>
-            <Ligne terme="En attente">{formatNombre(decompte.en_attente, 0)}</Ligne>
-            <Ligne terme="En échec">{formatNombre(decompte.echec, 0)}</Ligne>
-            <Ligne terme="Ignorés">{formatNombre(decompte.ignorees, 0)}</Ligne>
+            {STATUTS.map((statut) => (
+              <Ligne key={statut} terme={decompte.libelles[statut] ?? statut}>
+                {formatNombre(decompte[statut], 0)}
+              </Ligne>
+            ))}
           </dl>
-          {decompte.echec + decompte.en_attente > 0 ? (
+          {decompte.relancables > 0 ? (
             <p className="text-sm">
               Relance{NBSP}: <code className="break-words">python -m taches.envoyer_notifications</code>{" "}(3 tentatives au plus par courriel)
             </p>
+          ) : decompte.echec > 0 ? (
+            <p className="text-sm">Échecs définitifs après 3 tentatives (aucune relance possible).</p>
           ) : null}
         </>
       ) : (

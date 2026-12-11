@@ -548,13 +548,26 @@
           "ignorees": {
             "title": "Ignorees",
             "type": "integer"
+          },
+          "libelles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Libelles",
+            "type": "object"
+          },
+          "relancables": {
+            "title": "Relancables",
+            "type": "integer"
           }
         },
         "required": [
           "envoyees",
           "en_attente",
           "echec",
-          "ignorees"
+          "ignorees",
+          "relancables",
+          "libelles"
         ],
         "title": "DecompteNotifications",
         "type": "object"

@@ -38,7 +38,7 @@ describe("carte « Vos marchés suivis »", () => {
       <CarteMarchesSuivis lignes={LIGNES} suivis={[1, 2]} notifications hrefListe="/marches?suivis=1&reunion=2026-12" />,
     );
     expect(screen.getByRole("heading", { name: "Vos marchés suivis" })).toBeInTheDocument();
-    expect(screen.getByText("2 risques de hausse sur vos 2 marchés suivis")).toBeInTheDocument();
+    expect(screen.getByText("2 risques de hausse sur vos 2 marchés suivis.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Voir vos marchés suivis dans la liste/ })).toHaveAttribute(
       "href",
       "/marches?suivis=1&reunion=2026-12",
@@ -55,7 +55,7 @@ describe("carte « Vos marchés suivis »", () => {
 
   test("préférence fausse : lien « Recevoir un courriel à chaque publication » vers /compte#notifications", () => {
     render(<CarteMarchesSuivis lignes={LIGNES} suivis={[3]} notifications={false} hrefListe="/marches?suivis=1" />);
-    expect(screen.getByText("1 risque de hausse sur votre marché suivi")).toBeInTheDocument();
+    expect(screen.getByText("1 risque de hausse sur votre marché suivi.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Recevoir un courriel à chaque publication" })).toHaveAttribute(
       "href",
       "/compte#notifications",

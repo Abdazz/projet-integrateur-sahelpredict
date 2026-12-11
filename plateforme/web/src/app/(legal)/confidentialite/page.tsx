@@ -43,7 +43,8 @@ export default function Confidentialite() {
           <li>
             Votre préférence de notification : recevoir ou non un courriel à chaque publication des prévisions.
             Elle est désactivée par défaut ; elle ne passe à « activée » que si vous la choisissez vous-même, depuis la
-            page « Mon compte ».
+            page « Mon compte ». La date de son activation est conservée comme preuve de votre consentement ; elle est
+            effacée dès que vous la désactivez ou que vous vous désabonnez.
           </li>
           <li>
             Le journal d&apos;envoi des courriels de publication : pour chaque courriel, le compte destinataire, la

@@ -84,6 +84,36 @@ def test_preference_notification(client, bd):
         "notifications_publication"] is False
 
 
+def _activees_le(bd, courriel):
+    bd.expire_all()
+    return bd.execute(select(Compte.notifications_activees_le).where(Compte.courriel == courriel)).scalar_one()
+
+
+def test_preuve_du_consentement(client, bd):
+    """Loi n° 037-2026/ALP : date (UTC) de l'activation conservée tant que la préférence reste vraie ;
+    remise à nul à la désactivation ; une nouvelle activation donne une nouvelle date."""
+    from datetime import datetime, timezone
+
+    creer_compte_actif(bd, "p@example.org")
+    connecter(client, "p@example.org")
+    assert _activees_le(bd, "p@example.org") is None
+    avant = datetime.now(timezone.utc)
+    client.patch("/api/v1/moi", json={"notifications_publication": True})
+    activee = _activees_le(bd, "p@example.org")
+    assert activee is not None and avant <= activee <= datetime.now(timezone.utc)
+    assert activee.utcoffset().total_seconds() == 0
+    # Une nouvelle demande d'activation, ou un autre champ, garde la date du consentement.
+    client.patch("/api/v1/moi", json={"notifications_publication": True})
+    client.patch("/api/v1/moi", json={"theme": "sombre"})
+    assert _activees_le(bd, "p@example.org") == activee
+    assert "notifications_activees_le" not in client.get("/api/v1/moi").json()
+    client.patch("/api/v1/moi", json={"notifications_publication": False})
+    assert _activees_le(bd, "p@example.org") is None
+    client.patch("/api/v1/moi", json={"notifications_publication": True})
+    assert _activees_le(bd, "p@example.org") > activee
+    assert "notifications_activees_le" not in client.get("/api/v1/moi").json()
+
+
 def test_suppression_du_compte_emporte_favoris_et_notifications(bd, base_archives):
     compte = creer_compte_actif(bd, "s@example.org", statut="desactive")
     autre = creer_compte_actif(bd, "t@example.org")
@@ -134,6 +164,57 @@ def test_notification_unique_par_publication_et_compte(bd, base_archives):
 
 def test_nouveau_compte_sans_notification(bd):
     assert creer_compte_actif(bd, "w@example.org").notifications_publication is False
+
+
+def test_migration_0007_montee_et_descente(monkeypatch):
+    """0006 -> 0007 ajoute ``comptes.notifications_activees_le`` (nul pour les comptes existants : la date d'un
+    consentement antérieur n'est pas connue) ; la descente la retire."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy.engine import make_url
+
+    from sahelapi import config
+    from tests.conftest import URL_TEST, base_de_test_valide
+
+    nom = "sahelpredict_migration_test"
+    url = make_url(URL_TEST).set(database=nom)
+    assert base_de_test_valide(url.render_as_string(hide_password=False))
+    admin = create_engine(make_url(URL_TEST).set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as cx:
+        cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}"'))
+        cx.execute(text(f'CREATE DATABASE "{nom}"'))
+    monkeypatch.setenv("SAHELPREDICT_DATABASE_URL", url.render_as_string(hide_password=False))
+    config.reglages.cache_clear()
+    moteur = create_engine(url)
+    try:
+        cfg = Config(str(RACINE_API / "alembic.ini"))
+        cfg.set_main_option("script_location", str(RACINE_API / "migrations"))
+        command.upgrade(cfg, "0006")
+        with moteur.begin() as cx:
+            cx.execute(text(
+                "INSERT INTO comptes (courriel, nom, organisation, fonction, motif, hash_mdp, role, statut,"
+                " notifications_publication)"
+                " VALUES ('a@example.org', 'A', 'O', 'F', 'M', 'x', 'utilisateur', 'actif', true)"))
+        command.upgrade(cfg, "0007")
+        with moteur.begin() as cx:
+            colonnes = {c["name"]: c for c in inspect(cx).get_columns("comptes")}
+            assert colonnes["notifications_activees_le"]["nullable"] is True
+            assert colonnes["notifications_activees_le"]["type"].timezone is True
+            assert cx.execute(text("SELECT notifications_activees_le FROM comptes")).scalar() is None
+            cx.execute(text("UPDATE comptes SET notifications_activees_le = now()"))
+        command.downgrade(cfg, "0006")
+        with moteur.begin() as cx:
+            assert "notifications_activees_le" not in {c["name"] for c in inspect(cx).get_columns("comptes")}
+            assert cx.execute(text("SELECT notifications_publication FROM comptes")).scalar() is True
+        command.upgrade(cfg, "0007")
+        with moteur.begin() as cx:
+            assert cx.execute(text("SELECT notifications_activees_le FROM comptes")).scalar() is None
+    finally:
+        moteur.dispose()
+        config.reglages.cache_clear()
+        with admin.connect() as cx:
+            cx.execute(text(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)'))
+        admin.dispose()
 
 
 def test_migration_0005_montee_et_descente(monkeypatch):

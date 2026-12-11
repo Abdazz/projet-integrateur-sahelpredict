@@ -72,6 +72,8 @@ class Compte(Base):
     # Désactivée par défaut : consentement explicite aux courriels de publication.
     notifications_publication: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"))
+    # Preuve du consentement : date (UTC) de l'activation, nulle tant que la préférence est fausse.
+    notifications_activees_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cree_le: Mapped[datetime] = _horodatage()
     valide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suppression_demandee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

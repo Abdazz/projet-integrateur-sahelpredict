@@ -8,6 +8,9 @@ describe("page de confidentialité", () => {
     const texte = document.body.textContent ?? "";
     expect(texte).toContain("Les marchés que vous suivez");
     expect(texte).toContain("désactivée par défaut");
+    expect(texte.replace(/[ \n]+/g, " ")).toContain(
+      "La date de son activation est conservée comme preuve de votre consentement\u00a0; elle est effacée dès que vous la désactivez ou que vous vous désabonnez.",
+    );
     expect(texte).toContain("Le contenu du courriel n'est jamais conservé");
     expect(texte).toContain("empreinte (SHA-256)");
     expect(texte).toContain(

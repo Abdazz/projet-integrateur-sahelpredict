@@ -1019,6 +1019,12 @@ export interface components {
             envoyees: number;
             /** Ignorees */
             ignorees: number;
+            /** Libelles */
+            libelles: {
+                [key: string]: string;
+            };
+            /** Relancables */
+            relancables: number;
         };
         /** DemandeAccesEntree */
         DemandeAccesEntree: {

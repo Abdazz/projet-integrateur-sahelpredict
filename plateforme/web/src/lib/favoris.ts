@@ -27,9 +27,12 @@ export function compterRisquesSuivis(lignes: readonly Ligne[], suivis: ReadonlyS
   return lignes.filter((l) => l.alerte && suivis.has(l.market_id)).length;
 }
 
-/** « 2 risques de hausse sur vos 3 marchés suivis », « Aucun risque de hausse sur votre marché suivi ». */
+/**
+ * « 2 risques de hausse sur vos 3 marchés suivis. », « Aucun risque de hausse sur votre marché suivi. ». Sans risque,
+ * même phrase que le courriel de publication (API, `notifications._paragraphe_risques`).
+ */
 export function phraseRisquesSuivis(risques: number, marches: number): string {
   const debut = risques === 0 ? "Aucun risque de hausse" : `${risques} ${risques === 1 ? "risque" : "risques"} de hausse`;
   const fin = marches === 1 ? "sur votre marché suivi" : `sur vos ${marches} marchés suivis`;
-  return `${debut} ${fin}`;
+  return `${debut} ${fin}.`;
 }

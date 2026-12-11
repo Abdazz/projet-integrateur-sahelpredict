@@ -8,13 +8,18 @@ from .config import reglages
 journal = logging.getLogger(__name__)
 
 
-def envoyer(destinataire: str, sujet: str, texte: str) -> None:
-    """Envoie un courriel texte vers ``smtp_hote:smtp_port`` ; lève une exception en cas d'échec."""
+def envoyer(destinataire: str, sujet: str, texte: str, entetes: dict[str, str] | None = None) -> None:
+    """Envoie un courriel texte vers ``smtp_hote:smtp_port`` ; lève une exception en cas d'échec.
+
+    ``entetes`` : en-têtes supplémentaires (par exemple ``List-Unsubscribe``).
+    """
     r = reglages()
     message = EmailMessage()
     message["From"] = r.courriel_expediteur
     message["To"] = destinataire
     message["Subject"] = sujet
+    for nom, valeur in (entetes or {}).items():
+        message[nom] = valeur
     message.set_content(texte)
     with smtplib.SMTP(r.smtp_hote, r.smtp_port, timeout=10) as smtp:
         smtp.send_message(message)

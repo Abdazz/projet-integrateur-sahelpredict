@@ -9,6 +9,21 @@ type Travail = components["schemas"]["TravailSortie"];
 
 const NBSP = " ";
 
+type Decompte = NonNullable<Apercu["notifications_derniere_publication"]>;
+
+/** Décompte des courriels tel que l'API le renvoie (libellés compris). */
+function decompte(partiel: Partial<Decompte>): Decompte {
+  return {
+    envoyees: 0,
+    en_attente: 0,
+    echec: 0,
+    ignorees: 0,
+    relancables: 0,
+    libelles: { envoyees: "Envoyés", en_attente: "En attente", echec: "En échec", ignorees: "Ignorés" },
+    ...partiel,
+  };
+}
+
 function publication(partiel: Partial<Publication>): Publication {
   return {
     id: 7,
@@ -158,11 +173,7 @@ describe("VueEnsemble", () => {
   });
 
   test("courriels de la dernière publication : décomptes, sans commande de relance quand rien n'est à renvoyer", () => {
-    render(
-      <VueEnsemble
-        apercu={apercu({ notifications_derniere_publication: { envoyees: 12, en_attente: 0, echec: 0, ignorees: 1 } })}
-      />,
-    );
+    render(<VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 12, ignorees: 1 }) })} />);
     const c = carte("Courriels de la dernière publication");
     const texte = c.textContent ?? "";
     expect(texte).toContain(`Envoyés${NBSP}:12`);
@@ -170,26 +181,52 @@ describe("VueEnsemble", () => {
     expect(texte).toContain(`En échec${NBSP}:0`);
     expect(texte).toContain(`Ignorés${NBSP}:1`);
     expect(texte).not.toContain("taches.envoyer_notifications");
+    expect(texte).not.toContain("définitifs");
   });
 
-  test("courriels : la commande de relance s'affiche s'il y a des échecs", () => {
+  test("courriels : libellés des statuts fournis par l'API, dans son ordre", () => {
+    const libelles = { envoyees: "Remis", en_attente: "À envoyer", echec: "Refusés", ignorees: "Sautés" };
+    render(<VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 3, libelles }) })} />);
+    const termes = within(carte("Courriels de la dernière publication"))
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    expect(termes).toEqual([`Remis${NBSP}:`, `À envoyer${NBSP}:`, `Refusés${NBSP}:`, `Sautés${NBSP}:`]);
+  });
+
+  test("courriels : la commande de relance s'affiche s'il reste des courriels relançables", () => {
     render(
-      <VueEnsemble
-        apercu={apercu({ notifications_derniere_publication: { envoyees: 10, en_attente: 0, echec: 2, ignorees: 0 } })}
-      />,
+      <VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 10, echec: 2, relancables: 2 }) })} />,
     );
-    expect(carte("Courriels de la dernière publication").textContent).toContain(
-      `Relance${NBSP}: python -m taches.envoyer_notifications (3 tentatives au plus par courriel)`,
-    );
+    const texte = carte("Courriels de la dernière publication").textContent ?? "";
+    expect(texte).toContain(`Relance${NBSP}: python -m taches.envoyer_notifications (3 tentatives au plus par courriel)`);
+    expect(texte).not.toContain("définitifs");
   });
 
   test("courriels : la commande s'affiche aussi quand des envois sont seulement en attente", () => {
     render(
-      <VueEnsemble
-        apercu={apercu({ notifications_derniere_publication: { envoyees: 10, en_attente: 2, echec: 0, ignorees: 0 } })}
-      />,
+      <VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 10, en_attente: 2, relancables: 2 }) })} />,
     );
     expect(carte("Courriels de la dernière publication").textContent).toContain("taches.envoyer_notifications");
+  });
+
+  test("courriels : échecs définitifs (3 tentatives) : pas de commande de relance, une note", () => {
+    render(
+      <VueEnsemble apercu={apercu({ notifications_derniere_publication: decompte({ envoyees: 10, echec: 2, relancables: 0 }) })} />,
+    );
+    const c = carte("Courriels de la dernière publication");
+    expect(c.textContent).not.toContain("taches.envoyer_notifications");
+    expect(c).toHaveTextContent("Échecs définitifs après 3 tentatives (aucune relance possible).");
+  });
+
+  test("courriels : relance et échecs définitifs mêlés : la commande seule", () => {
+    render(
+      <VueEnsemble
+        apercu={apercu({ notifications_derniere_publication: decompte({ en_attente: 1, echec: 2, relancables: 1 }) })}
+      />,
+    );
+    const texte = carte("Courriels de la dernière publication").textContent ?? "";
+    expect(texte).toContain("taches.envoyer_notifications");
+    expect(texte).not.toContain("définitifs");
   });
 
   test("courriels : aucune donnée pour la dernière publication", () => {

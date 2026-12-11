@@ -2,7 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,12 @@ class Reglages(BaseSettings):
     # un chemin relatif (SAHELPREDICT_DOSSIER_TRAVAIL) est pris relativement à racine_depot, pas au
     # dossier courant : toujours absolu et jamais None après la validation.
     dossier_travail: Path | None = None
+
+    @field_validator("url_web")
+    @classmethod
+    def _url_web_sans_barre_finale(cls, valeur: str) -> str:
+        """« https://exemple.org/ » devient « https://exemple.org » : les liens s'écrivent « {url_web}/chemin »."""
+        return valeur.rstrip("/")
 
     @model_validator(mode="after")
     def _dossier_travail_absolu(self) -> "Reglages":

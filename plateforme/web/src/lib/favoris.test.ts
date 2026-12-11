@@ -77,10 +77,11 @@ describe("marchés suivis et risques de hausse", () => {
     expect(compterRisquesSuivis(lignes, new Set())).toBe(0);
   });
 
-  test("phrase : accords en nombre, espaces ordinaires (aucune ponctuation haute)", () => {
-    expect(phraseRisquesSuivis(0, 1)).toBe("Aucun risque de hausse sur votre marché suivi");
-    expect(phraseRisquesSuivis(0, 3)).toBe("Aucun risque de hausse sur vos 3 marchés suivis");
-    expect(phraseRisquesSuivis(1, 1)).toBe("1 risque de hausse sur votre marché suivi");
-    expect(phraseRisquesSuivis(4, 2)).toBe("4 risques de hausse sur vos 2 marchés suivis");
+  test("phrase : accords en nombre, espaces ordinaires (aucune ponctuation haute), point final", () => {
+    // Cas sans risque : même phrase que le courriel de publication (notifications._paragraphe_risques).
+    expect(phraseRisquesSuivis(0, 1)).toBe("Aucun risque de hausse sur votre marché suivi.");
+    expect(phraseRisquesSuivis(0, 3)).toBe("Aucun risque de hausse sur vos 3 marchés suivis.");
+    expect(phraseRisquesSuivis(1, 1)).toBe("1 risque de hausse sur votre marché suivi.");
+    expect(phraseRisquesSuivis(4, 2)).toBe("4 risques de hausse sur vos 2 marchés suivis.");
   });
 });

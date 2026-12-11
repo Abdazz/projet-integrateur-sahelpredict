@@ -39,15 +39,38 @@ MSG_DESABONNEMENT = ("Vous ne recevrez plus de courriel à chaque publication. "
 @pytest.fixture
 def boite(monkeypatch):
     """SMTP simulé : chaque envoi est enregistré (destinataire, sujet, texte)."""
-    envois = []
+    envois = Boite()
     verrou = threading.Lock()
 
-    def envoyer(destinataire, sujet, texte):
+    def envoyer(destinataire, sujet, texte, entetes=None):
         with verrou:
             envois.append((destinataire, sujet, texte))
+            envois.entetes.append(dict(entetes or {}))
 
     monkeypatch.setattr(courriel, "envoyer", envoyer)
     return envois
+
+
+class Boite(list):
+    """Envois (destinataire, sujet, texte) ; ``entetes`` : en-têtes supplémentaires, dans le même ordre."""
+
+    def __init__(self):
+        super().__init__()
+        self.entetes = []
+
+
+@pytest.fixture
+def regler(monkeypatch):
+    """Change des réglages par l'environnement le temps d'un test : ``regler(url_web="https://...")``."""
+    from sahelapi import config
+
+    def changer(**valeurs):
+        for cle, valeur in valeurs.items():
+            monkeypatch.setenv(f"SAHELPREDICT_{cle.upper()}", valeur)
+        config.reglages.cache_clear()
+
+    yield changer
+    config.reglages.cache_clear()
 
 
 def _admin(bd, courriel_="admin@sp.org"):
@@ -191,15 +214,20 @@ def test_contenu_un_seul_marche_suivi(base_archives, publiee_avec_suivis):
     assert f"2 risques de hausse sur votre marché suivi{NBSP}:" in texte
 
 
-def test_contenu_aucun_risque_sur_les_marches_suivis(base_archives, tmp_path):
+@pytest.mark.parametrize("suivis, phrase", [
+    (("Kaya",), "Aucun risque de hausse sur votre marché suivi."),
+    (("Kaya", "Boromo"), "Aucun risque de hausse sur vos 2 marchés suivis."),
+])
+def test_contenu_aucun_risque_sur_les_marches_suivis(base_archives, tmp_path, suivis, phrase):
+    """Même formulation que la carte « Vos marchés suivis » de l'accueil (``phraseRisquesSuivis``)."""
     bd = base_archives
     admin, analyste = _admin(bd), _abonne(bd, "ana@ong.org")
     brouillon = brouillon_synthetique(bd, tmp_path)
-    _regler(bd, brouillon, ("Kaya",), {c: (1.01, False) for c in ("mil", "sorgho", "mais")})
+    _regler(bd, brouillon, ("Kaya", "Boromo"), {c: (1.01, False) for c in ("mil", "sorgho", "mais")})
     pub = _publier(bd, brouillon, admin)
-    _suivre(bd, analyste, "Kaya")
+    _suivre(bd, analyste, *suivis)
     texte = notifications.contenu(bd, pub, analyste, "J")[1]
-    assert "Aucun risque de hausse sur vos marchés suivis." in texte and "prévu à" not in texte
+    assert f"\n\n{phrase}\n\n" in texte and "prévu à" not in texte
 
 
 def test_contenu_sans_marche_suivi(base_archives, publiee_avec_suivis):
@@ -273,6 +301,8 @@ def test_envoi_marque_envoyee_et_hache_le_jeton(base_archives, tmp_path, boite, 
     ((destinataire, sujet, texte),) = boite
     assert destinataire == "ana@ong.org" and sujet == SUJET
     jeton = _jeton(texte)
+    # En-tête de désabonnement (RFC 2369) : même lien que dans le texte (sans désabonnement en un clic, RFC 8058).
+    assert boite.entetes == [{"List-Unsubscribe": f"<{reglages().url_web}/desabonnement?jeton={jeton}>"}]
     (ligne,) = _lignes_notification(bd)
     assert ligne.statut == "envoyee" and ligne.envoyee_le is not None and ligne.erreur is None
     assert ligne.tentatives == 0 and ligne.publication_id == pub.id
@@ -295,7 +325,7 @@ def test_envoi_en_panne_ne_touche_pas_la_publication(client, base_archives, tmp_
     appels = []
     en_panne = {"a@ong.org", "b@ong.org"}
 
-    def envoyer(destinataire, sujet, texte):
+    def envoyer(destinataire, sujet, texte, entetes=None):
         appels.append(destinataire)
         if destinataire in en_panne:
             raise ConnectionRefusedError("SMTP indisponible")
@@ -344,7 +374,7 @@ def test_pas_de_doublon_en_envoi_concurrent(base_archives, tmp_path, monkeypatch
     _publier(bd, brouillon_synthetique(bd, tmp_path), admin)
     envois, verrou = [], threading.Lock()
 
-    def envoyer(destinataire, sujet, texte):
+    def envoyer(destinataire, sujet, texte, entetes=None):
         time.sleep(0.05)  # envoi lent : l'autre passage a le temps de chercher des lignes
         with verrou:
             envois.append(destinataire)
@@ -439,6 +469,25 @@ def test_contenu_elision_des_mois(bd, origine, sujet, presentation):
     assert " de a" not in texte and " de o" not in texte
 
 
+def test_relance_apres_une_publication_plus_recente(bd, boite):
+    """« À partir des prix de {mois} » : origine de la publication du courriel (comme l'accueil), pas le
+    dernier mois chargé depuis, même si une publication plus récente a été faite avant la relance."""
+    publication = _publication_synthetique(bd, "2027-02", dernier="2027-02")
+    _abonne(bd, "ana@ong.org")
+    assert notifications.preparer(bd, publication) == 1
+    bd.commit()
+    _publication_synthetique(bd, "2027-03", dernier="2027-03")  # prix de mars chargés, réunion de mai
+    assert affichage.dernier_mois_publie(bd) == "2027-03"
+    assert affichage.publication_de_reunion(bd, "2027-04").id == publication.id  # avril : toujours servie
+
+    assert notifications.envoyer_en_attente(bd) == BilanEnvoi(envoyees=1)
+
+    ((_, sujet, texte),) = boite
+    assert sujet == f"SahelPredict{NBSP}: prévisions publiées pour la réunion d'avril 2027"
+    assert "Prévisions à 3 mois, à partir des prix de février 2027 (dernier mois publié)." in texte
+    assert "mars 2027" not in texte
+
+
 def test_envoi_donnees_trop_anciennes(bd, boite):
     """Les derniers prix publiés reculent entre la publication et l'envoi (h ≥ 5) : ligne ignorée."""
     publication = _publication_synthetique(bd, "2027-02", dernier="2027-02")
@@ -494,6 +543,92 @@ def test_tache_envoyer_notifications(base_archives, tmp_path, boite, capsys):
     assert len(boite) == 1
 
 
+# --- Configuration de l'envoi (adresse web publique exigée dès que le serveur SMTP n'est pas local) ---
+
+def test_url_web_sans_barre_finale(base_archives, tmp_path, boite, regler):
+    regler(url_web="https://sahelpredict.example/")
+    assert reglages().url_web == "https://sahelpredict.example"
+    bd = base_archives
+    admin = _admin(bd)
+    _abonne(bd, "ana@ong.org")
+    _publier(bd, brouillon_synthetique(bd, tmp_path), admin)
+    notifications.envoyer_en_attente(bd)
+    ((_, _, texte),) = boite
+    assert "https://sahelpredict.example/?reunion=2027-01" in texte
+    assert "https://sahelpredict.example/desabonnement?jeton=" in texte and "example//" not in texte
+
+
+@pytest.mark.parametrize("smtp, url_web, origine", [
+    ("smtp.example.org", "http://localhost:3000", "https://sahelpredict.example"),
+    ("smtp.example.org", "https://sahelpredict.example", "http://127.0.0.1:3000"),
+    ("10.0.0.5", "http://127.0.0.1:3000/", "http://localhost:3000"),
+])
+def test_envoi_refuse_smtp_distant_et_adresse_web_locale(base_archives, tmp_path, boite, regler, caplog, capsys,
+                                                         smtp, url_web, origine):
+    """Un serveur SMTP réel avec une adresse web locale enverrait des liens inutilisables à de vrais abonnés :
+    rien n'est envoyé, les lignes restent en attente (aucune tentative comptée), l'erreur est journalisée par
+    son type et le bilan le dit."""
+    bd = base_archives
+    admin = _admin(bd)
+    _abonne(bd, "ana@ong.org")
+    _publier(bd, brouillon_synthetique(bd, tmp_path), admin)
+    regler(smtp_hote=smtp, url_web=url_web, origine_web=origine)
+
+    with caplog.at_level(logging.WARNING):
+        bilan = notifications.envoyer_en_attente(bd)
+
+    assert bilan == BilanEnvoi(refus="AdresseWebLocale")
+    assert boite == []
+    (ligne,) = _lignes_notification(bd)
+    assert (ligne.statut, ligne.tentatives, ligne.erreur, ligne.hash_jeton) == ("en_attente", 0, None, None)
+    assert "AdresseWebLocale" in caplog.text
+    assert envoyer_notifications.main() == 0
+    assert capsys.readouterr().out == (
+        f"Courriels de publication{NBSP}: envoi refusé (AdresseWebLocale){NBSP}: serveur SMTP non local et "
+        "adresse web locale (SAHELPREDICT_URL_WEB ou SAHELPREDICT_ORIGINE_WEB). "
+        "Les courriels restent en attente.\n")
+
+
+@pytest.mark.parametrize("smtp, url_web, origine", [
+    ("mailpit", "http://localhost:3000", "http://localhost:3000"),
+    ("localhost", "http://127.0.0.1:3000", "http://127.0.0.1:3000"),
+    ("127.0.0.1", "http://localhost:3000", "http://localhost:3000"),
+    ("smtp.example.org", "https://sahelpredict.example", "https://sahelpredict.example"),
+])
+def test_envoi_admis(base_archives, tmp_path, boite, regler, smtp, url_web, origine):
+    bd = base_archives
+    admin = _admin(bd)
+    _abonne(bd, "ana@ong.org")
+    _publier(bd, brouillon_synthetique(bd, tmp_path), admin)
+    regler(smtp_hote=smtp, url_web=url_web, origine_web=origine)
+    assert notifications.envoyer_en_attente(bd) == BilanEnvoi(envoyees=1) and len(boite) == 1
+
+
+def test_courriel_porte_les_entetes_supplementaires(monkeypatch):
+    """``courriel.envoyer`` ajoute les en-têtes demandés (ici List-Unsubscribe) au message SMTP."""
+    messages = []
+
+    class SMTPFactice:
+        def __init__(self, hote, port, timeout):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def send_message(self, message):
+            messages.append(message)
+
+    monkeypatch.setattr(courriel.smtplib, "SMTP", SMTPFactice)
+    courriel.envoyer("ana@ong.org", "Sujet", "Texte",
+                     entetes={"List-Unsubscribe": "<https://sahelpredict.example/desabonnement?jeton=J>"})
+    courriel.envoyer("ana@ong.org", "Sujet", "Texte")
+    assert messages[0]["List-Unsubscribe"] == "<https://sahelpredict.example/desabonnement?jeton=J>"
+    assert messages[1]["List-Unsubscribe"] is None
+
+
 # --- Désabonnement ---
 
 @pytest.fixture
@@ -518,11 +653,14 @@ def test_desabonnement(client, base_archives, jeton_envoye, ip_client):
     r = client.post(URL_DESABONNEMENT, json={"jeton": jeton}, headers={"Origin": "https://ailleurs.example"})
     assert r.status_code == 403 and r.json()["detail"] == "Origine refusée"
     assert _preference(bd, ana) is True
-    # Sans session : le jeton suffit ; idempotent.
+    # Sans session : le jeton suffit ; idempotent. La date du consentement est effacée avec la préférence.
+    bd.execute(text("UPDATE comptes SET notifications_activees_le = now() WHERE id = :i"), {"i": ana.id})
+    bd.commit()
     for _ in range(2):
         r = client.post(URL_DESABONNEMENT, json={"jeton": jeton})
         assert r.status_code == 200 and r.json() == {"message": MSG_DESABONNEMENT}
         assert _preference(bd, ana) is False
+        assert bd.get(Compte, ana.id).notifications_activees_le is None
     r = client.post(URL_DESABONNEMENT, json={"jeton": "inconnu"})
     assert r.status_code == 404 and r.json()["detail"] == "Lien invalide ou expiré."
     assert client.post(URL_DESABONNEMENT, json={"jeton": ""}).status_code == 422
@@ -592,21 +730,32 @@ def test_apercu_compte_les_notifications(client, base_archives, tmp_path):
     bd = base_archives
     admin = _admin(bd)
     assert connecter(client, "admin@sp.org").status_code == 200
-    vide = {"envoyees": 0, "en_attente": 0, "echec": 0, "ignorees": 0}
+    libelles = {"envoyees": "Envoyés", "en_attente": "En attente", "echec": "En échec", "ignorees": "Ignorés"}
+    vide = {"envoyees": 0, "en_attente": 0, "echec": 0, "ignorees": 0, "relancables": 0, "libelles": libelles}
     assert client.get("/api/v1/admin/apercu").json()["notifications_derniere_publication"] == vide
     archive = bd.execute(select(Publication).where(Publication.source == "archive")).scalars().first()
-    comptes = [_abonne(bd, f"c{i}@ong.org") for i in range(5)]
-    bd.add(Notification(publication_id=archive.id, compte_id=comptes[0].id, statut="envoyee"))  # autre publication
+    comptes = [_abonne(bd, f"c{i}@ong.org") for i in range(7)]
+    bd.add(Notification(publication_id=archive.id, compte_id=comptes[0].id, statut="echec"))  # autre publication
     bd.commit()
     pub = _publier(bd, brouillon_synthetique(bd, tmp_path), admin)
     lignes = _lignes_notification(bd, pub.id)
-    assert len(lignes) == 5
-    for ligne, statut in zip(lignes, ("envoyee", "envoyee", "en_attente", "echec", "ignoree")):
-        ligne.statut = statut
+    assert len(lignes) == 7
+    reglages_lignes = (("envoyee", 0), ("envoyee", 1), ("en_attente", 0), ("echec", 1), ("echec", 2),
+                       ("echec", notifications.TENTATIVES_MAX), ("ignoree", 0))
+    for ligne, (statut, tentatives) in zip(lignes, reglages_lignes):
+        ligne.statut, ligne.tentatives = statut, tentatives
     bd.commit()
     a = client.get("/api/v1/admin/apercu").json()
     assert a["derniere_publication"]["id"] == pub.id
-    assert a["notifications_derniere_publication"] == {"envoyees": 2, "en_attente": 1, "echec": 1, "ignorees": 1}
+    # Relançables : en attente, ou en échec à moins de 3 tentatives (l'échec à 3 tentatives est définitif).
+    assert a["notifications_derniere_publication"] == {
+        "envoyees": 2, "en_attente": 1, "echec": 3, "ignorees": 1, "relancables": 3, "libelles": libelles}
+    for ligne in lignes:
+        if ligne.statut != "echec" or ligne.tentatives < notifications.TENTATIVES_MAX:
+            ligne.statut = "envoyee"
+    bd.commit()
+    decompte = client.get("/api/v1/admin/apercu").json()["notifications_derniere_publication"]
+    assert (decompte["echec"], decompte["relancables"]) == (1, 0)  # seuls restent des échecs définitifs
 
 
 def test_apercu_sans_publication(client, bd):

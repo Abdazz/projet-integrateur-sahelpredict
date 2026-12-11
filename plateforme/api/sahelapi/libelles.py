@@ -67,3 +67,7 @@ STATUTS_TRAVAIL = {"en_cours": "En cours", "termine": "Terminé", "echec": "Éch
 SOURCES_TRAVAIL = {"hdx": "Téléchargement depuis HDX", "fichier": "Fichier déposé"}
 SOURCES_PUBLICATION = {"archive": "Archive", "calcul": "Calcul"}
 METHODES_PUBLICATION = {"modele": "Modèle", "naive": "Naïve"}
+
+# Décompte des courriels de la dernière publication (vue d'ensemble de l'administration), dans l'ordre.
+DECOMPTE_NOTIFICATIONS = {"envoyees": "Envoyés", "en_attente": "En attente", "echec": "En échec",
+                          "ignorees": "Ignorés"}

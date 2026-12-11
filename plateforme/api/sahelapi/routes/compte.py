@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from .. import securite
+from .. import notifications, securite
 from ..db import session
 from ..modeles import Compte, SessionCompte
 from ..schemas import ChangementMotDePasseEntree, CompteSortie, ProfilEntree
@@ -23,7 +23,10 @@ def moi(compte: Compte = Depends(compte_courant)) -> Compte:
 def modifier_profil(
     entree: ProfilEntree, compte: Compte = Depends(compte_courant), bd: Session = Depends(session)
 ) -> Compte:
-    for champ, valeur in entree.model_dump(exclude_none=True).items():
+    champs = entree.model_dump(exclude_none=True)
+    if "notifications_publication" in champs:  # date du consentement tenue à jour avec la préférence
+        notifications.regler_preference(compte, champs.pop("notifications_publication"))
+    for champ, valeur in champs.items():
         setattr(compte, champ, valeur)
     bd.commit()
     return compte

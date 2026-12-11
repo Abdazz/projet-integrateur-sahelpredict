@@ -17,6 +17,10 @@ Trois temps :
 Ni le contenu d'un courriel ni un jeton de désabonnement ne sont journalisés ou stockés ; seul le
 haché SHA-256 du jeton est conservé (``notifications.hash_jeton``).
 
+Garde-fou de configuration : si le serveur SMTP n'est pas local (``localhost``, ``127.0.0.1``,
+``mailpit``) alors que l'adresse web (``url_web`` ou ``origine_web``) l'est, aucun courriel ne part (de
+vrais abonnés recevraient des liens inutilisables) : les lignes restent à traiter et le bilan le dit.
+
 Remise « au moins une fois » : si le processus s'arrête, ou si la validation échoue, après que le
 serveur SMTP a accepté le courriel, la ligne reste à traiter et un passage suivant renvoie le courriel
 avec un nouveau jeton ; le lien du premier courriel répond alors « Lien invalide ou expiré. ».
@@ -26,7 +30,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, func, literal, or_, select
+from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -40,6 +44,8 @@ from .securite import empreinte
 journal = logging.getLogger(__name__)
 
 TENTATIVES_MAX = 3
+HOTES_SMTP_LOCAUX = ("localhost", "127.0.0.1", "mailpit")
+HOTES_WEB_LOCAUX = ("localhost", "127.0.0.1")
 MSG_REMPLACEE = "Publication remplacée avant l'envoi."
 MSG_TROP_ANCIEN = "Données trop anciennes à l'envoi."
 MSG_COMPTE = "Compte inactif ou notifications désactivées avant l'envoi."
@@ -57,6 +63,36 @@ class BilanEnvoi:
     envoyees: int = 0
     echecs: int = 0
     ignorees: int = 0
+    # Type de l'erreur de configuration qui a empêché tout envoi (lignes laissées à traiter), sinon None.
+    refus: str | None = None
+
+
+class AdresseWebLocale(Exception):
+    """Serveur SMTP non local, mais adresse web locale : les liens du courriel seraient inutilisables."""
+
+
+def controler_configuration() -> None:
+    """Lève ``AdresseWebLocale`` si le serveur SMTP n'est pas local et que ``url_web`` ou ``origine_web``
+    désigne la machine locale (``localhost`` ou ``127.0.0.1``)."""
+    r = reglages()
+    if r.smtp_hote.strip().lower() in HOTES_SMTP_LOCAUX:
+        return
+    if any(hote in adresse.lower() for adresse in (r.url_web, r.origine_web) for hote in HOTES_WEB_LOCAUX):
+        raise AdresseWebLocale("Serveur SMTP non local et adresse web locale.")
+
+
+def regler_preference(compte: Compte, active: bool) -> None:
+    """Préférence « courriel à chaque publication » et preuve du consentement (loi n° 037-2026/ALP).
+
+    L'activation (passage de faux à vrai) date ``notifications_activees_le`` (UTC) ; une nouvelle demande
+    d'activation garde la date d'origine ; la désactivation (page Compte ou désabonnement) l'efface. Rien
+    n'est journalisé. Ne valide pas.
+    """
+    if active and not compte.notifications_publication:
+        compte.notifications_activees_le = datetime.now(timezone.utc)
+    elif not active:
+        compte.notifications_activees_le = None
+    compte.notifications_publication = active
 
 
 def mois_reunion_de(publication: Publication) -> str:
@@ -93,6 +129,11 @@ def _ligne_risque(l) -> str:
             f"{NBSP}: {variation} à {l.horizon} mois")
 
 
+def _sur_vos_marches(m: int) -> str:
+    """« sur votre marché suivi », « sur vos 3 marchés suivis » (même formulation que l'accueil)."""
+    return "sur votre marché suivi" if m == 1 else f"sur vos {entier_fr(m)} marchés suivis"
+
+
 def _paragraphe_risques(bd: Session, compte: Compte, grille: list) -> str:
     """Risques de hausse des marchés suivis (triés par variation décroissante), ou décompte global."""
     suivis = set(bd.execute(select(Favori.market_id).where(Favori.compte_id == compte.id)).scalars())
@@ -107,10 +148,9 @@ def _paragraphe_risques(bd: Session, compte: Compte, grille: list) -> str:
         key=lambda l: (-(l.variation_pct if l.variation_pct is not None else float("-inf")),
                        l.marche, CEREALES.index(l.cereale)))
     if not risques:
-        return "Aucun risque de hausse sur vos marchés suivis."
-    m = len(suivis)
-    vos = "votre marché suivi" if m == 1 else f"vos {entier_fr(m)} marchés suivis"
-    entete = f"{entier_fr(len(risques))} {_accord(len(risques), 'risque', 'risques')} de hausse sur {vos}{NBSP}:"
+        return f"Aucun risque de hausse {_sur_vos_marches(len(suivis))}."
+    entete = (f"{entier_fr(len(risques))} {_accord(len(risques), 'risque', 'risques')} de hausse "
+              f"{_sur_vos_marches(len(suivis))}{NBSP}:")
     return "\n".join([entete, *(_ligne_risque(l) for l in risques)])
 
 
@@ -126,12 +166,14 @@ def contenu(bd: Session, publication: Publication, compte: Compte, jeton: str, *
     servie, h, etat = reunion if reunion is not None else affichage._reunion(bd, mois)
     grille = affichage.lignes(bd, mois, compte.id, etat) if servie is not None and etat is not None else []
     url = reglages().url_web
-    dernier = affichage.dernier_mois_publie(bd)
+    # Dernier mois publié de la publication elle-même (son origine, comme l'accueil) : une relance faite
+    # après le chargement de prix plus récents annonce toujours les prix d'où viennent ces prévisions.
+    dernier = publication.mois_origine
 
     sujet = f"SahelPredict{NBSP}: prévisions publiées pour la réunion {de_mois(mois)}"
     parties = [f"Bonjour {compte.nom},"]
     presentation = f"Les prévisions de SahelPredict pour la réunion {de_mois(mois)} sont publiées."
-    if h is not None and dernier is not None:
+    if h is not None:
         presentation += (f"\nPrévisions à {h} mois, à partir des prix {de_mois(dernier)} "
                          "(dernier mois publié).")
     parties.append(presentation)
@@ -146,10 +188,14 @@ def contenu(bd: Session, publication: Publication, compte: Compte, jeton: str, *
     parties += [
         f"Consulter la réunion{NBSP}: {url}/?reunion={mois}",
         f"{AVERTISSEMENT}\n{SOURCE}",
-        f"Ne plus recevoir ces courriels{NBSP}: {url}/desabonnement?jeton={jeton}",
+        f"Ne plus recevoir ces courriels{NBSP}: {lien_desabonnement(jeton)}",
         "L'équipe SahelPredict",
     ]
     return sujet, "\n\n".join(parties) + "\n"
+
+
+def lien_desabonnement(jeton: str) -> str:
+    return f"{reglages().url_web}/desabonnement?jeton={jeton}"
 
 
 def _prochaine(bd: Session, deja: set[int]) -> Notification | None:
@@ -193,7 +239,10 @@ def _traiter(bd: Session, ligne: Notification, reunions: dict) -> str:
             ligne.hash_jeton = empreinte(jeton)
             bd.flush()
             sujet, texte = contenu(bd, publication, compte, jeton, reunion=reunion)
-            courriel.envoyer(compte.courriel, sujet, texte)
+            # En-tête de désabonnement (RFC 2369), même lien que dans le texte ; pas de désabonnement en un
+            # clic (RFC 8058) : la page demande toujours une confirmation (POST).
+            courriel.envoyer(compte.courriel, sujet, texte,
+                             entetes={"List-Unsubscribe": f"<{lien_desabonnement(jeton)}>"})
     except Exception as e:  # noqa: BLE001 : toute panne d'envoi est consignée sur la ligne, jamais propagée
         journal.warning("Échec d'envoi d'une notification (%s)", type(e).__name__)
         ligne.statut, ligne.tentatives, ligne.erreur = "echec", ligne.tentatives + 1, type(e).__name__[:100]
@@ -209,8 +258,14 @@ def envoyer_en_attente(bd: Session, limite: int = 200) -> BilanEnvoi:
     Chaque ligne est tentée au plus une fois par appel. Le statut du compte et la publication servie
     sont relus à l'envoi : un compte inactif ou désabonné, ou une publication remplacée entre-temps,
     donne ``ignoree``. Une exception d'envoi donne ``echec`` (``tentatives + 1``, ``erreur`` = nom du
-    type) ; elle n'est jamais propagée.
+    type) ; elle n'est jamais propagée. Configuration refusée (``controler_configuration``) : aucune
+    ligne n'est touchée, le type de l'erreur est journalisé et rendu dans ``BilanEnvoi.refus``.
     """
+    try:
+        controler_configuration()
+    except AdresseWebLocale as e:
+        journal.error("Envoi des courriels de publication refusé (%s)", type(e).__name__)
+        return BilanEnvoi(refus=type(e).__name__)
     bilan = BilanEnvoi()
     deja: set[int] = set()
     reunions: dict[int, tuple] = {}
@@ -252,16 +307,20 @@ def desabonner(bd: Session, jeton: str) -> bool:
     if compte_id is None:
         bd.rollback()
         return False
-    compte = bd.get(Compte, compte_id)
-    compte.notifications_publication = False
+    regler_preference(bd.get(Compte, compte_id), False)
     bd.commit()
     return True
 
 
-def decompte(bd: Session, publication_id: int) -> dict[str, int]:
-    """Nombre de lignes par statut pour une publication (vue d'ensemble de l'administration)."""
-    par_statut = dict(bd.execute(
-        select(Notification.statut, func.count()).where(Notification.publication_id == publication_id)
-        .group_by(Notification.statut)).all())
+def decompte(bd: Session, publication_id: int) -> dict:
+    """Lignes d'une publication par statut, nombre de lignes relançables (en attente, ou en échec à moins
+    de 3 tentatives) et libellés des statuts (vue d'ensemble de l'administration)."""
+    relancable = or_(Notification.statut == "en_attente",
+                     and_(Notification.statut == "echec", Notification.tentatives < TENTATIVES_MAX))
+    lignes = bd.execute(
+        select(Notification.statut, func.count(), func.sum(case((relancable, 1), else_=0)))
+        .where(Notification.publication_id == publication_id).group_by(Notification.statut)).all()
+    par_statut = {statut: n for statut, n, _ in lignes}
     return {"envoyees": par_statut.get("envoyee", 0), "en_attente": par_statut.get("en_attente", 0),
-            "echec": par_statut.get("echec", 0), "ignorees": par_statut.get("ignoree", 0)}
+            "echec": par_statut.get("echec", 0), "ignorees": par_statut.get("ignoree", 0),
+            "relancables": sum(int(r) for _, _, r in lignes), "libelles": dict(libelles.DECOMPTE_NOTIFICATIONS)}

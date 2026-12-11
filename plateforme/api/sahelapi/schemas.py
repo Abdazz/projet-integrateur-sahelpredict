@@ -543,6 +543,11 @@ class DecompteNotifications(BaseModel):
     en_attente: int
     echec: int
     ignorees: int
+    # Lignes que « python -m taches.envoyer_notifications » traiterait : en attente, ou en échec à moins de
+    # 3 tentatives (au-delà, l'échec est définitif).
+    relancables: int
+    # Libellés des quatre décomptes (clé : envoyees, en_attente, echec, ignorees), dans l'ordre d'affichage.
+    libelles: dict[str, str]
 
 
 class ApercuSortie(BaseModel):
