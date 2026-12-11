@@ -191,6 +191,7 @@ export default function CarteMarches({
   const [info, setInfo] = useState<Info | null>(null);
   const [indisponible, setIndisponible] = useState(false);
   const rayon = compacte ? GEOMETRIE.rayonCompact : GEOMETRIE.rayon;
+  const marge = compacte ? 8 : 24;
 
   // Valeurs les plus récentes, lues par les gestionnaires de la carte : la carte (donc le contexte WebGL)
   // n'est jamais reconstruite quand la réunion, le routeur ou le rappel changent.
@@ -268,7 +269,7 @@ export default function CarteMarches({
         container: hote,
         style: construireStyle(palette, versGeoJSON(entitesRef.current, palette), rayon, compacte),
         bounds: EMPRISE_BURKINA,
-        fitBoundsOptions: { padding: compacte ? 8 : 24 },
+        fitBoundsOptions: { padding: marge },
         attributionControl: false,
         interactive: !compacte,
         keyboard: false,
@@ -317,6 +318,10 @@ export default function CarteMarches({
     });
     cetteCarte.on("load", () => {
       pret.current = true;
+      // Taille relue et pays recadré : la carte a pu être créée dans un conteneur pas encore à sa taille finale
+      // (chargement différé, mise en page en cours) ; le zoom minimal se fixe sur ce cadrage, pas sur le premier.
+      cetteCarte.resize();
+      cetteCarte.fitBounds(EMPRISE_BURKINA, { padding: marge, duration: 0 });
       cetteCarte.setMinZoom(cetteCarte.getZoom() - 0.4);
       cetteCarte.setMaxZoom(9);
       // Couleurs et données du moment : les changements survenus avant le chargement ne sont pas perdus.
@@ -331,6 +336,23 @@ export default function CarteMarches({
     // Changement de thème : la classe `dark` de <html> change, les variables CSS avec elle.
     const observateur = new MutationObserver(() => pret.current && peindre());
     observateur.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    // Taille du conteneur : l'aperçu de l'accueil a été vu dessiné en bande au premier chargement (Chromium sans
+    // tête), complet après un redimensionnement de la fenêtre. La carte suit donc la taille réelle de son conteneur,
+    // en plus du suivi propre à MapLibre ; l'aperçu (sans interaction) est aussi recadré sur le Burkina, la carte
+    // complète garde la vue choisie par l'utilisateur. Un conteneur masqué (taille nulle) est ignoré.
+    let tailleVue = `${hote.clientWidth}x${hote.clientHeight}`;
+    const suiviTaille =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const taille = `${hote.clientWidth}x${hote.clientHeight}`;
+            if (enEchec || taille === tailleVue || !hote.clientWidth || !hote.clientHeight) return;
+            tailleVue = taille;
+            cetteCarte.resize();
+            if (compacte) cetteCarte.fitBounds(EMPRISE_BURKINA, { padding: marge, duration: 0 });
+          });
+    suiviTaille?.observe(hote);
 
     if (!compacte) {
       const position = (x: number, y: number) => ({
@@ -364,14 +386,15 @@ export default function CarteMarches({
 
     return () => {
       observateur.disconnect();
+      suiviTaille?.disconnect();
       pret.current = false;
       carteRef.current = null;
       if (!enEchec) cetteCarte.remove();
     };
-  }, [compacte, rayon, afficher]);
+  }, [compacte, rayon, marge, afficher]);
 
   const zoom = (delta: number) => carteRef.current?.easeTo({ zoom: carteRef.current.getZoom() + delta, duration: 250 });
-  const recentrer = () => carteRef.current?.fitBounds(EMPRISE_BURKINA, { padding: 24, duration: 250 });
+  const recentrer = () => carteRef.current?.fitBounds(EMPRISE_BURKINA, { padding: marge, duration: 250 });
 
   const choisie = info ? entites.find((e) => e.marche.market_id === info.id) : undefined;
   const gauche = info ? Math.max(8, Math.min(info.x - 144, Math.max(8, info.largeur - 296))) : 0;

@@ -430,6 +430,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exports/{mois_reunion}/liste.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste Csv */
+        get: operations["liste_csv_api_v1_exports__mois_reunion__liste_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{mois_reunion}/liste.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste Pdf */
+        get: operations["liste_pdf_api_v1_exports__mois_reunion__liste_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/{mois_reunion}/liste.xlsx": {
         parameters: {
             query?: never;
@@ -456,6 +490,23 @@ export interface paths {
         };
         /** Note Pdf */
         get: operations["note_pdf_api_v1_exports__mois_reunion__note_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{mois_reunion}/selection.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Selection Csv */
+        get: operations["selection_csv_api_v1_exports__mois_reunion__selection_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2397,6 +2448,68 @@ export interface operations {
             };
         };
     };
+    liste_csv_api_v1_exports__mois_reunion__liste_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mois_reunion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_pdf_api_v1_exports__mois_reunion__liste_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mois_reunion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     liste_xlsx_api_v1_exports__mois_reunion__liste_xlsx_get: {
         parameters: {
             query?: never;
@@ -2429,6 +2542,37 @@ export interface operations {
         };
     };
     note_pdf_api_v1_exports__mois_reunion__note_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mois_reunion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    selection_csv_api_v1_exports__mois_reunion__selection_csv_get: {
         parameters: {
             query?: never;
             header?: never;

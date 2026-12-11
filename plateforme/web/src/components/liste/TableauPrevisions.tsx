@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Star } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { GroupeExports, formatsListe } from "@/components/exports/GroupeExports";
 import { BadgeVariation } from "@/components/reunion/BadgeVariation";
 import { EtiquetteReference } from "@/components/reunion/DetailPrevision";
 import type { components } from "@/lib/api/types";
@@ -228,17 +229,11 @@ export function TableauPrevisions({
           {n} {n > 1 ? "prévisions affichées" : "prévision affichée"} sur {lignes.length}
         </p>
         {sansSelection ? null : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p className="text-sm text-texte-doux">Export de toutes les prévisions du mois</p>
-            <a
-              href={`/api/v1/exports/${moisReunion}/liste.xlsx`}
-              download
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-4 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque"
-            >
-              <Download aria-hidden="true" className="size-4" />
-              Exporter (Excel)
-            </a>
-          </div>
+          <GroupeExports
+            objet="liste"
+            formats={formatsListe(moisReunion)}
+            description="Toutes les prévisions du mois, sans les filtres"
+          />
         )}
       </div>
 

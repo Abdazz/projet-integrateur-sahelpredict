@@ -1,8 +1,8 @@
 "use client";
 
-import { Download } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { GroupeExports, formatsSelection } from "@/components/exports/GroupeExports";
 import { apiClient } from "@/lib/api/client";
 import { MESSAGE_RESEAU } from "@/lib/api/erreurs";
 import { messageApi } from "@/lib/api/messages";
@@ -14,9 +14,6 @@ import { LigneSelection } from "./LigneSelection";
 type Ligne = components["schemas"]["LignePrevision"];
 type Element = components["schemas"]["SelectionSortie"];
 type CodeCereale = "mil" | "sorgho" | "mais";
-
-const LIEN_EXPORT =
-  "inline-flex h-11 items-center gap-2 rounded-lg border border-bordure-forte bg-fond px-4 text-sm font-bold text-texte hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque";
 
 /**
  * Sélection d'un mois de réunion : lignes avec note, retrait (annulable, retour en arrière si l'API
@@ -121,16 +118,7 @@ export function SelectionMois({
         <p className="text-base font-bold">
           {vide ? "Aucun marché sélectionné" : `${n} ${n > 1 ? "lignes sélectionnées" : "ligne sélectionnée"}`} pour {libelleMois}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <a href={`/api/v1/exports/${moisReunion}/note.pdf`} download className={LIEN_EXPORT}>
-            <Download aria-hidden="true" className="size-4" />
-            Télécharger la note (PDF)
-          </a>
-          <a href={`/api/v1/exports/${moisReunion}/selection.xlsx`} download className={LIEN_EXPORT}>
-            <Download aria-hidden="true" className="size-4" />
-            Exporter (Excel)
-          </a>
-        </div>
+        <GroupeExports objet="selection" formats={formatsSelection(moisReunion)} />
       </div>
 
       <div role="status" aria-live="polite" className="text-sm">

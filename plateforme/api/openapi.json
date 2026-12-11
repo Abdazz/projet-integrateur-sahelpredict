@@ -3640,6 +3640,82 @@
         "summary": "Configuration"
       }
     },
+    "/api/v1/exports/{mois_reunion}/liste.csv": {
+      "get": {
+        "operationId": "liste_csv_api_v1_exports__mois_reunion__liste_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Liste Csv"
+      }
+    },
+    "/api/v1/exports/{mois_reunion}/liste.pdf": {
+      "get": {
+        "operationId": "liste_pdf_api_v1_exports__mois_reunion__liste_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Liste Pdf"
+      }
+    },
     "/api/v1/exports/{mois_reunion}/liste.xlsx": {
       "get": {
         "operationId": "liste_xlsx_api_v1_exports__mois_reunion__liste_xlsx_get",
@@ -3714,6 +3790,44 @@
           }
         },
         "summary": "Note Pdf"
+      }
+    },
+    "/api/v1/exports/{mois_reunion}/selection.csv": {
+      "get": {
+        "operationId": "selection_csv_api_v1_exports__mois_reunion__selection_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mois_reunion",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Mois Reunion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Selection Csv"
       }
     },
     "/api/v1/exports/{mois_reunion}/selection.xlsx": {

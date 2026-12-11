@@ -20,6 +20,9 @@ vi.mock("maplibre-gl", () => {
     sources = { marches: { setData: vi.fn() } };
     canevas = document.createElement("canvas");
     remove = vi.fn();
+    resize = vi.fn();
+    fitBounds = vi.fn();
+    setMinZoom = vi.fn();
     setFilter = vi.fn();
     setPaintProperty = vi.fn();
     constructor() {
@@ -45,14 +48,12 @@ vi.mock("maplibre-gl", () => {
     getZoom() {
       return 5;
     }
-    setMinZoom() {}
     setMaxZoom() {}
     hasImage() {
       return true;
     }
     addImage() {}
     easeTo() {}
-    fitBounds() {}
   }
   return { Map, setWorkerUrl: vi.fn() };
 });
@@ -63,6 +64,9 @@ import CarteMarches from "./CarteMarches";
 type CarteFausse = {
   emettre: (type: string, e?: unknown) => void;
   remove: ReturnType<typeof vi.fn>;
+  resize: ReturnType<typeof vi.fn>;
+  fitBounds: ReturnType<typeof vi.fn>;
+  setMinZoom: ReturnType<typeof vi.fn>;
   sources: { marches: { setData: ReturnType<typeof vi.fn> } };
 };
 const carte = () => etat.cartes[0] as CarteFausse;
@@ -163,5 +167,86 @@ describe("CarteMarches : info-bulle épinglée au toucher", () => {
     expect(screen.getByRole("link", { name: "Ouvrir la fiche du marché" })).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByRole("button", { name: "dehors" }));
     expect(screen.queryByRole("link", { name: "Ouvrir la fiche du marché" })).not.toBeInTheDocument();
+  });
+});
+
+// jsdom n'a pas de ResizeObserver : observateur factice, déclenché à la main avec la taille voulue du conteneur.
+type Observateur = { rappel: () => void; cibles: Element[]; disconnect: ReturnType<typeof vi.fn<() => void>> };
+const observateurs: Observateur[] = [];
+class ResizeObserverFactice {
+  o: Observateur;
+  constructor(rappel: () => void) {
+    this.o = { rappel, cibles: [], disconnect: vi.fn<() => void>() };
+    observateurs.push(this.o);
+  }
+  observe(cible: Element) {
+    this.o.cibles.push(cible);
+  }
+  unobserve() {}
+  disconnect() {
+    this.o.disconnect();
+  }
+}
+
+function taille(element: Element, largeur: number, hauteur: number) {
+  Object.defineProperty(element, "clientWidth", { configurable: true, value: largeur });
+  Object.defineProperty(element, "clientHeight", { configurable: true, value: hauteur });
+}
+
+describe("CarteMarches : taille du conteneur (aperçu dessiné en bande au premier chargement)", () => {
+  beforeEach(() => {
+    observateurs.length = 0;
+    vi.stubGlobal("ResizeObserver", ResizeObserverFactice);
+    return () => vi.unstubAllGlobals();
+  });
+  const hote = () => document.querySelector('[role="img"]')!;
+  const observateurDeLHote = () => observateurs.find((o) => o.cibles.includes(hote()))!;
+
+  it("observe le conteneur de la carte et le libère au démontage", () => {
+    const { unmount } = render(<CarteMarches {...props} reunion={null} compacte />);
+    const o = observateurDeLHote();
+    expect(o).toBeDefined();
+    unmount();
+    expect(o.disconnect).toHaveBeenCalled();
+  });
+
+  it("aperçu : un conteneur qui change de taille après la création redimensionne et recadre la carte", () => {
+    render(<CarteMarches {...props} reunion={null} compacte />);
+    carte().resize.mockClear();
+    carte().fitBounds.mockClear();
+    taille(hote(), 456, 286);
+    act(() => observateurDeLHote().rappel());
+    expect(carte().resize).toHaveBeenCalledTimes(1);
+    expect(carte().fitBounds).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: 0 }));
+    // Même taille : rien à refaire.
+    act(() => observateurDeLHote().rappel());
+    expect(carte().resize).toHaveBeenCalledTimes(1);
+  });
+
+  it("conteneur encore sans taille (masqué) : la carte n'est pas redimensionnée", () => {
+    render(<CarteMarches {...props} reunion={null} compacte />);
+    carte().resize.mockClear();
+    taille(hote(), 0, 286);
+    act(() => observateurDeLHote().rappel());
+    expect(carte().resize).not.toHaveBeenCalled();
+  });
+
+  it("carte complète : redimensionnée sans changer la vue choisie par l'utilisateur", () => {
+    render(<CarteMarches {...props} reunion={null} />);
+    carte().emettre("load");
+    carte().resize.mockClear();
+    carte().fitBounds.mockClear();
+    taille(hote(), 900, 600);
+    act(() => observateurDeLHote().rappel());
+    expect(carte().resize).toHaveBeenCalledTimes(1);
+    expect(carte().fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("au chargement : taille relue et Burkina recadré avant de fixer le zoom minimal", () => {
+    render(<CarteMarches {...props} reunion={null} compacte />);
+    carte().emettre("load");
+    const ordre = (f: ReturnType<typeof vi.fn>) => f.mock.invocationCallOrder[0];
+    expect(ordre(carte().resize)).toBeLessThan(ordre(carte().fitBounds));
+    expect(ordre(carte().fitBounds)).toBeLessThan(ordre(carte().setMinZoom));
   });
 });

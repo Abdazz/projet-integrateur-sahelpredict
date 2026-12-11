@@ -67,7 +67,8 @@ def test_exports_n_affichent_que_les_libelles(client_connecte, base_archives):
 # --- 2. espaces insécables ---
 
 def test_espaces_insecables_dans_les_textes_figes():
-    source = (pdf.GABARITS / "note.html").read_text(encoding="utf-8")
+    source = "".join((pdf.GABARITS / nom).read_text(encoding="utf-8")
+                     for nom in ("note.html", "liste.html", "methode.html"))
     assert f"80{NBSP}%" in source and f"2{NBSP}%" in source
     assert not re.search(r"\d [%]", source), "espace ordinaire avant %"
     from sahelapi.exports import excel

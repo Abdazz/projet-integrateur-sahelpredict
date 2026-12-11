@@ -193,7 +193,12 @@ describe("sansSelection (aperçu d'un brouillon)", () => {
   test("par défaut : cases « Ma sélection » et export présents", () => {
     monter();
     expect(screen.getAllByRole("checkbox", { name: /ma sélection/ }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /Exporter/ })).toBeInTheDocument();
+    const groupe = screen.getByRole("group", { name: "Exporter" });
+    expect(within(groupe).getAllByRole("link").map((l) => [l.getAttribute("aria-label"), l.getAttribute("href")])).toEqual([
+      ["Exporter la liste au format Excel", "/api/v1/exports/2026-12/liste.xlsx"],
+      ["Exporter la liste au format CSV", "/api/v1/exports/2026-12/liste.csv"],
+      ["Exporter la liste au format PDF", "/api/v1/exports/2026-12/liste.pdf"],
+    ]);
   });
 
   test("sansSelection : ni case, ni colonne « Ma sélection », ni export ; le reste inchangé", () => {
@@ -201,6 +206,7 @@ describe("sansSelection (aperçu d'un brouillon)", () => {
     expect(screen.queryAllByRole("checkbox", { name: /ma sélection/ })).toHaveLength(0);
     expect(screen.queryByText("Ma sélection")).toBeNull();
     expect(screen.queryByRole("link", { name: /Exporter/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Exporter" })).toBeNull();
     expect(nbLignesTableau()).toBe(3);
     expect(screen.getByRole("columnheader", { name: /Autre méthode/ })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /Intervalle à 80/ })).toBeInTheDocument();

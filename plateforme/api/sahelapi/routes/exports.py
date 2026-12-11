@@ -1,11 +1,11 @@
-"""Exports de la réunion : note PDF, sélection Excel, liste Excel (même grille que l'écran)."""
+"""Exports de la réunion : note PDF, sélection (Excel, CSV), liste (Excel, CSV, PDF) ; même grille que l'écran."""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Response
 from sqlalchemy.orm import Session
 
 from ..db import session
-from ..exports import excel, pdf
+from ..exports import csv_fr, excel, pdf
 from ..exports.contexte import preparer
 from ..modeles import Compte
 from ..schemas import MoisReunion
@@ -15,6 +15,7 @@ routeur = APIRouter()
 
 MIME_PDF = "application/pdf"
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+MIME_CSV = "text/csv; charset=utf-8"
 
 
 def _reponse(contenu: bytes, mime: str, type_: str, mois: str, extension: str) -> Response:
@@ -43,3 +44,22 @@ def selection_xlsx(mois_reunion: Annotated[MoisReunion, Path()], compte: Compte 
 def liste_xlsx(mois_reunion: Annotated[MoisReunion, Path()], compte: Compte = Depends(compte_courant),
                bd: Session = Depends(session)) -> Response:
     return _reponse(excel.liste(preparer(bd, compte, mois_reunion)), MIME_XLSX, "liste", mois_reunion, "xlsx")
+
+
+@routeur.get("/exports/{mois_reunion}/selection.csv")
+def selection_csv(mois_reunion: Annotated[MoisReunion, Path()], compte: Compte = Depends(compte_courant),
+                  bd: Session = Depends(session)) -> Response:
+    return _reponse(csv_fr.selection(preparer(bd, compte, mois_reunion)), MIME_CSV, "selection", mois_reunion,
+                    "csv")
+
+
+@routeur.get("/exports/{mois_reunion}/liste.csv")
+def liste_csv(mois_reunion: Annotated[MoisReunion, Path()], compte: Compte = Depends(compte_courant),
+              bd: Session = Depends(session)) -> Response:
+    return _reponse(csv_fr.liste(preparer(bd, compte, mois_reunion)), MIME_CSV, "liste", mois_reunion, "csv")
+
+
+@routeur.get("/exports/{mois_reunion}/liste.pdf")
+def liste_pdf(mois_reunion: Annotated[MoisReunion, Path()], compte: Compte = Depends(compte_courant),
+              bd: Session = Depends(session)) -> Response:
+    return _reponse(pdf.liste(preparer(bd, compte, mois_reunion)), MIME_PDF, "liste", mois_reunion, "pdf")

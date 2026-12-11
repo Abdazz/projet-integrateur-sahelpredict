@@ -38,7 +38,13 @@ def _texte(cellule, valeur: str) -> None:
         cellule.quotePrefix = True
 
 
-def _lignes_de_donnees(l: LignePrevision) -> list:
+def entetes(avec_note: bool) -> list[str]:
+    """En-têtes de la grille exportée (classeur et CSV) ; la sélection ajoute la colonne « Note »."""
+    return list(ENTETES) + (["Note"] if avec_note else [])
+
+
+def valeurs_ligne(l: LignePrevision) -> list:
+    """Valeurs d'une ligne de la grille, dans l'ordre de ``ENTETES`` (partagées par le classeur et le CSV)."""
     if l.prevision is None:
         return [l.marche, libelle_region(l.region), libelle_cereale(l.cereale), mois_en_clair(l.mois_cible), l.dernier_prix, None, None, None, None, "", None, "",
                 SANS_PREVISION]
@@ -49,8 +55,8 @@ def _lignes_de_donnees(l: LignePrevision) -> list:
 def _feuille_donnees(wb: Workbook, titre: str, lignes: list[LignePrevision], message_vide: str | None,
                      notes: dict | None) -> Worksheet:
     ws = wb.create_sheet(titre)
-    entetes = list(ENTETES) + (["Note"] if notes is not None else [])
-    ws.append(entetes)
+    noms = entetes(notes is not None)
+    ws.append(noms)
     for c in ws[1]:
         c.font = Font(bold=True, color="FFFFFF")
         c.fill = PatternFill("solid", fgColor="2E3A87")
@@ -58,17 +64,17 @@ def _feuille_donnees(wb: Workbook, titre: str, lignes: list[LignePrevision], mes
     if not lignes:
         ws.append([message_vide])
     for l in lignes:
-        ws.append(_lignes_de_donnees(l) + ([""] if notes is not None else []))
+        ws.append(valeurs_ligne(l) + ([""] if notes is not None else []))
         ligne = ws.max_row
-        for i, nom in enumerate(entetes, start=1):
+        for i, nom in enumerate(noms, start=1):
             c = ws.cell(ligne, i)
             if nom in NUMERIQUES and c.value is not None:
                 c.number_format = "+0.0;-0.0;0.0" if nom.startswith("Variation") else "#,##0.0"
         if notes is not None:
-            _texte(ws.cell(ligne, len(entetes)), notes.get((l.market_id, l.cereale), ""))
+            _texte(ws.cell(ligne, len(noms)), notes.get((l.market_id, l.cereale), ""))
     ws.append([SOURCE])
     ws.cell(ws.max_row, 1).font = Font(italic=True)
-    for i, nom in enumerate(entetes, start=1):
+    for i, nom in enumerate(noms, start=1):
         ws.column_dimensions[get_column_letter(i)].width = 14 if nom in NUMERIQUES else 22
     ws.column_dimensions["A"].width = 20
     ws.row_dimensions[1].height = 45
