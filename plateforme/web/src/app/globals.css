@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Jetons SahelPredict exposés à Tailwind : bg-marque, text-donnee-alerte, border-bordure... */
+  --color-marque: var(--marque);
+  --color-ocre: var(--ocre);
+  --color-texte: var(--texte);
+  --color-texte-doux: var(--texte-doux);
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-bordure: var(--bordure);
+  --color-bordure-forte: var(--bordure-forte);
+  --color-donnee-baisse: var(--donnee-baisse);
+  --color-donnee-stable: var(--donnee-stable);
+  --color-donnee-hausse: var(--donnee-hausse);
+  --color-donnee-alerte: var(--donnee-alerte);
+
+  /* Variables de shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-noto-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Identité visuelle : docs/identite/README.md.
+ * L'ocre ne porte jamais de texte en mode clair (contraste 2,9 sur blanc).
+ * Les couleurs de données sont toujours doublées de ▲ ▼ ● et du pourcentage.
+ */
+:root {
+  --marque: #2e3a87;
+  --ocre: #d08a1e;
+  --texte: #1b1f33;
+  --texte-doux: #4a5068;
+  --fond: #ffffff;
+  --surface: #f4f5fa;
+  --bordure: #d5d8e6;
+  --bordure-forte: #8c91a8;
+  --donnee-baisse: #8a949b;
+  --donnee-stable: #c9ced2;
+  --donnee-hausse: #ebcb8b;
+  --donnee-alerte: #a63a1e;
+
+  /* shadcn/ui rattaché aux jetons de la marque */
+  --background: var(--fond);
+  --foreground: var(--texte);
+  --card: var(--surface);
+  --card-foreground: var(--texte);
+  --popover: var(--fond);
+  --popover-foreground: var(--texte);
+  --primary: var(--marque);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface);
+  --secondary-foreground: var(--texte);
+  --muted: var(--surface);
+  --muted-foreground: var(--texte-doux);
+  --accent: var(--surface);
+  --accent-foreground: var(--texte);
+  --destructive: var(--donnee-alerte);
+  --border: var(--bordure);
+  --input: var(--bordure-forte);
+  --ring: var(--marque);
+  --chart-1: var(--marque);
+  --chart-2: var(--ocre);
+  --chart-3: var(--donnee-baisse);
+  --chart-4: var(--donnee-hausse);
+  --chart-5: var(--donnee-alerte);
+  --radius: 0.625rem;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--texte);
+  --sidebar-primary: var(--marque);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--fond);
+  --sidebar-accent-foreground: var(--texte);
+  --sidebar-border: var(--bordure);
+  --sidebar-ring: var(--marque);
+}
+
+.dark {
+  --marque: #9aa6ff;
+  --ocre: #f0b04a;
+  --texte: #e7e9f3;
+  --texte-doux: #a9aec4;
+  --fond: #12141d;
+  --surface: #1b1e2b;
+  --bordure: #2f3345;
+  --bordure-forte: #6b7188;
+  --donnee-stable: #4a5160;
+  --donnee-hausse: #c9a766;
+  --donnee-alerte: #e0745a;
+
+  --primary-foreground: #12141d;
+  --sidebar-primary-foreground: #12141d;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-fond text-texte;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--marque);
+    outline-offset: 2px;
+  }
+}
+
+/* Logo : deux variantes superposées, l'une masquée selon le thème, sans décalage de mise en page. */
+.logo-sombre {
+  display: none;
+}
+.dark .logo-clair {
+  display: none;
+}
+.dark .logo-sombre {
+  display: inline-block;
+}
