@@ -91,6 +91,7 @@ test `test_fiche_et_empreintes` le signale tant que `src/entrainer.py` n'a pas �
 
 PAM, « Burkina Faso - Food Prices » (HDX, CC BY-IGO) ; CHIRPS, « Burkina Faso: Rainfall Indicators at Subnational
 Level » (HDX, CC BY) ; limites administratives COD-AB (HDX, CC BY-IGO). Détail et empreintes : `data/raw/README.md`.
+Code de l'équipe sous licence MIT (fichier `LICENSE`) ; les données gardent la licence de leur source.
 
 ## Structure
 
