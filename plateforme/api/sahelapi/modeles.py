@@ -27,6 +27,7 @@ def _dans(colonne: str, valeurs: tuple[str, ...]) -> str:
     return f"{colonne} IN ({liste})"
 
 
+# Les migrations utilisent volontairement un simple DateTime(timezone=True) : ce type ne change que le comportement ORM.
 class HorodatageNullable(TypeDecorator):
     """Horodatage dont ``None`` est écrit comme NULL même si la colonne a un défaut serveur.
 
